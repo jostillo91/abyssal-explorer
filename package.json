@@ -1,0 +1,29 @@
+{
+  "name": "abyssal-explorer",
+  "private": true,
+  "version": "9.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --experimental-transform-types tests/world.mjs && node --experimental-transform-types tests/pip.mjs && node --experimental-transform-types tests/companion.mjs",
+    "release": "npm run build && node scripts/release.mjs",
+    "format": "prettier --write src tests scripts index.html"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3",
+    "vite": "7.2.2",
+    "fflate": "0.8.4",
+    "prettier": "3.6.2"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 110
+  }
+}

@@ -1,0 +1,187 @@
+let ctx: AudioContext, output: GainNode, flow: GainNode
+export function startAudio(volume: number) {
+  if (ctx) {
+    if (ctx.state === 'suspended') void ctx.resume()
+    return
+  }
+  if (!window.AudioContext) return
+  ctx = new AudioContext()
+  output = ctx.createGain()
+  output.gain.value = volume
+  output.connect(ctx.destination)
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate),
+    samples = buf.getChannelData(0)
+  let a = 0
+  for (let i = 0; i < samples.length; i++) {
+    a = 0.982 * a + 0.041 * (Math.random() * 2 - 1)
+    samples[i] = a
+  }
+  const sea = ctx.createBufferSource()
+  sea.buffer = buf
+  sea.loop = true
+  const f = ctx.createBiquadFilter()
+  f.frequency.value = 385
+  flow = ctx.createGain()
+  flow.gain.value = 0.63
+  sea.connect(f).connect(flow).connect(output)
+  sea.start()
+  for (const hz of [55, 82.41, 110.2, 164.81]) {
+    const tone = ctx.createOscillator(),
+      level = ctx.createGain(),
+      swell = ctx.createOscillator(),
+      depth = ctx.createGain()
+    tone.frequency.value = hz
+    swell.frequency.value = 0.028 + Math.random() * 0.061
+    depth.gain.value = 0.016
+    level.gain.value = 0.02
+    swell.connect(depth).connect(level.gain)
+    tone.connect(level).connect(output)
+    tone.start()
+    swell.start()
+  }
+}
+export function note(hz: number, finish: number, dur: number, volume = 0.09, delay = 0) {
+  if (!ctx) return
+  const o = ctx.createOscillator(),
+    g = ctx.createGain(),
+    t = ctx.currentTime + delay
+  o.connect(g).connect(output)
+  o.frequency.setValueAtTime(hz, t)
+  o.frequency.exponentialRampToValueAtTime(finish, t + dur)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(volume, t + 0.025)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.start(t)
+  o.stop(t + dur + 0.02)
+}
+let next = 0
+export function ambient(t: number, speed: number, volume: number, inside = false) {
+  if (!ctx) return
+  output.gain.setTargetAtTime(volume, ctx.currentTime, 0.12)
+  flow.gain.setTargetAtTime(inside ? 0.12 : 0.58 + speed * 0.21, ctx.currentTime, 0.34)
+  if (!inside && t > next) {
+    next = t + 5 + Math.random() * 3
+    for (let i = 0; i < 9; i++) {
+      const h = range()
+      note(h, h * 1.6, 0.15, 0.012 + Math.random() * 0.021, Math.random() * 0.7)
+    }
+    if (Math.random() < 0.32) note(210, 138, 4, 0.032)
+  }
+}
+function range() {
+  return Math.random() * 513 + 235
+}
+
+// The restored archive sings a phrase that the reef answers an octave above.
+export function chorus() {
+  note(110, 165, 5.6, 0.105)
+  note(220, 165, 4.2, 0.065, 1.65)
+  for (const [i, hz] of [330, 495, 554.37, 440, 330, 247.5, 330].entries()) {
+    const t = 0.25 + i * 0.39
+    note(hz, hz * 0.997, 2.25, 0.082, t)
+    note(hz * 2, hz * 2.01, 1.9, 0.035, t + 2.86)
+    note(hz, hz * 0.99, 2.7, 0.019, t + 3.17)
+  }
+}
+
+// Pre-rendered dialogue uses its own gain so the ocean never masks a direction.
+export function voiceChannel() {
+  let current: AudioBufferSourceNode | undefined,
+    generation = 0
+  const cache = new Map<string, AudioBuffer>()
+  let level: GainNode | undefined,
+    start = 0,
+    samples: Float32Array | undefined
+  // Measure a short window on the playback clock. No microphone or frame-rate assumption.
+  function mouth() {
+    if (!current?.buffer || !samples || ctx.state !== 'running') return 0
+    const rate = current.buffer.sampleRate
+    const at = Math.floor((ctx.currentTime - start) * rate)
+    const left = Math.max(0, at - Math.floor(rate * 0.035)),
+      right = Math.min(samples.length, at + Math.floor(rate * 0.035))
+    if (right <= left || at < 0) return 0
+    let power = 0
+    for (let i = left; i < right; i += 4) power += samples[i] ** 2
+    return Math.min(1, Math.max(0, (Math.sqrt((4 * power) / (right - left)) - 0.012) * 10))
+  }
+  function stop() {
+    generation++
+    if (current) {
+      current.onended = null
+      // A quick fade avoids a pop when the next tap interrupts a word.
+      const now = ctx.currentTime
+      level?.gain.cancelScheduledValues(now)
+      level?.gain.setValueAtTime(1, now)
+      level?.gain.linearRampToValueAtTime(0, now + 0.035)
+      current.stop(now + 0.04)
+      samples = undefined
+      current = undefined
+    }
+  }
+  async function play(
+    id: string,
+    data: string,
+    finished: (ok: boolean) => void,
+    delay = 0,
+    segment?: [number, number],
+  ) {
+    stop()
+    const ticket = generation
+    try {
+      if (!ctx) throw Error()
+      if (ctx.state !== 'running') await ctx.resume()
+      let audio = cache.get(id)
+      if (!audio) {
+        const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
+        audio = await ctx.decodeAudioData(bytes.buffer)
+        cache.set(id, audio)
+      }
+      if (ticket !== generation) return
+      const source = ctx.createBufferSource()
+      current = source
+      source.buffer = audio
+      level = ctx.createGain()
+      source.connect(level).connect(ctx.destination)
+      const offset = segment?.[0] ?? 0
+      const duration = segment ? Math.min(audio.duration, segment[1]) - offset : audio.duration
+      samples = audio
+        .getChannelData(0)
+        .slice(Math.floor(offset * audio.sampleRate), Math.ceil((offset + duration) * audio.sampleRate))
+      start = ctx.currentTime + Math.max(0.045, delay)
+      source.onended = () => {
+        if (ticket === generation) {
+          current = undefined
+          samples = undefined
+          finished(true)
+        }
+      }
+      source.start(start, offset, duration)
+    } catch {
+      if (ticket === generation) finished(false)
+    }
+  }
+  // During quick play, let Pip reach a breath before switching to the newest cue.
+  function finishPhrase() {
+    if (!current?.buffer || !samples) return
+    const at = ctx.currentTime - start
+    if (at < 0) {
+      current.stop(ctx.currentTime)
+      return
+    }
+    const rate = current.buffer.sampleRate
+    const boundary = nextBreath(samples, rate, Math.floor((at + 0.025) * rate))
+    if (boundary !== undefined) current.stop(start + boundary / rate)
+  }
+  return { stop, play, mouth, finishPhrase }
+}
+
+// Require sustained silence, skipping brief gaps between syllables.
+export function nextBreath(pcm: Float32Array, rate: number, offset: number) {
+  const quietWindow = Math.ceil(rate * 0.155)
+  let since = offset
+  for (let i = offset; i < pcm.length; i += 4) {
+    if (Math.abs(pcm[i]) > 0.007) since = i + 4
+    if (i - since >= quietWindow) return since + Math.floor(quietWindow * 0.65)
+  }
+  return undefined
+}

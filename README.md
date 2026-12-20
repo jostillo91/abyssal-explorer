@@ -1,0 +1,179 @@
+# Abyssal Explorer 9.0
+
+**[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
+
+Tap the play button, then tap the yellow fish to swim. The game works in a browser without an account. Save data stays on the device.
+
+Trace a missing survey crew from the reefs to the trench. You can finish the rescue story, build outposts and complete the 14-entry survey in either mode. The world stays open after the final transmission.
+
+## Play with Pip
+
+Tap the yellow fish on the dive screen or open the Dive menu and choose **Play with Pip**. Append `?pip` to the site URL to open directly on Pip’s play button. Tap once to enable sound. Tap Pip when she greets you to swim together. WebGL 2 browsers render a new animated 3D companion. Browsers without WebGL keep the original illustrated garden story.
+
+### Free swim
+
+This outing pauses the main expedition, including Survival. Stay within the shallow reef. Drag to look around, use the lower left joystick to swim and the two chevrons to rise or dive. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Tap Pip for a trick, tap open water to send her there or tap a nearby animal to introduce them. A turtle can trigger Pip’s recorded flipper fact. Select the turtle bubble (E) for the garden story, or the waves to swim again. Reopen the turtle to resume the story during the outing. Gamepads use both sticks, the bottom face button for Pip and the left one for the turtle. Press H or tap the house twice to leave.
+
+### Garden rescue
+
+This short, picture-led story pauses your dive. No time limits, reading, oxygen management or aiming are required.
+
+Find the turtle, pop the three bubbles, plant her seed and echo the glowing shells. Choose a different shell on your next visit for another garden color and tune. Tap the animals at the end for facts and the circular arrow to play again. Tap the speaker to repeat the direction or tap Pip during an activity for a shorter hint. A spoken hint follows a short wait. Pause offers captions and mute. Tap the house twice to leave. Each new visit starts a fresh story.
+
+Use touch or click. Arrow keys select, Space or Enter acts, R repeats, P pauses, H goes home. On standard gamepads use left or right, the bottom face button to choose, the right face button to repeat and Start to pause. Start sound by tapping or clicking once first.
+
+Pip’s 37 English lines use the original Pip - Reef Buddy voice created with ElevenLabs Voice Design v4 and recorded with Eleven v4. Each cue uses a continuous performance. During quick taps, Pip can finish a phrase and skip ahead to the most recent action. Pip’s mouth follows the audio as it plays. The audio and transcript live in `src/voices.ts` and ship with the offline HTML. No speech service, microphone or model download is used during play. Four complete phrases from those takes also play in free swim. Their timing is in `src/reefVoice.ts`. The original dive and Survival campaign retain their text interfaces.
+
+## Bellfall Chasm
+
+Press **P → Dive → Start Survival expedition** for a fresh campaign. The expedition has its own browser save with Survival always on. **Return to original dive** and **Continue Survival expedition** switch between saves. Your original dive keeps its existing mode switch, vehicles, builds and discoveries. Opening the same save in two tabs at once can overwrite progress.
+
+1. From **Sunveil Reef**, gather alloy with **Q**. Swim north to the blinking distress buoy 18 meters away. Read it with **Q**. On touchscreens use the cube icon. If you already have a save, choose Sunveil Reef from Dive to begin, or select Bellfall Chasm in Chart.
+2. Follow the orange floats around Meridian Wreck. Swim to the winch on the ledge and use **Q**. The buoy and winch supply one alloy, two kelp and two quartz. Gather any missing alloy nearby and craft the **Pressure suit** in Gear. The winch restores your air.
+3. Swim over the winch and out over the opening. Follow the glowing cable down with **C**. Read the transponder near the bell at 76 m with **Q** to permanently gain 30 seconds of air and refill your tanks. Swim back up the cable before heading north for the recorder.
+4. Press **E** to pulse your scanner. With WebGL the handheld screen shows nearby contacts at pulse time, relative to your heading, out to 32 m. Aim at a creature within 16 m to log it. Fish scatter as the wave passes.
+5. Follow **Chart → Rescue mission** to the kelp recorder. Craft the Petrel in Gear. To unlock the Albatross, choose its bearing on the chart, sail east, park the Petrel with **V**, then use **H** at the ship. In Survival you need the Petrel first.
+
+**Travel in Survival** unlocks as you explore. Sunveil Reef and Escape pod are always available. Tune the three array receivers for their shortcuts. Visit Aurora Yard with the flagship to unlock redeployment. Dock there and visit Nocturne Reach before using its shortcut. The yard relay requires a prior visit. Older saves infer earlier visits from mission and vehicle milestones, so some return trips may need rediscovery. Peaceful mode keeps all dive sites open.
+
+## Nocturne Reach and Aurora Yard
+
+Open the same site in the same browser to continue a previous save. The two **Deploy Albatross** destinations move your existing ship to the selected location, including when it is docked. In Survival, unlock these trips as described above. These trips leave your Petrel behind. Playing the downloaded version uses a separate browser save.
+
+1. Open **Esc or P → Dive → Aurora Yard**. You arrive at the helm. Press **Q** or tap the cube within 25 meters to dock. The powered gantry repairs your hull and brings you inside. Your first visit awards nine alloy, six quartz and three kelp.
+2. Open **B → Expand habitat**. Choose a compass direction next to a module to spend materials and build. A listening post costs three alloy and two quartz. Try building one north of the dock, then use the transfer button or walk through its glass corridor. All powered posts can send you to any other powered post, even across the map. A transfer only moves your diver.
+3. Each habitat room can support one Albatross bay to the east or west on deep, level ground. This costs five alloy and three quartz. You can build from any connected room. Return to the host room to launch. Packing the host after launch refunds its bay too. Standalone posts are available under **Gear → Build**.
+4. Choose **Launch Albatross** from Aurora Yard and sail north, or deploy straight into **Nocturne Reach**. At the first pearl press **Q**. Repeat its low, mid and high notes in order. You can use the visual pattern or the sound. Follow the gold marker to the other two pearls. Each grants two alloy and two vent glass. The third releases the young, pacifies the Oracle and reduces damage to both vehicles by 45%.
+5. Follow **M → Western rift** after completing the echoes. Travel west above the rim, then descend toward the 700 m marker. Collect the mother pearl’s living film with **Q**. It restores both hulls and regenerates two points per second aboard the active sub.
+6. The Veilback Oracle can be scanned from 32 m. In Survival its lures flash red before a charge. Press **E** to repel it. In Peaceful it patrols without attacking.
+
+### Hull damage
+
+In Survival, predator strikes and hard collisions at boost speed damage the active hull. Below 36% a damaged drive loses boost. At zero only auxiliary propulsion remains and further hits can injure the pilot. Each **Gear → Equipment → Repair** spends one alloy for up to 40 hull points. Berthing at a powered dock fully repairs its vessel. No craft is permanently lost. Peaceful mode prevents new damage. Use the pressure suit before leaving a pressurized habitat or vehicle at depth in Survival.
+
+## The Albatross and Caldera Station
+
+Continue your existing dive in the same browser and on the same site. The online game and downloaded file have separate browser saves. Direct trips to the eastern shelf are available immediately in Peaceful.
+
+1. Open **Esc or P → Dive → Albatross**. Board the 29 m research submarine with **Q** or the hatch icon. Walk the deck and use **Q** at stations, or open **B → Room** for shortcuts. Press **H** to switch between the helm and deck. At the helm, **V** parks the vessel. The Albatross and Petrel keep separate positions.
+2. Choose **Dive → Lantern Quarry**. Press **Q** three times near a bright violet and blue crystal. Each seam provides two iridium, one quartz and one alloy. Ten seams regenerate after 105 seconds of play. Mining reach increases to 19 m from the Albatross helm. Its refinery turns surplus iridium into construction materials or a single-pass cutter. Upgrade the drive in the engine room for a 30 m/s boost.
+3. Take two iridium to **Dive → Caldera Station**. Swim straight ahead to the west hatch and press **Q**. Walk forward and interact with the turbine console. Repair the turbine and ride the station tram to the east nursery. Recover the cutting at its front console.
+4. Open **Hydroponics**, plant a Sunbell and resume play for 32 seconds. Return to the same beds and select the flower to harvest. The nursery, Albatross and each powered observation lab have separate beds. Kelp and pearlfruit each use one item to produce four.
+5. Take the tram to the central signal archive. Use its front console to play the chorus. Watch for returning pollinators outside. New plantings now mature twice as fast. Check **M → Caldera Station** for directions at any point.
+
+## First dive
+
+Open **Abyssal-Explorer.html** from the extracted release to play offline, or follow the Vite instructions below. Enable hardware acceleration for WebGL 2. The automatic software renderer uses simplified lighting and may be very slow. Try Low graphics on a phone.
+
+1. Click the water to enable audio and capture the mouse. Drag to look when capture is unavailable. Choose **Dive → Sunveil Reef** if continuing an older save somewhere else.
+2. At the initial reef position, press **Q** twice to collect alloy and kelp. Press **I**, then craft Current fins. Materials return after 90 seconds of active play. Select any material at the top of Gear to track the nearest deposit.
+3. Complete Bellfall first in Survival. Press **M** and select **Rescue mission**. Follow the gold diamond north through Starfall Basin to the broken craft in Ribbon Forest. Approach the recorder and press **Q**. Read recovered messages in Chart.
+4. Fabricate the Petrel when you have enough materials. It automatically launches. Use **V** to park or recall it. The scooter powers sprinting when outside the cabin.
+5. Reach the Cinder Vents relay and build a signal amplifier. Use **F** to see in the dark. Pulse **E** to repel the Crown siren if it approaches in the trench. Follow the signal home.
+
+## Tidewatch and the Midnight Array
+
+1. Press **Esc → Dive → Tidewatch**. Press **Q** at the round hatch to enter. Choose **B** or the Room icon for cabin finishes and console displays. Each room remembers your choices, including the escape pod and Petrel.
+2. Select **Dock control**. Walk forward through the glass corridor and press **Q** at the far hatch. Turn around to go back, or press **H** in a corridor to return immediately.
+3. Open **B → Claim and launch Petrel**. This free option in Peaceful mode adds a permanent vehicle to your save, even if you switch modes. For a crafting-only run, stay in Survival and follow the missing crew first.
+4. Pilot within nine meters of a powered dock and press **Q** to moor and restore air, health, food and water. **B → Undock Petrel** takes you back out. The dock window overlooks the berth.
+5. Build on clear ground using **B** outside. A Petrel dock costs four alloy, two quartz and one kelp. Aim for 9–16 meters between room centers, or 6–16 meters for labs and shelters. The floor height difference must be at most 3.25 meters. Look for **+ corridor** in the placement preview. A tidal generator within 20 meters of one room powers its connected network. Packing a room removes its links. Launch a docked vehicle before packing its dock. The four original Tidewatch modules stay in place.
+6. Set **M → Midnight Array** and head north past Siren Trench. Tune the three receivers with **Q** in order at Ghost Forest (237 m), Ember Rift (347 m) and Midnight Array (447 m). Peaceful mode allows direct trips through Dive. Survival unlocks each shortcut after tuning that receiver. Each one restores air, heals up to 30 HP and gives two vent glass.
+7. Look for the gilt ribbon eel and blood squid. In Survival, using the flashlight or piloting attracts them from farther away. Press **E** when warned to repel nearby deep hunters for seven seconds. Completing the array extends this to fifteen seconds. Check Chart for each recording and choose Rescue mission to return to the crew story.
+
+## Cabins and the Chime Vaults
+
+**Try an interior immediately.** Pause with Esc or P, choose **Escape pod**, then press **H** or tap the hatch. Use WASD or the stick to walk. Face a station at close range and press Q or tap the cube. The observation window looks into the live ocean. You can save and reload inside.
+
+| Room | Forward console | Right station |
+| --- | --- | --- |
+| Escape pod | Chart | Rest and replenish supplies |
+| Observation lab | Chart | Harvest food and water with power |
+| Air shelter | Chart | Heal with power |
+| Petrel | Return to the helm | Track cave chimes |
+
+The left cabinets open Supplies. The rear hatch opens the connections menu in linked rooms. Use H to exit to the water. H from the Petrel cabin takes you back to the helm. While piloting, H leaves the controls and V parks the sub outside. Changing dive sites leaves the room. Construction and packing take place outside. Use **Gear → Build** to recover a module from an older save if the new cave rock covers it.
+
+**Explore the Chime Vaults.** Choose the new dive site or follow **Chart → Chime Vaults** west from Starfall Basin. The three entrances connect through 14 passages and three chambers. Follow the light trail and press Q near each spinning chime. Each one refills your tank. All three permanently add 90 seconds to its capacity. Use **Chart → Find exit** from inside the caves to navigate back out. Select **Rescue mission** to resume the rescue story.
+
+## Controls
+
+| Control | Action |
+| --- | --- |
+| WASD | Swim or walk and strafe |
+| Mouse or arrows | Look |
+| Space | Ascend |
+| Ctrl or C | Descend. Prefer C while moving forward to avoid Ctrl+W. |
+| Shift | Sprint or boost |
+| Q | Gather, interact, use a station or confirm construction |
+| E or click with captured mouse | Scan within 16 m or repel predators |
+| F | Flashlight |
+| I or Tab | Gear, crafting, supplies and nearby storage |
+| M | Chart, waypoints and recovered messages |
+| B | Build outside or open room options inside |
+| H | Enter a nearby habitat, leave a cabin or switch between the Petrel helm and cabin |
+| V | Pilot or park the Petrel, or park the Albatross from its helm |
+| J | Discovery journal |
+| Esc or P | Pause or resume |
+
+On a phone, push the left stick to the rim to sprint. Drag the water to look. Hold the chevrons to ascend or descend. Tap the hatch to enter or leave, the cube to interact, the bag for Gear or the objective for Chart. Use the Petrel row in Equipment to pilot or exit the vehicle. Fullscreen depends on browser support.
+
+## Survival and construction
+
+Peaceful mode is the default. To add air, health, hunger, thirst, pressure and predator encounters, open **Settings → Survival mode**. The three Midnight Array travel shortcuts unlock as you activate their signals. Surface within one meter to refill air. Your tank lasts 120 seconds at normal speed, or 240 after upgrading. Craft a pressure suit or pilot the Petrel below 65 meters. Make supplies from pearlfruit and kelp. A failed dive returns you near the escape pod with your equipment. Rest at the pod to replenish supplies or wait out the night. A full day lasts 12 minutes of active play.
+
+Choose **Gear → Build** over level sand. Face the intended spot about six meters away (nine for a dock), wait for a teal preview and confirm with **Q**. Reopen Gear to cancel. Press H near your air shelter or lab to enter. An air shelter refills oxygen. A tidal generator within 20 meters adds healing to a shelter and powers a lab where you can collect food and water. Lockers share one inventory. Use **Build → Pack up** within seven meters for a full refund. Packing the last locker moves its contents to your bag.
+
+Scan open water for Bellfall hints while tracking that mission, or for directions to missing relics on other routes. Head northeast from the reef to Meridian Wreck, west into Lantern Grotto or north to Starfall Basin. The original journal and position carry over on the same browser and site. Equipment, structures, resources, mission and settings are saved locally. Clearing site data removes your save. The offline copy and hosted game use separate saves.
+
+## Run locally
+
+Use Node.js 24 and npm. In this directory, run the following commands.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL Vite prints. To test the static build, run these commands.
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+Use `npm run dev -- --host` on a trusted local network to try a phone on the same Wi-Fi. Use the network address printed by Vite. The game has no server dependencies during play. Use `npm run release` to regenerate the offline HTML and source ZIP in dist.
+
+## Deploy to GitHub Pages
+
+1. Create a GitHub repository with a main branch. A public repository is the simplest option for a free Pages site.
+2. Place this folder's contents at the repository root. Keep the hidden .github directory with its pages.yml workflow, the lockfile and the source. The standalone HTML, dist and node_modules are ignored by Git.
+3. In the repository's **Settings → Pages**, select **GitHub Actions** as the build source.
+4. Push to main, or open **Actions → Publish Abyssal Explorer → Run workflow**. The workflow runs the tests, builds and publishes dist. Open the Pages link from the deployment job. If the first push ran before Pages was enabled, rerun the workflow.
+
+Vite uses a relative base so assets work in a project subdirectory. For other static hosts, upload the contents of dist after `npm run build`. See [Vite's static deployment guide](https://vite.dev/guide/static-deploy.html#github-pages).
+
+## Architecture
+
+- src/yard.ts handles the modular builder, service bays and damage. src/gantry.ts models the articulated clamps and dock.
+- src/reach.ts manages the nursery, Oracle behavior and acoustic puzzles. src/oracle.ts and src/nocturne.ts model the animal, growing reef and pearls.
+- src/shelf.ts and src/voyage.ts manage the fleet, mining, crops and station campaign. src/systems.ts draws the consoles. src/albatross.ts, src/deck.ts, src/caldera.ts and src/derelict.ts construct the vessels and station.
+- src/main.ts handles input, momentum, scanning, local saves, pause state and the animation loop.
+- src/scene.ts sets up the Three.js scene, camera and distance culling.
+- src/ocean.ts generates a packed wave and caustic texture and supplies the WebGL shaders.
+- src/world.ts builds the terrain, reef, grotto and collision shapes.
+- src/animals.ts, src/life.ts and src/relics.ts contain the procedural models, animation, flocking and relics.
+- src/software.ts provides CPU triangle rasterization for browsers without WebGL 2.
+- src/audio.ts synthesizes water, drones, bubbles and scanner tones using Web Audio.
+- src/cabin.ts builds the rooms. src/interior.ts handles walking and stations and draws the cabin over an independent ocean view.
+- src/network.ts connects habitats, distributes power and handles berthing. src/extensions.ts models the dock and corridors. src/quarters.ts handles room options.
+- src/hadal.ts manages receivers, the hatchling school and predator encounters. src/phantom.ts creates and animates the new species.
+- src/vaults.ts builds the caves from a shared distance field for collision and rendering. The route planner follows the connected tunnels to unrecorded chimes and the nearest exit.
+- src/trench.ts streams deterministic terrain, kelp, vent plumes and luminous shelves around the player.
+- src/habitat.ts models the pod, modules, stations and Petrel. src/leviathan.ts animates the Crown siren.
+- src/progression.ts contains recipes and life support. src/expedition.ts connects the mission, resources, structures, vehicle, daylight and predator to the scene.
+- src/console.ts draws the chart and gear screens. src/ui.ts and src/style.css contain the HUD and menus.
+- tests/world.mjs checks geometry, spawns, scan visibility, boundaries, grotto and observatory clearance, mission transitions, navigation, life support, predator behavior, crafting, construction, tile unloading, room interaction, cave clearance routes from all three entrances, every cabin style, corridor travel, power loss, docking the deep survey, docking, construction, repairs, the guardian, the nursery and the mother pearl. It does not measure browser GPU performance.
+
+The animals, structures, plants, terrain, textures, effects and sound are generated in code. Three.js is distributed under MIT terms in public/THREE-LICENSE.txt. No remote asset requests, analytics, API keys or paid services are needed.

@@ -1,0 +1,622 @@
+import type * as T from 'three'
+import { Companion } from './companion.ts'
+import { ambient, note, startAudio, voiceChannel } from './audio.ts'
+import { art, drawings, glyph } from './pipArt.ts'
+import { Garden, bubbles, palette, shells } from './story.ts'
+import { clips, lines, segments, type Line } from './reefVoice.ts'
+import './little.css'
+
+const icons = {
+  swim: 'M2 9Q4 6 7 9T12 9T17 9T22 9M2 15Q4 12 7 15T12 15T17 15T22 15',
+  up: 'M5 15L12 8L19 15',
+  down: 'M5 9L12 16L19 9',
+  home: 'M3 11L12 3L21 11V21H15V14H9V21H3Z',
+  repeat: 'M3 9H7L12 4V20L7 15H3ZM16 9Q19 12 16 15M19 5Q26 12 19 19',
+  pause: 'M8 5V19M16 5V19',
+  play: 'M6 4L20 12L6 20Z',
+  again: 'M4 10A8 8 0 1 1 5 17M4 4V10H10',
+  silent: 'M3 9H7L12 4V20L7 15H3ZM16 9L22 15M22 9L16 15',
+  captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
+}
+const names: Record<string, string> = {
+  home: 'Go home',
+  swim: 'Swim with Pip',
+  up: 'Swim up',
+  down: 'Swim down',
+  adventure: 'Rescue the turtle',
+  repeat: 'Hear Pip again',
+  pause: 'Pause',
+  play: 'Keep playing',
+  again: 'Play again',
+  silent: 'Turn on sound',
+  captions: 'Captions',
+  pip: 'Pip',
+  fish: 'Clownfish',
+  turtle: 'Sea turtle',
+  jelly: 'Jellyfish',
+  seed: 'Glowing seed',
+  shell0: 'Pink shell',
+  shell1: 'Gold shell',
+  shell2: 'Blue shell',
+}
+function button(id: string, body: string, classes = '') {
+  return `<button data-pip="${id}" aria-label="${names[id] || 'Pop bubble ' + (Number(id.slice(-1)) + 1)}" class="${classes}">${body}</button>`
+}
+const iconButton = (id: keyof typeof icons) => button(id, glyph(icons[id]), 'pearl')
+const picture = (id: string) => button(id, art(id), 'puppet')
+const frequency = [392, 523.25, 659.25]
+const coral = `<svg viewBox="0 0 160 170" aria-hidden="true"><g fill="none" stroke-linecap="round">
+${[0, 1, 2]
+  .map(
+    (
+      i,
+    ) => `<g transform="translate(80 177) rotate(${i * 35 - 38}) scale(${i === 1 ? 1 : 0.71})" stroke="var(--stem)" stroke-width="13">
+<path d="M0 0 Q-16 -63 0 -92T-7 -151M-6 -79 Q-45 -84 -39 -129M2 -99Q37 -102 32 -143M-5 -38Q45 -50 38 -87"/><path stroke-width="7" d="M-37 -98Q-60 -99 -57 -116M21 -109Q15 -129 19 -133M16 -46Q19 -61 13 -72M-4 -128L-20 -142"/>
+<path stroke-width="5" stroke="var(--tip)" d="M-7 -151l3 18M-39 -129v17M32 -143v16M38 -87v18"/>
+<g fill="#fffbc5" stroke="var(--tip)" stroke-width="3"><circle cx="-7" cy="-151" r="8"/><circle cx="-39" cy="-129" r="6"/><circle cx="32" cy="-143" r="7"/><circle cx="38" cy="-87" r="7"/></g></g>`,
+  )
+  .join('')}</g></svg>`
+export class Little {
+  active = false
+  buddy = new Companion((line) => {
+    if (!this.speaking) this.say(line, false)
+  })
+  private ocean = false
+  private camera?: T.PerspectiveCamera
+  private lastSwimLine?: Line
+  private hideCaption = 0
+  private mouth = 0
+  private portrait?: DOMRect
+  get swimming() {
+    return this.active && this.ocean && this.mode === 'play'
+  }
+  private pointer = -1
+  private mx = 0
+  private my = 0
+  private moved = 0
+  private input() {
+    const buddy = this.buddy
+    this.root.onpointerdown = (e) => {
+      if (!this.swimming || (e.target as Element).closest('button,.paddle')) return
+      this.pointer = e.pointerId
+      this.mx = e.clientX
+      this.my = e.clientY
+      this.moved = 0
+      this.root.setPointerCapture(e.pointerId)
+    }
+    this.root.onpointermove = (e) => {
+      buddy.look.set((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight)
+      if (!this.swimming || e.pointerId !== this.pointer) return
+      const dx = e.clientX - this.mx,
+        dy = e.clientY - this.my
+      this.moved += Math.hypot(dx, dy)
+      buddy.yaw -= dx * 0.005
+      buddy.pitch -= dy * 0.005
+      this.mx = e.clientX
+      this.my = e.clientY
+    }
+    this.root.onpointerup = (e) => {
+      if (e.pointerId !== this.pointer) return
+      this.pointer = -1
+      if (!this.swimming || this.moved > 9 || !this.camera) return
+      const x = (2 * e.clientX) / innerWidth - 1,
+        y = 1 - (2 * e.clientY) / innerHeight
+      this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 4)
+      buddy.point(this.camera, x, y)
+    }
+    this.root.onpointercancel = () => (this.pointer = -1)
+    window.addEventListener('keyup', (e) => buddy.keys.delete(e.code))
+    window.addEventListener('resize', () => (this.portrait = undefined))
+    window.addEventListener('blur', () => buddy.stop())
+  }
+  private controls() {
+    const paddle = this.root.querySelector<HTMLElement>('.paddle')
+    if (!paddle) return
+    const pip = this.get('pip')!
+    pip.onpointerdown = (e) => pip.setPointerCapture(e.pointerId)
+    const buddy = this.buddy
+    paddle.onpointerdown = (e) => {
+      paddle.setPointerCapture(e.pointerId)
+      const rect = paddle.getBoundingClientRect()
+      const move = (q: PointerEvent) => {
+        if (q.pointerId !== e.pointerId) return
+        buddy.stick
+          .set(q.clientX - rect.x - rect.width / 2, q.clientY - rect.y - rect.height / 2)
+          .divideScalar(rect.width * 0.36)
+          .clampLength(0, 1)
+        const v = buddy.stick
+        paddle.firstElementChild!.setAttribute(
+          'style',
+          'transform:translate(' + v.x * 68 + '%,' + v.y * 68 + '%)',
+        )
+      }
+      paddle.onpointermove = move
+      move(e)
+      paddle.onlostpointercapture = () => {
+        paddle.onpointermove = null
+        buddy.stick.set(0, 0)
+        paddle.firstElementChild!.removeAttribute('style')
+      }
+    }
+    for (const [id, key] of [
+      ['up', 'Space'],
+      ['down', 'KeyC'],
+    ]) {
+      const b = this.get(id)!
+      b.onpointerdown = (e) => {
+        b.setPointerCapture(e.pointerId)
+        buddy.keys.add(key)
+      }
+      b.onlostpointercapture = () => buddy.keys.delete(key)
+    }
+  }
+  draw(gpu: T.WebGLRenderer, dt: number, t: number) {
+    const b = this.get('pip')
+    if (this.swimming || !b) return
+    if (!this.portrait) {
+      const rect = b.getBoundingClientRect()
+      this.portrait = new DOMRect(
+        rect.x + (rect.width - b.offsetWidth) / 2,
+        rect.y + (rect.height - b.offsetHeight) / 2,
+        b.offsetWidth,
+        b.offsetHeight,
+      )
+    }
+    this.buddy.frame(gpu, this.portrait, dt, t, this.mouth)
+  }
+  follow(cam: T.PerspectiveCamera, dt: number) {
+    this.camera = cam
+    const buddy = this.buddy
+    buddy.quiet = this.muted
+    buddy.tick(cam, dt, this.mouth)
+    const b = this.get('pip')!,
+      p = buddy.pip.root
+    const spot = p.position.clone().project(cam)
+    const width =
+      (innerHeight * cam.projectionMatrix.elements[5] * p.scale.x * 1.27) /
+      Math.max(0.4, p.position.distanceTo(cam.position))
+    b.hidden = spot.z >= 1 || spot.z < 0 || Math.abs(spot.x) > 1.1 || Math.abs(spot.y) > 1.1
+    b.style.cssText =
+      'left:' +
+      (spot.x + 1) * 50 +
+      '%;top:' +
+      (1 - spot.y) * 50 +
+      '%;width:' +
+      width +
+      'px;height:' +
+      width +
+      'px'
+  }
+  private voice = voiceChannel()
+  private root = document.createElement('div')
+  private game = new Garden()
+  private mode: 'ready' | 'play' | 'pause' | 'exit' = 'ready'
+  private caption = false
+  private muted = false
+  private failed = false
+  private hintAt = 0
+  private timer = 0
+  private explained = false
+  private speaking?: Line
+  private pending?: Line
+  private lastReply: Line | undefined
+  private repeated = false
+  private lastReplay = -Infinity
+  private focus = -1
+  private padDown = false
+  private drift = 0
+  constructor(
+    launch: () => void,
+    private leave: () => void,
+    private model: boolean,
+  ) {
+    document.body.insertAdjacentHTML('beforeend', drawings)
+    this.input()
+    this.root.id = 'little'
+    this.root.classList.toggle('model', this.model)
+    this.root.hidden = true
+    document.body.append(this.root)
+    for (const id of ['pipLaunch', 'pipMenu']) {
+      const b = document.getElementById(id)!
+      b.innerHTML = art('pip') + (id === 'pipMenu' ? 'Play with Pip' : '')
+      b.onclick = launch
+    }
+    this.root.onclick = (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('[data-pip]')
+      if (b) this.press(b.dataset.pip!)
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!this.active || !document.hidden) return
+      this.stop()
+      if (this.mode !== 'ready') this.mode = 'pause'
+      this.render()
+      ambient(0, 0, 0)
+    })
+  }
+  start(direct = false) {
+    this.buddy.reset()
+    this.ocean = false
+    this.lastSwimLine = undefined
+    this.active = true
+    this.explained = false
+    this.lastReply = undefined
+    this.lastReplay = -Infinity
+    this.game = new Garden()
+    this.mode = direct ? 'ready' : 'play'
+    this.drift = 0
+    this.root.hidden = false
+    this.render()
+    if (!direct) {
+      startAudio(0.24)
+      this.say('hello')
+    }
+  }
+  private stop() {
+    clearTimeout(this.timer)
+    clearTimeout(this.hideCaption)
+    this.hintAt = 0
+    this.pending = undefined
+    this.speaking = undefined
+    this.voice.stop()
+    this.root.style.removeProperty('--talk')
+  }
+  // Keep one pending cue. Pause, exit and mute can still interrupt immediately.
+  private respond(line: Line) {
+    if (!this.speaking) {
+      this.say(line)
+      return
+    }
+    if (this.pending === line || (!this.pending && this.speaking === line)) return
+    if (!this.pending) this.voice.finishPhrase()
+    this.pending = line
+  }
+  private say(line: Line, hint = true) {
+    this.stop()
+    const text = this.root.querySelector('output')!
+    if (this.swimming) this.lastSwimLine = line
+    text.textContent = lines[line]
+    text.hidden = !(this.caption || this.failed || this.muted)
+    const end = (ok: boolean) => {
+      this.speaking = undefined
+      if (this.pending) {
+        this.say(this.pending)
+        return
+      }
+      this.root.style.removeProperty('--talk')
+      if (!ok) {
+        this.failed = true
+        text.hidden = false
+      }
+      if (hint && this.mode === 'play' && !this.ocean) this.hintAt = performance.now() + 8500
+      if (this.swimming) {
+        this.hideCaption = window.setTimeout(() => (text.hidden = true), this.muted ? 3900 : 1100)
+      }
+      if (line === 'hello' && !this.ocean && this.mode === 'play' && ok && !this.muted && !this.explained) {
+        this.explained = true
+        this.timer = window.setTimeout(() => this.say('help'), 1250)
+      }
+      if (!this.ocean && this.game.stage === 'song' && this.mode === 'play' && !this.muted)
+        this.tone(this.game.target)
+    }
+    if (this.muted) {
+      end(true)
+      return
+    }
+    this.get('repeat')?.classList.toggle('shine', line === 'help')
+    // Leave a little space for the musical reward before Pip starts talking.
+    if (line === 'tune') this.tone(this.game.target)
+    const delay = line === 'done' || line === 'free' ? 0.43 : line === 'tune' ? 0.36 : 0.095
+    this.speaking = line
+    void this.voice.play(line, clips[line], end, delay, segments[line])
+  }
+  private tone(id: string) {
+    if (this.muted) return
+    const f = frequency[shells.findIndex((s) => s === id)]
+    if (f) {
+      note(f, f, 1, 0.45)
+      note(f * 2, f * 2, 0.65, 0.11)
+    }
+  }
+  private get options() {
+    if (this.mode === 'ready') return ['pip']
+    if (this.mode === 'pause') return ['play', 'home']
+    if (this.mode === 'exit') return ['pip', 'home']
+    if (this.swimming) return ['pip', 'adventure']
+    return this.game.options
+  }
+  private get prompt(): Line {
+    return this.mode === 'pause' ? 'paused' : this.mode === 'exit' ? 'exit' : this.game.direction
+  }
+  private render() {
+    this.focus = -1
+    this.portrait = undefined
+    this.buddy.stop()
+    this.pointer = -1
+    const pic = this.model ? '' : art('pip')
+    const g = this.game,
+      play = this.mode === 'play',
+      intro = g.stage === 'hello' || !play
+    this.root.dataset.scene = this.swimming ? 'swim' : play ? g.stage : this.mode
+    this.root.dataset.color = palette[g.color]
+    const field = () => {
+      if (this.mode === 'pause') return iconButton('play')
+      if (this.swimming) return button('pip', pic, 'swimmer')
+      if (intro) return button('pip', pic + (this.mode === 'ready' ? glyph(icons.play) : ''), 'puppet hero')
+      if (g.stage === 'pop')
+        return (
+          `<div class="turtle">${art('turtle')}</div>` +
+          g.left.map((b) => button(b, '', 'orb bubble')).join('')
+        )
+      if (g.stage === 'seed') return `<div class="turtle">${art('turtle')}</div>` + picture('seed')
+      return g.options
+        .filter((id) => id !== 'again')
+        .map((id) => button(id, art(id), 'puppet ' + (g.stage === 'find' ? 'orb' : '')))
+        .join('')
+    }
+    const growth = g.stage === 'song' ? (g.beat + 1) * 0.21 : g.stage === 'garden' ? 1 : 0
+    this.root.innerHTML = `
+      ${growth && play && !this.ocean ? `<div class="reef" style="--growth:${growth}">${coral + coral + coral + coral}</div>` : ''}
+      <div class="shore">${iconButton('home')}${play ? (this.swimming ? iconButton(this.muted ? 'silent' : 'repeat') : '') + iconButton('pause') : this.mode === 'pause' ? iconButton(this.muted ? 'silent' : 'repeat') + iconButton('captions') : ''}</div>
+      ${this.swimming ? field() + '<div class="paddle"><i></i></div><div class="climb">' + iconButton('up') + iconButton('down') + '</div>' + button('adventure', art('turtle'), 'orb quest') : '<div class="field">' + field() + '</div>'}
+      ${play && !this.ocean && g.stage !== 'hello' && this.model ? iconButton('swim') : ''}
+      ${!play || this.swimming ? '' : `<div class="buddy">${intro ? '' : button('pip', pic, 'puppet')}${iconButton(this.muted ? 'silent' : 'repeat')}</div>`}
+      ${!this.ocean && play && g.stage === 'garden' ? iconButton('again') : ''}
+      <output hidden></output>`
+    if (this.swimming) {
+      this.controls()
+      return
+    }
+    const cap = this.get('captions')
+    cap?.setAttribute('aria-pressed', String(this.caption))
+    const volume = this.root.querySelector<HTMLButtonElement>('.shore [data-pip="repeat"]')
+    if (volume) {
+      volume.dataset.pip = 'mute'
+      volume.setAttribute('aria-label', 'Mute')
+    }
+    if (intro || g.stage === 'seed')
+      this.get(this.mode === 'pause' ? 'play' : intro ? 'pip' : 'seed')?.classList.add('shine')
+    if (play && g.stage === 'song') this.get(g.target)?.classList.add('sing')
+    if (play && g.stage === 'garden') this.burst(50, 46, 25)
+  }
+  private get(id: string) {
+    return this.root.querySelector<HTMLButtonElement>(`[data-pip="${id}"]`)
+  }
+  private burst(x: number, y: number, count: number) {
+    for (let i = 0; i < count; i++) {
+      const b = document.createElement('i')
+      b.className = 'spark'
+      b.style.cssText = `left:${x}%;top:${y}%;--fly:${(Math.random() - 0.5) * 55}vmin;animation-delay:${Math.random() * 0.21}s`
+      this.root.append(b)
+      b.onanimationend = () => b.remove()
+    }
+  }
+  private press(id: string) {
+    if (!this.active) return
+    startAudio(0.27)
+    if (this.swimming && id === 'pip') {
+      const rect = this.get('pip')!.getBoundingClientRect()
+      if (!this.buddy.reduced && this.buddy.call()) {
+        const heart = document.createElement('span')
+        heart.className = 'affection'
+        heart.textContent = '♥'
+        heart.setAttribute('aria-hidden', 'true')
+        heart.style.left = rect.x + rect.width * 0.81 + 'px'
+        heart.style.top = rect.y + rect.height * 0.19 + 'px'
+        this.root.append(heart)
+        heart.onanimationend = () => heart.remove()
+      } else if (this.buddy.reduced) this.buddy.call()
+      return
+    }
+    if (this.swimming && id === 'adventure') {
+      this.stop()
+      this.ocean = false
+      if (this.game.stage === 'hello') this.game.tap('pip')
+      this.buddy.pip.react('delight')
+      this.render()
+      this.say(this.prompt)
+      return
+    }
+    if (this.swimming && id === 'repeat') {
+      if (this.lastSwimLine) this.say(this.lastSwimLine, false)
+      else this.buddy.call()
+      return
+    }
+    if (
+      this.model &&
+      this.mode === 'play' &&
+      (id === 'swim' || (id === 'pip' && this.game.stage === 'hello'))
+    ) {
+      clearTimeout(this.timer)
+      this.hintAt = 0
+      this.ocean = true
+      this.buddy.pip.react('delight')
+      this.render()
+      if (!this.muted) note(460, 780, 0.36, 0.25)
+      this.respond(id === 'swim' ? 'letsSwim' : 'friends')
+      return
+    }
+    if (id === 'home' && this.mode === 'exit') {
+      this.stop()
+      this.active = false
+      this.root.hidden = true
+      this.root.replaceChildren()
+      this.leave()
+      return
+    }
+    if (id === 'captions') {
+      this.caption = !this.caption
+      this.get(id)!.setAttribute('aria-pressed', String(this.caption))
+      this.root.querySelector('output')!.hidden = !(this.failed || this.muted || this.caption)
+      return
+    }
+    if (id === 'mute' || id === 'silent') {
+      this.muted = id === 'mute'
+      this.render()
+      this.say(this.swimming ? (this.lastSwimLine ?? 'friends') : this.prompt)
+      return
+    }
+    if (id === 'repeat' && this.mode !== 'play' && this.mode !== 'ready') {
+      this.say(this.prompt)
+      return
+    }
+    if (id === 'home' || id === 'pause' || id === 'play' || this.mode !== 'play') {
+      this.mode = id === 'home' ? 'exit' : id === 'pause' ? 'pause' : 'play'
+      this.render()
+      if (this.swimming) {
+        this.stop()
+        this.buddy.call(false)
+      } else this.say(this.prompt)
+      return
+    }
+    if (id === 'repeat' || (id === 'pip' && this.game.stage !== 'hello')) {
+      // The speaker always repeats the full instruction. Pip offers a shorter cue.
+      const now = performance.now()
+      if (now - this.lastReplay < 550) return
+      this.lastReplay = now
+      const brief: Line = (
+        {
+          find: 'clue',
+          pop: 'popReplay',
+          plant: 'shellsReplay',
+          seed: 'seedReplay',
+          song: 'tune',
+          garden: 'again',
+          hello: 'greetReplay',
+        } as const
+      )[this.game.stage]
+      this.respond(id === 'repeat' ? this.prompt : brief)
+      this.guide()
+      return
+    }
+    const b = this.get(id)?.getBoundingClientRect()
+    const before = this.game.stage
+    const line = this.game.tap(id)
+    if (!line) return
+    this.buddy.pip.react(
+      line === 'done' || line === 'free'
+        ? 'twirl'
+        : line === 'fish' || line === 'jelly' || line === 'other'
+          ? 'look'
+          : line === 'choose'
+            ? 'wink'
+            : 'delight',
+    )
+    const retry = line === 'fish' || line === 'jelly' || line === 'other'
+    if (!this.muted) {
+      if (id.startsWith('shell')) this.tone(id)
+      else if (bubbles.includes(id)) note(380, 1200, 0.16, 0.54)
+      else {
+        note(490, 690, 0.26, 0.35)
+        note(740, 960, 0.28, 0.28, 0.1)
+      }
+      if (line === 'done' || line === 'free')
+        for (const [i, f] of [523, 659, 784, 1046].entries()) note(f, f, 0.9, 0.26, i * 0.13)
+    }
+    if (id === 'again' && this.model) {
+      this.game.tap('pip')
+      this.render()
+      this.respond('find')
+      return
+    }
+    if (before !== this.game.stage || (before === 'song' && !retry) || before === 'pop') this.render()
+    if (b && !retry)
+      this.burst(((b.x + b.width / 2) * 100) / innerWidth, ((b.y + b.height / 2) * 100) / innerHeight, 9)
+    this.repeated = line === this.lastReply && !this.repeated
+    this.lastReply = line
+    const alternate: Partial<Record<Line, Line>> = {
+      fish: 'look',
+      jelly: 'jellyReplay',
+      other: 'tune',
+      hello: 'greetReplay',
+    }
+    this.respond(this.repeated ? (alternate[line] ?? line) : id === 'again' ? 'greetReplay' : line)
+    if (retry) this.guide()
+  }
+  private guide() {
+    const node = this.get(this.game.target)
+    node?.classList.add('shine')
+    if (this.game.stage === 'song') node?.classList.add('sing')
+  }
+  key(code: string) {
+    if (this.swimming) {
+      if (code === 'KeyE') {
+        this.press('adventure')
+        return
+      }
+      if (/^(Key[WASDC]|Arrow.*|Space|Control.*|Shift.*)$/.test(code)) {
+        this.buddy.keys.add(code)
+        return
+      }
+    }
+    if (code === 'Escape' || code === 'KeyP') {
+      this.press(this.mode === 'play' ? 'pause' : 'play')
+      return
+    }
+    if (code === 'KeyR') {
+      this.press('repeat')
+      return
+    }
+    if (code === 'KeyH') {
+      this.press('home')
+      return
+    }
+    if (code === 'Space' || code === 'Enter') {
+      this.press(this.options[this.focus] || this.options[0])
+      return
+    }
+    if (!code.startsWith('Arrow')) return
+    this.get(this.options[this.focus])?.classList.remove('picked')
+    this.focus =
+      this.focus < 0
+        ? code === 'ArrowLeft'
+          ? this.options.length - 1
+          : 0
+        : (this.focus + this.options.length + (code === 'ArrowLeft' || code === 'ArrowUp' ? -1 : 1)) %
+          this.options.length
+    this.get(this.options[this.focus])?.classList.add('picked')
+  }
+  update(dt: number, t: number) {
+    const live = this.mode === 'play'
+    const mouth = (this.mouth = this.voice.mouth())
+    const opening = mouth > 0.05 ? mouth.toFixed(2) : ''
+    if (this.root.style.getPropertyValue('--talk') !== opening) this.root.style.setProperty('--talk', opening)
+    if (this.hintAt && performance.now() > this.hintAt) {
+      this.guide()
+      this.say(this.game.hint, false)
+    }
+    const goal = ['seed', 'plant', 'song', 'garden'].includes(this.game.stage) ? 1 : 0
+    if (live) this.drift += (goal - this.drift) * Math.min(1, dt * 0.45)
+    ambient(t, 0, live && !this.muted ? (this.speaking ? 0.16 : 0.27) : 0)
+    try {
+      const pad = navigator.getGamepads?.().find((p) => p?.connected)
+      if (this.swimming && pad) {
+        this.buddy.pad.set(
+          Math.abs(pad.axes[0]) > 0.15 ? pad.axes[0] : 0,
+          Math.abs(pad.axes[1]) > 0.15 ? pad.axes[1] : 0,
+        )
+        if (Math.abs(pad.axes[2]) > 0.15) this.buddy.yaw -= dt * pad.axes[2] * 1.75
+        if (Math.abs(pad.axes[3]) > 0.15) this.buddy.pitch -= dt * pad.axes[3] * 1.1
+      } else this.buddy.pad.set(0, 0)
+      const key =
+        pad &&
+        (pad.buttons[0]?.pressed
+          ? this.swimming
+            ? 'Enter'
+            : 'Space'
+          : this.swimming && pad.buttons[2]?.pressed
+            ? 'KeyE'
+            : pad.buttons[1]?.pressed
+              ? 'KeyR'
+              : pad.buttons[9]?.pressed
+                ? 'KeyP'
+                : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
+                  ? 'ArrowLeft'
+                  : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
+                    ? 'ArrowRight'
+                    : '')
+      if (key && !this.padDown) this.key(key)
+      this.padDown = !!key
+    } catch {}
+    return this.drift
+  }
+}

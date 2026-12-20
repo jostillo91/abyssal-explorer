@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Abyssal Explorer</title>
+    <meta name="theme-color" content="#062535" />
+    <style>
+      body {
+        background: #042333;
+        color: white;
+        margin: 0;
+        font: 16px system-ui;
+      }
+      #loading {
+        background: radial-gradient(ellipse at 50% -10%, #0b647b, #011c30 75%);
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        font-weight: 400;
+        font-size: clamp(14px, 2.3vw, 30px);
+        text-transform: uppercase;
+        color: #cefff8;
+        z-index: 5;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">Abyssal Explorer</div>
+    <canvas id="sea"></canvas>
+    <div id="ui"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
