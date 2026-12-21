@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import { stops, collectible, type Visit } from './reef.ts'
+import { places, isPlace, type Place } from './routes.ts'
 import { Companion } from './companion.ts'
 import { ambient, note, startAudio, releaseAudio, voiceChannel } from './audio.ts'
 import { art, drawings, glyph } from './pipArt.ts'
@@ -20,6 +21,12 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  map: 'Explore the ocean',
+  rainbow: 'Rainbow Reef',
+  forest: 'Kelp Forest',
+  lagoon: 'Dolphin Lagoon',
+  ship: 'Sunken Ship',
+  cave: 'Glow Caverns',
   album: 'Reef friends',
   back: 'Back to swimming',
   dolphin: 'Play with the dolphin',
@@ -212,7 +219,7 @@ export class Little {
   private voice = voiceChannel()
   private root = document.createElement('div')
   private game = new Garden()
-  private mode: 'album' | 'ready' | 'play' | 'pause' | 'exit' = 'ready'
+  private mode: 'map' | 'album' | 'ready' | 'play' | 'pause' | 'exit' = 'ready'
   private caption = false
   private muted = false
   private failed = false
@@ -234,6 +241,7 @@ export class Little {
   ) {
     document.body.insertAdjacentHTML('beforeend', drawings)
     this.input()
+    this.buddy.onLand = (id) => this.arrive(id)
     this.root.id = 'little'
     this.root.classList.toggle('model', this.model)
     this.root.hidden = true
@@ -341,6 +349,7 @@ export class Little {
     }
   }
   private get options() {
+    if (this.mode === 'map') return [...places, 'back']
     if (this.mode === 'album') return [...stops, 'back']
     if (this.mode === 'ready') return ['pip']
     if (this.mode === 'pause') return ['play', 'home']
@@ -385,6 +394,44 @@ export class Little {
   private heartLabel() {
     return 'Reef friends, ' + this.buddy.reef!.hearts.saved.size + ' of ' + stops.length + ' hearts'
   }
+  private arrive(id: Place) {
+    const islands = this.buddy.islands!
+    if (!islands.play(id, this.buddy.time, this.muted)) return
+    const map = this.get('map')
+    if (!map) return
+    this.buddy.pip.react(id === 'forest' ? 'wink' : 'twirl')
+    this.burst(50, 49, islands.visited.size === 5 ? 26 : 13)
+    map.classList.add('shine')
+    const token = document.createElement('span')
+    token.className = 'keepsake stamp'
+    token.innerHTML = art('badge')
+    token.setAttribute('aria-hidden', 'true')
+    const r = map.getBoundingClientRect()
+    token.style.cssText =
+      'left:50%;top:40%;--dx:' +
+      (r.left + r.width / 2 - innerWidth * 0.5) +
+      'px;--dy:' +
+      (r.top + r.height / 2 - innerHeight * 0.4) +
+      'px'
+    this.root.append(token)
+    token.onanimationend = () => token.remove()
+    if (!this.speaking)
+      this.say(id === 'cave' || id === 'rainbow' ? 'sound' : id === 'forest' ? 'hi' : 'friends', false)
+  }
+  private chart() {
+    const known = this.buddy.islands!.visited
+    const pictures = places.map((k) =>
+      button(k, art(k) + '<i>' + art('badge') + '</i>', 'orb port' + (known.has(k) ? ' stamped' : '')),
+    )
+    this.root.innerHTML =
+      '<div class="shore">' +
+      button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
+      '</div><div class="chart"><svg class="course" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M19 19Q4 51 19 81T50 50T81 19Q96 51 81 81T50 50T19 19Z" fill="none" stroke="#ffefa8" stroke-width="1.25" stroke-linecap="round" stroke-dasharray=".1 3.3"/></svg>' +
+      pictures.join('') +
+      '</div><output hidden></output>'
+    for (const k of places)
+      if (known.has(k)) this.get(k)!.setAttribute('aria-label', names[k] + ', star earned')
+  }
   private album() {
     const saved = this.buddy.reef!.hearts.saved
     const pictures = stops.map((id) => {
@@ -421,6 +468,11 @@ export class Little {
     this.portrait = undefined
     this.buddy.stop()
     this.pointer = -1
+    if (this.mode === 'map') {
+      this.root.dataset.scene = 'map'
+      this.chart()
+      return
+    }
     if (this.mode === 'album') {
       this.album()
       return
@@ -450,7 +502,7 @@ export class Little {
     const growth = g.stage === 'song' ? (g.beat + 1) * 0.21 : g.stage === 'garden' ? 1 : 0
     this.root.innerHTML = `
       ${growth && play && !this.ocean ? `<div class="reef" style="--growth:${growth}">${coral + coral + coral + coral}</div>` : ''}
-      <div class="shore">${this.swimming ? button('reef', glyph(icons.home), 'pearl') + button('album', art('heart'), 'pearl') : iconButton('home')}${play ? (this.swimming ? iconButton(this.muted ? 'silent' : 'repeat') : '') + iconButton('pause') : this.mode === 'pause' ? iconButton(this.muted ? 'silent' : 'repeat') + iconButton('captions') : ''}</div>
+      <div class="shore">${this.swimming ? button('reef', glyph(icons.home), 'pearl') + button('album', art('heart'), 'pearl') + button('map', art('map'), 'pearl') : iconButton('home')}${play ? (this.swimming ? iconButton(this.muted ? 'silent' : 'repeat') : '') + iconButton('pause') : this.mode === 'pause' ? iconButton(this.muted ? 'silent' : 'repeat') + iconButton('captions') : ''}</div>
       ${this.swimming ? field() + this.swimControls() : '<div class="field">' + field() + '</div>'}
       ${play && !this.ocean && g.stage !== 'hello' && this.model ? iconButton('swim') : ''}
       ${!play || this.swimming ? '' : `<div class="buddy">${intro ? '' : button('pip', pic, 'puppet')}${iconButton(this.muted ? 'silent' : 'repeat')}</div>`}
@@ -489,11 +541,19 @@ export class Little {
   private press(id: string) {
     if (!this.active) return
     if (id === 'silent' || (!this.muted && id !== 'mute')) startAudio(0.27)
-    if (this.mode === 'album') {
+    if (this.mode === 'map' || this.mode === 'album') {
       this.stop()
       this.mode = 'play'
       this.render()
+      if (isPlace(id)) this.buddy.sail(id)
       if (collectible(id)) this.buddy.guideSwim(this.buddy.reef!.target(id))
+      return
+    }
+    if (this.swimming && id === 'map') {
+      this.buddy.cancelRoute()
+      this.mode = 'map'
+      this.render()
+      this.say('letsSwim', false)
       return
     }
     if (this.swimming && id === 'album') {
@@ -672,8 +732,15 @@ export class Little {
     if (this.game.stage === 'song') node?.classList.add('sing')
   }
   key(code: string) {
-    if (this.mode === 'album' && ['Escape', 'KeyP', 'KeyH', 'KeyF', 'KeyR'].includes(code)) {
+    if (
+      (this.mode === 'map' || this.mode === 'album') &&
+      ['KeyM', 'Escape', 'KeyP', 'KeyH', 'KeyF', 'KeyR'].includes(code)
+    ) {
       this.press('back')
+      return
+    }
+    if (this.swimming && code === 'KeyM') {
+      this.press('map')
       return
     }
     if (this.swimming && code === 'KeyF') {
@@ -750,21 +817,23 @@ export class Little {
           ? this.swimming
             ? 'Enter'
             : 'Space'
-          : this.swimming && pad.buttons[4]?.pressed
-            ? 'KeyF'
-            : this.swimming && pad.buttons[3]?.pressed
-              ? 'KeyG'
-              : this.swimming && pad.buttons[2]?.pressed
-                ? 'KeyE'
-                : pad.buttons[1]?.pressed
-                  ? 'KeyR'
-                  : pad.buttons[9]?.pressed
-                    ? 'KeyP'
-                    : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
-                      ? 'ArrowLeft'
-                      : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
-                        ? 'ArrowRight'
-                        : '')
+          : this.swimming && pad.buttons[5]?.pressed
+            ? 'KeyM'
+            : this.swimming && pad.buttons[4]?.pressed
+              ? 'KeyF'
+              : this.swimming && pad.buttons[3]?.pressed
+                ? 'KeyG'
+                : this.swimming && pad.buttons[2]?.pressed
+                  ? 'KeyE'
+                  : pad.buttons[1]?.pressed
+                    ? 'KeyR'
+                    : pad.buttons[9]?.pressed
+                      ? 'KeyP'
+                      : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
+                        ? 'ArrowLeft'
+                        : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
+                          ? 'ArrowRight'
+                          : '')
       if (key && !this.padDown) this.key(key)
       this.padDown = !!key
     } catch {}

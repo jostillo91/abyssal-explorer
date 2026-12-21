@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { enclose, route, landings, isPlace, type Place } from './routes.ts'
+import { Islands } from './islands.ts'
 import { Pip } from './pip.ts'
 import { clamp, V, sin, cos } from './ocean.ts'
 import { resolve } from './world.ts'
@@ -35,6 +37,10 @@ export class Companion {
   private come = 0
   private chosen = new V()
   private guide?: Target
+  private course: T.Vector3[] = []
+  private replans = 0
+  private berth?: T.Vector3
+  onLand: (k: Place) => void = () => {}
   private route = new V()
   private delta = new V()
   private trail: T.Sprite[] = []
@@ -104,14 +110,17 @@ export class Companion {
       this.sea.add(b)
     }
   }
+  islands?: Islands
   reef?: Reef
   enterReef(visit: Visit) {
     if (this.reef) return
     this.reef = new Reef(visit, this.playLine)
-    this.sea.add(this.reef.root)
+    this.islands = new Islands()
+    this.sea.add(this.reef.root, this.islands.root)
   }
   reset() {
     this.reef?.reset()
+    this.islands?.reset()
     this.stop()
     this.emit = this.curiousUntil = 0
     this.lastCall = -8
@@ -166,22 +175,82 @@ export class Companion {
   }
   cancelRoute() {
     this.guide = undefined
+    this.course = []
+    this.berth = undefined
+    this.replans = 0
     this.glide = this.focusUntil = this.bypass = this.stalled = 0
     this.offering = false
     this.offerAt = this.time + 14
+  }
+  sail(id: Place) {
+    this.guideSwim({ id, point: landings[id].point, r: 1 })
   }
   guideSwim(destination?: Target) {
     this.cancelRoute()
     // The first turtle lives on the sheltered side of the reef.
     this.guide = destination ?? targets.find((a) => a.id === 'turtle')
     if (!this.guide) return
+    const id = this.guide.id
+    if (isPlace(id)) {
+      this.berth = landings[id].view
+      if (id === 'ship' && this.position.z > -14) {
+        // Swim through the old timber passage approaching the bow.
+        this.course = [
+          ...route(this.position, new V(18, -7.9, -16)),
+          new V(18, -8.95, -20),
+          this.berth.clone(),
+        ]
+      } else this.course = route(this.position, this.berth)
+    } else if (
+      this.position.x < -17 ||
+      this.position.x > 19 ||
+      this.position.z < -10 ||
+      this.position.z > 21
+    ) {
+      this.berth = new V(0, -5.85, 8)
+      this.course = route(this.position, this.berth)
+    }
+    this.velocity.setScalar(0)
     this.come = 0
     this.friend = undefined
     this.clueAt = this.time + 5.5
     this.pip.react('twirl')
     this.playLine(this.guide.id === 'turtle' ? 'findTurtle' : 'letsSwim')
   }
+  private turn(d: T.Vector3, dt: number) {
+    const turn = Math.atan2(-d.x, -d.z) - this.yaw
+    const rate = this.reduced ? 0.98 : 1.65
+    const yawStep = Math.hypot(d.x, d.z) < 0.08 ? 0 : Math.atan2(sin(turn), cos(turn))
+    const gain = 1 - Math.exp(-5 * dt)
+    this.yaw += clamp(yawStep * gain, -rate * dt, rate * dt)
+    const incline = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -1.12, 1.12)
+    this.pitch += clamp((incline - this.pitch) * gain, -rate * 0.67 * dt, rate * 0.67 * dt)
+    return { yawStep, incline }
+  }
+  private cruise(dt: number) {
+    const next = this.course[0]
+    this.route.copy(next)
+    const d = this.delta.subVectors(next, this.position),
+      distance = d.length()
+    if (distance < 0.58) {
+      this.course.shift()
+      this.stalled = 0
+      this.velocity.multiplyScalar(0.2)
+      return
+    }
+    const { yawStep } = this.turn(d, dt)
+    const limit = this.reduced ? 3.65 : 5.8
+    const speed = Math.min(limit, distance * 2, distance / Math.max(dt, 0.001))
+    this.desired
+      .copy(d)
+      .normalize()
+      .multiplyScalar(speed * clamp(1.5 - Math.abs(yawStep), 0, 1))
+  }
   private navigate(dt: number) {
+    if (this.course.length) {
+      this.cruise(dt)
+      return
+    }
     const t = this.time,
       pos = this.position,
       guide = this.guide
@@ -201,13 +270,18 @@ export class Companion {
         this.route.z = pos.z + d.z * 0.1
       }
     }
-    const turn = Math.atan2(-d.x, -d.z) - this.yaw
-    const rate = this.reduced ? 0.98 : 1.65
-    // A long frame must never turn farther than the remaining angle.
-    const yawStep = Math.hypot(d.x, d.z) < 0.08 ? 0 : Math.atan2(sin(turn), cos(turn))
-    this.yaw += clamp(yawStep * (1 - Math.exp(-5 * dt)), -rate * dt, rate * dt)
-    const incline = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -1.12, 1.12)
-    this.pitch += clamp((incline - this.pitch) * (1 - Math.exp(-5 * dt)), -rate * 0.67 * dt, rate * 0.67 * dt)
+    const { yawStep, incline } = this.turn(d, dt)
+    if (guide && isPlace(guide.id)) {
+      if (Math.abs(yawStep) < 0.22 && Math.abs(incline - this.pitch) < 0.16) {
+        this.cancelRoute()
+        this.friend = guide
+        this.focusUntil = t + 3
+        this.come = this.curiousUntil = 0
+        this.pip.react('twirl')
+        this.onLand(guide.id)
+      }
+      return
+    }
     if (t < this.focusUntil) return
     if (
       guide &&
@@ -286,15 +360,23 @@ export class Companion {
     this.moving = this.velocity.length() > 0.4
     for (let h = dt; h > 0; h -= 0.033) {
       const q = this.position.addScaledVector(this.velocity, Math.min(h, 0.033))
-      q.x = clamp(q.x, -17, 19)
-      q.z = clamp(q.z, -10, 21)
+      enclose(q)
       resolve(q, 0.52)
-      q.y = Math.min(-1, q.y)
+      enclose(q)
     }
     if ((this.following || this.time < this.glide) && v.length() > 0.6) {
       this.stalled = before - this.position.distanceTo(this.route) < dt * 0.24 ? this.stalled + dt : 0
       if (this.stalled > 0.5) {
-        if (!this.following) this.cancelRoute()
+        if (this.course.length && this.berth) {
+          if (++this.replans > 2) {
+            this.cancelRoute()
+            this.offering = true
+          } else {
+            this.velocity.setScalar(0)
+            this.course = route(this.position, this.berth)
+            this.stalled = 0
+          }
+        } else if (!this.following) this.cancelRoute()
         else {
           this.bypass = this.time + 3.1
           this.stalled = 0
@@ -340,7 +422,9 @@ export class Companion {
     const dir = new V(x, y, 0.5).unproject(cam).sub(cam.position).normalize()
     let best: Target | undefined,
       score = 2
-    for (const a of this.reef ? [...this.reef.spots, ...targets] : targets) {
+    for (const a of this.reef ? [...this.reef.spots, ...this.islands!.spots, ...targets] : targets) {
+      if (a.id === 'rainbow' && a.point.distanceTo(cam.position) > 6) continue
+      if (['shark', 'helm', 'dial', 'lens'].includes(a.id) || (a.body && a.body.scale.x < 0.12)) continue
       const d = this.desired.subVectors(a.point, cam.position),
         z = d.dot(dir)
       if (z < 0.3 || z > 14) continue
@@ -355,6 +439,14 @@ export class Companion {
     }
     this.cancelRoute()
     if (best) {
+      if (isPlace(best.id)) {
+        if (best.point.distanceTo(cam.position) > 6) this.sail(best.id)
+        else {
+          this.onLand(best.id)
+          this.pip.react('delight')
+        }
+        return
+      }
       const distance = cam.position.distanceTo(best.point)
       if (this.reef && collectible(best.id) && best.id !== 'turtle' && distance > 3.8) {
         this.guideSwim(best)
@@ -398,6 +490,9 @@ export class Companion {
       size = 0.276 * s ** 0.78
     p.scale.setScalar(size)
     this.reef?.update(cam, t, dt, this.reduced)
+    this.islands?.update(eye, t, (id) => {
+      if (!this.following) this.onLand(id)
+    })
     this.lightPath(eye, t)
     if (!this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
       this.offering = true
@@ -412,6 +507,7 @@ export class Companion {
         const a = targets.find(
           (a) =>
             ['manta', 'turtle', 'jelly', 'banner', 'tang'].includes(a.id) &&
+            (!a.body || a.body.scale.x > 0.12) &&
             !this.greeted.has(a.id) &&
             eye.distanceTo(a.point) < 6.8 &&
             this.desired.copy(a.point).project(cam).z < 1 &&

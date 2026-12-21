@@ -67,7 +67,7 @@ for (const aspect of [1.55, 0.46, 2.2]) {
   b.stop()
   step(60)
   inFrame()
-  assert(c.position.z >= -10.1)
+  assert(c.position.z >= -38.1)
   const test = c.position.clone()
   resolve(test, 0.52)
   assert(test.distanceTo(c.position) < 0.08)

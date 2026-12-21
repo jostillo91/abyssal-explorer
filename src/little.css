@@ -689,3 +689,105 @@
     opacity: 0;
   }
 }
+#little[data-scene='swim'] [data-pip='album'] {
+  margin-right: 0;
+}
+#little [data-pip='map'] {
+  margin-right: auto;
+  border-color: #ffebb9db;
+}
+#little [data-pip='map'] svg {
+  width: 69%;
+  height: 69%;
+}
+#little[data-scene='map'] {
+  background: radial-gradient(ellipse at 46% 35%, #0c938d94, #004d77c2 60%, #00233ae0);
+}
+#little[data-scene='map'] .shore {
+  justify-content: flex-end;
+}
+#little[data-scene='map'] .shore button {
+  margin: 0;
+}
+#little .chart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(96vw, 116vh, 710px);
+  height: min(71vh, 127vw, 570px);
+  animation: arrive 0.38s both;
+}
+#little .course {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 3px #07475d);
+}
+#little .port {
+  position: absolute;
+  translate: -50% -50%;
+  width: min(30vw, 29vh, 165px);
+  aspect-ratio: 1;
+  background: radial-gradient(at 37% 28%, #76ece997, #027faac9 62%, #92f9ff);
+  box-shadow:
+    inset 0 1px 14px #c6ffffbc,
+    0 6px 19px #012f4e7d;
+}
+#little .port > svg {
+  filter: drop-shadow(0 5px 4px #0037548a);
+}
+#little .port i {
+  position: absolute;
+  right: 0;
+  bottom: -4%;
+  width: 37%;
+  color: #0c4b67;
+  filter: drop-shadow(0 2px 4px #0230458f);
+}
+#little .port i svg {
+  width: 100%;
+  height: auto;
+}
+#little .port.stamped i,
+#little .keepsake.stamp {
+  color: #ffbd27;
+}
+#little .port.stamped {
+  border-color: #ffe39e;
+}
+#little .port[data-pip='cave'] {
+  left: 19%;
+  top: 19%;
+  background: radial-gradient(at 60% 20%, #cf97ff, #58349f 70%, #beaaff);
+}
+#little .port[data-pip='ship'] {
+  left: 81%;
+  top: 19%;
+}
+#little .port[data-pip='forest'] {
+  left: 19%;
+  top: 81%;
+  background: radial-gradient(at 40% 25%, #7ad692, #02827e 63%, #b6f48c);
+}
+#little .port[data-pip='lagoon'] {
+  left: 81%;
+  top: 81%;
+}
+#little .port[data-pip='rainbow'] {
+  left: 50%;
+  top: 50%;
+  animation-delay: -1.4s;
+}
+@media (max-height: 440px) {
+  #little .chart {
+    height: 82vh;
+    width: min(78vw, 150vh);
+  }
+}
+@media (max-width: 350px) {
+  #little[data-scene='swim'] .shore {
+    gap: 5px;
+  }
+}

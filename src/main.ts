@@ -1544,7 +1544,7 @@ function loop(now: number) {
       camera.rotation.set(-0.11 - 0.06 * d, -0.09 * d, 0)
     }
     daylight.value = 1
-    update(elapsed, travel + buddy.time, Math.min(dt, 0.12), adaptive < 0.64 ? 18 : 27)
+    update(elapsed, travel + buddy.time, Math.min(dt, 0.12), adaptive < 0.64 ? 18 : 27, true)
     if (gpu) {
       if (little.swimming) little.follow(camera, dt)
       gpu.render(scene, camera)

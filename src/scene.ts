@@ -17,7 +17,7 @@ export function setup() {
   camera.rotation.order = 'YXZ'
   camera.rotation.x = -0.11
 }
-export function update(t: number, s: number, dt: number, range: number) {
+export function update(t: number, s: number, dt: number, range: number, peaceful = false) {
   clock.value = t
   stream(scene, camera.position)
   camera.updateMatrixWorld()
@@ -36,5 +36,5 @@ export function update(t: number, s: number, dt: number, range: number) {
         ((a as any).material?.name === 'SAND' ? (range < 20 ? 32 : 56) : range)
     } else if (a.userData.site) a.visible = camera.position.distanceTo(a.position) < 48
   }
-  updateLife(t, s, dt, camera.position)
+  updateLife(t, s, dt, camera.position, peaceful)
 }

@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.2
+# Abyssal Explorer 9.3
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -18,6 +18,20 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 - **Find the turtle** with Pip or tap her yourself. Tap the glowing turtle button or press **E** to start popping bubbles. The turtle button also opens the garden story at any time. Tap the waves to swim again.
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
 - **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip, the top one for guidance and the left one for the garden.
+
+### Ocean map
+
+Tap the folded map next to the heart, press **M**, or use the right shoulder button. Choose a picture to follow Pip or swim there yourself. Tap open water, drag or steer to take over. The house always brings you back to the starting reef. This 88 by 65 metre play area has no sharks, damage, oxygen costs or countdowns. The expedition has its own separate rules.
+
+| Picture | Destination | What to look for |
+| --- | --- | --- |
+| Rainbow | Rainbow Reef | Colorful coral that plays a tune |
+| Seahorse | Kelp Forest | A golden seahorse among the fronds |
+| Dolphin | Dolphin Lagoon | A pair of dolphins swimming through bubble hoops |
+| Ship | Sunken Ship | Follow the timber passage toward the treasure chest on deck |
+| Crystals | Glow Caverns | Two entrances, singing crystals and floating jellyfish |
+
+Arrive with Pip or swim close to the landmark for a gold star. Visit again to replay the encounter. Stars stay in this browser under `abyssal.pip.map.v1`, separately from hearts and expedition progress.
 
 ### Reef friends
 

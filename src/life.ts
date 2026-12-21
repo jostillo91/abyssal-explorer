@@ -3,7 +3,7 @@ import * as T from 'three'
 import { animal, animateAnimal } from './animals.ts'
 import { wreck, ruins } from './relics.ts'
 import { Batch, boxes, eyeRadius, floor, resolve, rocks } from './world.ts'
-import { pulse, V, rand, range, cos, sin, pi, tau, dress, surface, shared } from './ocean.ts'
+import { smooth, pulse, V, rand, range, cos, sin, pi, tau, dress, surface, shared } from './ocean.ts'
 export type Target = { id: string; point: T.Vector3; r: number; body?: T.Group }
 export const targets: Target[] = []
 function fish(kind: number) {
@@ -75,7 +75,7 @@ class Shoal {
       targets.push({ id: ['sun', 'banner', 'tang'][kind], point: p, r: size * 0.55 })
     }
   }
-  update(t: number, dt: number, cam: T.Vector3) {
+  update(t: number, dt: number, cam: T.Vector3, peaceful: boolean) {
     this.mesh.visible = cam.distanceTo(this.center) < 32
     if (!this.mesh.visible) return
     this.mesh.geometry =
@@ -97,8 +97,9 @@ class Shoal {
       const range = p.distanceTo(cam)
       if (pulse.value < 15 && range < 13 && Math.abs(range - pulse.value) < 2.6)
         force.addScaledVector(delta.subVectors(p, cam).normalize(), 17)
-      for (const hunter of hunters)
-        if (p.distanceToSquared(hunter) < 18) force.addScaledVector(delta.subVectors(p, hunter), 2.8)
+      if (!peaceful)
+        for (const hunter of hunters)
+          if (p.distanceToSquared(hunter) < 18) force.addScaledVector(delta.subVectors(p, hunter), 2.8)
       force.y += 0.23 * cos(i + t * 2) + 0.42 * (anchor.y - p.y)
       force.x += 0.41 * cos(t * 0.51 + i * 0.03)
       v.addScaledVector(force, dt).clampLength(Math.abs(this.speed) * 0.63, Math.abs(this.speed) * 1.6)
@@ -313,18 +314,33 @@ function glow() {
   ctx.fillRect(0, 0, 128, 128)
   return new T.CanvasTexture(c)
 }
-export function updateLife(t: number, travel: number, dt: number, cam: T.Vector3) {
+export function updateLife(t: number, travel: number, dt: number, cam: T.Vector3, peaceful = false) {
   for (let { g, route, initial } of shapes) {
     let s = travel + initial
     const p = route(s),
       v = route(s + 0.03).sub(p)
     const id = g.userData.species
+    if (peaceful && id === 'shark') {
+      g.visible = false
+      continue
+    }
     if (cam.distanceToSquared(p) > 44 ** 2) {
       g.visible = false
       g.position.copy(p)
       continue
     }
+    // Keep a clear central lane through the narrow crystal passage. The
+    // expedition always uses the original path and full animal size.
+    if (peaceful && id === 'jelly' && p.x < -18 && p.z > -7) {
+      p.z = -2 + (Math.round(initial) % 2 === 0 ? 1 : -1) * (1.03 + 0.23 * sin(s * 0.7))
+      p.y = floor(p.x, p.z) + 2.5 + 0.33 * cos(0.6 * s)
+    }
     resolve(p, id === 'jelly' ? 0.3 : id === 'manta' ? 1.04 : 0.6)
+    if (id === 'jelly' || id === 'manta') {
+      const d = cam.distanceTo(p)
+      const scale = id === 'jelly' ? 0.59 * smooth(0.75, 2.6, d) : smooth(0.85, 3.4, d)
+      g.scale.setScalar(peaceful ? Math.max(0.001, scale) : 1)
+    }
     g.position.copy(p)
     g.visible = cam.distanceTo(p) < 39
     if (!g.visible) continue
@@ -337,8 +353,11 @@ export function updateLife(t: number, travel: number, dt: number, cam: T.Vector3
       )
     animateAnimal(g, t + initial)
   }
-  for (let a of shoals) a.update(travel, dt, cam)
-  for (let m of beacons) m.rotation.set(t * 0.43, t * 0.72, 0)
+  for (let a of shoals) a.update(travel, dt, cam, peaceful)
+  for (let m of beacons) {
+    m.visible = !peaceful
+    m.rotation.set(t * 0.43, t * 0.72, 0)
+  }
 }
 export function visible(p: T.Vector3, q: T.Vector3) {
   if (blocked(p, q)) return false
