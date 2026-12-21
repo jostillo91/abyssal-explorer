@@ -1,6 +1,7 @@
 import type * as T from 'three'
 import { stops, collectible, type Visit } from './reef.ts'
 import { places, isPlace, type Place } from './routes.ts'
+import { fishBadge } from './shoal.ts'
 import { Companion } from './companion.ts'
 import { ambient, note, startAudio, releaseAudio, voiceChannel } from './audio.ts'
 import { art, drawings, glyph } from './pipArt.ts'
@@ -21,6 +22,9 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  fry0: 'Free the left baby fish',
+  fry1: 'Free the middle baby fish',
+  fry2: 'Free the right baby fish',
   map: 'Explore the ocean',
   rainbow: 'Rainbow Reef',
   forest: 'Kelp Forest',
@@ -124,6 +128,13 @@ export class Little {
       const x = (2 * e.clientX) / innerWidth - 1,
         y = 1 - (2 * e.clientY) / innerHeight
       this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 4)
+      const id = buddy.school?.pick(this.camera, x, y)
+      if (id) {
+        buddy.school!.trick(buddy.time, id)
+        buddy.pip.react('wink')
+        this.song(id, false)
+        return
+      }
       buddy.point(this.camera, x, y)
     }
     this.root.onpointercancel = () => (this.pointer = -1)
@@ -191,6 +202,7 @@ export class Little {
     const buddy = this.buddy
     buddy.quiet = this.muted
     buddy.tick(cam, dt, this.mouth)
+    this.rescue(cam, dt)
     const guide = this.get('follow')!
     if (guide.getAttribute('aria-pressed') !== String(buddy.following)) {
       guide.setAttribute('aria-pressed', String(buddy.following))
@@ -396,7 +408,11 @@ export class Little {
   }
   private arrive(id: Place) {
     const islands = this.buddy.islands!
+    const school = this.buddy.school!
+    if (school.site === id && (school.remaining || !school.canReplay(this.buddy.time))) return
+    school.begin(id, this.buddy.time)
     if (!islands.play(id, this.buddy.time, this.muted)) return
+    this.buddy.offering = false
     const map = this.get('map')
     if (!map) return
     this.buddy.pip.react(id === 'forest' ? 'wink' : 'twirl')
@@ -415,13 +431,98 @@ export class Little {
       'px'
     this.root.append(token)
     token.onanimationend = () => token.remove()
-    if (!this.speaking)
-      this.say(id === 'cave' || id === 'rainbow' ? 'sound' : id === 'forest' ? 'hi' : 'friends', false)
+  }
+  private rings: HTMLButtonElement[] = []
+  private rescue(cam: T.PerspectiveCamera, dt: number) {
+    const { school, time, reduced, following } = this.buddy
+    if (!school) return
+    const slots = school.update(cam, time, dt, reduced, following)
+    for (const [i, b] of this.rings.entries()) {
+      const slot = slots[i]
+      b.hidden = !slot || !school.trapped(i)
+      if (!b.hidden) {
+        b.style.left = slot.x * 100 + '%'
+        b.style.top = slot.y * 100 + '%'
+        b.style.width = slot.d * 100 + 'vmin'
+      }
+    }
+    const cue = school.prompt(time)
+    if (cue) this.respond(cue)
+    this.get('map')!.classList.toggle(
+      'shine',
+      !following && !school.remaining && time > 3 && school.saved.size < places.length,
+    )
+  }
+  private song(id: Place, finish: boolean) {
+    if (this.muted) return
+    const pitches = [523, 587, 659, 784, 880]
+    const freq = pitches[places.indexOf(id)]
+    if (finish) {
+      const choir = places.filter((k) => this.buddy.school!.saved.has(k))
+      const melody = [392, ...choir.map((k) => pitches[places.indexOf(k)]), 1046]
+      if (choir.length === places.length) melody.push(1318, 1568, 2093)
+      melody.forEach((f, i) => note(f, f, 1.1, 0.24, i * 0.147))
+    } else {
+      note(freq, freq, 0.81, 0.3)
+      note(2 * freq, 2 * freq, 0.44, 0.09)
+    }
+  }
+  private free(i: number) {
+    const { school, time, pip } = this.buddy
+    const result = school!.pop(i, time)
+    if (!result) return
+    const { id, left, fresh } = result
+    const b = this.rings[i],
+      rect = b.getBoundingClientRect()
+    b.hidden = true
+    const x = ((rect.left + rect.width / 2) * 100) / innerWidth,
+      y = ((rect.top + rect.height / 2) * 100) / innerHeight
+    this.burst(x, y, left ? 10 : 22)
+    if (!this.muted) note(410, 1260 + 220 * (2 - left), 0.13, 0.27)
+    pip.react(left ? 'delight' : 'twirl')
+    if (left) {
+      this.respond(left === 2 ? 'two' : 'one')
+      return
+    }
+    this.buddy.islands!.celebrate(id, time)
+    this.song(id, true)
+    this.respond('sound')
+    const badge = document.createElement('span')
+    badge.className = 'keepsake catch'
+    badge.innerHTML = fishBadge(id)
+    const r = this.get('map')!.getBoundingClientRect()
+    badge.style.cssText =
+      'left:' +
+      x +
+      '%;top:' +
+      y +
+      '%;--dx:' +
+      (r.left + r.width / 2 - (innerWidth * x) / 100) +
+      'px;--dy:' +
+      (r.top + r.height / 2 - (innerHeight * y) / 100) +
+      'px'
+    this.root.append(badge)
+    badge.onanimationend = () => badge.remove()
+    if (fresh && school!.saved.size === places.length)
+      for (const col of [16, 39, 62, 85]) this.burst(col, 36, 10)
   }
   private chart() {
     const known = this.buddy.islands!.visited
+    const saved = this.buddy.school!.saved
+    const next = places.find((k) => !saved.has(k))
     const pictures = places.map((k) =>
-      button(k, art(k) + '<i>' + art('badge') + '</i>', 'orb port' + (known.has(k) ? ' stamped' : '')),
+      button(
+        k,
+        art(k) +
+          '<i>' +
+          art('badge') +
+          '</i><span class="fishpin' +
+          (saved.has(k) ? ' won' : '') +
+          '">' +
+          fishBadge(k) +
+          '</span>',
+        'orb port' + (known.has(k) ? ' stamped' : '') + (next === k ? ' shine' : ''),
+      ),
     )
     this.root.innerHTML =
       '<div class="shore">' +
@@ -430,7 +531,11 @@ export class Little {
       pictures.join('') +
       '</div><output hidden></output>'
     for (const k of places)
-      if (known.has(k)) this.get(k)!.setAttribute('aria-label', names[k] + ', star earned')
+      if (known.has(k))
+        this.get(k)!.setAttribute(
+          'aria-label',
+          names[k] + ', star earned' + (saved.has(k) ? ', fish rescued' : ''),
+        )
   }
   private album() {
     const saved = this.buddy.reef!.hearts.saved
@@ -460,7 +565,8 @@ export class Little {
       iconButton('down') +
       '</div>' +
       guide +
-      button('adventure', art('turtle'), 'orb quest')
+      button('adventure', art('turtle'), 'orb quest') +
+      [0, 1, 2].map((i) => button('fry' + i, '<span aria-hidden="true">✦</span>', 'orb captive')).join('')
     )
   }
   private render() {
@@ -511,6 +617,11 @@ export class Little {
     if (this.swimming) {
       this.get('album')!.setAttribute('aria-label', this.heartLabel())
       this.get('album')!.classList.toggle('complete', this.buddy.reef!.hearts.saved.size === stops.length)
+      this.rings = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.captive'))
+      for (const b of this.rings) {
+        b.hidden = true
+        b.onpointerdown = (e) => b.setPointerCapture(e.pointerId)
+      }
       this.controls()
       return
     }
@@ -546,7 +657,21 @@ export class Little {
       this.mode = 'play'
       this.render()
       if (isPlace(id)) this.buddy.sail(id)
+      if (id === 'back' && this.buddy.school?.ready(this.buddy.time)) this.say('popReplay', false)
       if (collectible(id)) this.buddy.guideSwim(this.buddy.reef!.target(id))
+      return
+    }
+    if (this.swimming && this.buddy.school?.ready(this.buddy.time) && id === 'repeat') {
+      this.respond('popReplay')
+      return
+    }
+    if (this.swimming && /^fry[0-2]$/.test(id)) {
+      this.free(Number(id[3]))
+      return
+    }
+    if (this.swimming && id === 'pip' && this.buddy.school?.ready(this.buddy.time)) {
+      this.respond('popHint')
+      this.buddy.pip.react('wink')
       return
     }
     if (this.swimming && id === 'map') {
@@ -579,7 +704,10 @@ export class Little {
       return
     }
     if (this.swimming && id === 'pip') {
-      if (this.buddy.offering && !this.buddy.found) {
+      if (this.buddy.school?.saved.size && !this.buddy.following) {
+        this.buddy.school.trick(this.buddy.time)
+        this.song([...this.buddy.school.saved][0], true)
+      } else if (this.buddy.offering && !this.buddy.found) {
         this.buddy.guideSwim()
         return
       }
@@ -748,6 +876,10 @@ export class Little {
       return
     }
     if (this.swimming) {
+      if (code === 'Enter' && this.buddy.school?.ready(this.buddy.time)) {
+        this.press('fry' + this.rings.findIndex((b) => !b.hidden))
+        return
+      }
       if (code === 'KeyG' || code === 'KeyH') {
         this.press(code === 'KeyG' ? 'follow' : 'reef')
         return

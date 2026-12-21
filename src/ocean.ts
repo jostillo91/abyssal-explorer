@@ -249,6 +249,10 @@ void main(){
    float corona=1.-smoothstep(0.,7.5,length(p-vec3(26.,-77.,-56.)));
    illum+=well*vec3(.19,.3,.5)+corona*vec3(.18,.39,.42)*(.8+.16*sin(tm*2.));
  }
+ #ifdef FRY
+ // A soft fill keeps the rescue fish readable in the shaded wreck and cave.
+ illum = .7*illum+vec3(.61,.52,.48);
+ #endif
  vec3 col=base*illum;
  #ifdef REEF
  if(bloom.w>0.){float r=distance(bloom.xyz,p);float light=(1.-smoothstep(0.3,2.45,r))*bloom.w;col+=light*(vec3(.46,1.35,1.13)+.36*cos(vec3(0.,2.,4.)+r*5.-tm*4.));}

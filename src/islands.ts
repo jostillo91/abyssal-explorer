@@ -298,6 +298,9 @@ export class Islands {
   reset() {
     this.times.clear()
   }
+  celebrate(id: Place, t: number) {
+    this.times.set(id, t)
+  }
   play(id: Place, t: number, quiet: boolean) {
     if (t - (this.times.get(id) ?? -30) < 1.8) return false
     this.times.set(id, t)
@@ -329,7 +332,7 @@ export class Islands {
       const dist = eye.distanceTo(spot.point)
       spot.body!.visible = dist < (id === 'ship' ? 32 : 24)
       if (!spot.body!.visible) continue
-      if (!this.visited.has(id) && dist < 3.5 && visible(eye, spot.point)) arrive(id)
+      if (dist < 3.5 && visible(eye, spot.point)) arrive(id)
       this.animations.get(id)!(t, t - (this.times.get(id) ?? -30))
     }
   }

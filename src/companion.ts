@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { enclose, route, landings, isPlace, type Place } from './routes.ts'
 import { Islands } from './islands.ts'
+import { School } from './shoal.ts'
 import { Pip } from './pip.ts'
 import { clamp, V, sin, cos } from './ocean.ts'
 import { resolve } from './world.ts'
@@ -110,16 +111,20 @@ export class Companion {
       this.sea.add(b)
     }
   }
+  school?: School
   islands?: Islands
   reef?: Reef
   enterReef(visit: Visit) {
     if (this.reef) return
     this.reef = new Reef(visit, this.playLine)
+    this.school = new School()
+    this.sea.add(this.school.root)
     this.islands = new Islands()
     this.sea.add(this.reef.root, this.islands.root)
   }
   reset() {
     this.reef?.reset()
+    this.school?.reset()
     this.islands?.reset()
     this.stop()
     this.emit = this.curiousUntil = 0
@@ -187,6 +192,7 @@ export class Companion {
   }
   guideSwim(destination?: Target) {
     this.cancelRoute()
+    this.school?.leave()
     // The first turtle lives on the sheltered side of the reef.
     this.guide = destination ?? targets.find((a) => a.id === 'turtle')
     if (!this.guide) return
@@ -491,17 +497,18 @@ export class Companion {
     p.scale.setScalar(size)
     this.reef?.update(cam, t, dt, this.reduced)
     this.islands?.update(eye, t, (id) => {
-      if (!this.following) this.onLand(id)
+      if (!this.following && !this.school?.saved.has(id) && this.school?.site !== id) this.onLand(id)
     })
     this.lightPath(eye, t)
-    if (!this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
+    const rescue = !!this.school?.remaining
+    if (!rescue && !this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
       this.offering = true
       this.offerAt = Infinity
       this.come = t + 2.2
       this.pip.react('wink')
-      this.playLine(this.found ? 'popHint' : 'letsSwim')
+      this.playLine('letsSwim')
     }
-    if (!this.following && t > this.check) {
+    if (!rescue && !this.following && t > this.check) {
       this.check = t + 0.55
       if (t > this.come && t > this.curiousUntil + 4 && !this.moving) {
         const a = targets.find(
@@ -523,7 +530,7 @@ export class Companion {
       this.playfulAt = t + 8 + 3 * cos(t)
     }
     if (mouth > 0.02) this.come = Math.max(this.come, t + 0.41)
-    const near = !this.following && t < this.come && t > this.focusUntil
+    const near = !rescue && !this.following && t < this.come && t > this.focusUntil
     const watching =
       this.friend && t < this.curiousUntil && t > this.focusUntil && !near ? this.friend : undefined
     const wave = sin(t * 1.24),
@@ -531,8 +538,13 @@ export class Companion {
     const z = near ? 1.39 : this.moving ? 2.26 : 2.03 + 0.21 * sin(t * 0.89)
     const h = z * Math.tan((cam.fov * Math.PI) / 360)
     const goal = this.desired.set(
-      h * (near ? -0.13 * s : (-0.42 + 0.095 * wave) * Math.min(cam.aspect, 1.64)),
-      h * (0.048 + 0.092 * sin(t * 1.77)),
+      h *
+        (rescue
+          ? (-0.53 + 0.035 * wave) * Math.min(cam.aspect, 1.64)
+          : near
+            ? -0.13 * s
+            : (-0.42 + 0.095 * wave) * Math.min(cam.aspect, 1.64)),
+      h * (rescue ? 0.028 + 0.044 * sin(t * 1.77) : 0.048 + 0.092 * sin(t * 1.77)),
       -z,
     )
     goal.applyQuaternion(cam.quaternion).add(eye)

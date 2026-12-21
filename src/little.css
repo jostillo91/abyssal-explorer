@@ -791,3 +791,72 @@
     gap: 5px;
   }
 }
+#little .captive {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+  z-index: 2;
+  animation: none;
+  border: 2px solid #dbfffff2;
+  background:
+    radial-gradient(circle at 68% 78%, #ffe9fe77, transparent 14%),
+    radial-gradient(at 48% 46%, transparent 44%, #88f2ff47 56%, #ff8cd696 68%, white);
+  box-shadow:
+    inset -4px -7px 12px #ce9eff66,
+    inset 5px 6px 10px #7ffffb9e,
+    0 0 16px #59fff8ae,
+    0 7px 18px #004d7355;
+}
+#little .captive[hidden] {
+  display: none;
+}
+#little .captive span {
+  position: absolute;
+  right: 6%;
+  top: -7%;
+  font: 700 clamp(22px, 7vmin, 46px) / 1 system-ui;
+  color: #fff8be;
+  text-shadow: 0 0 12px #ffd025;
+  animation: glint 1.7s ease-in-out infinite alternate;
+}
+#little .captive:nth-child(odd) span {
+  animation-delay: -1.4s;
+}
+@keyframes glint {
+  from {
+    transform: scale(0.52) rotate(-22deg);
+  }
+  to {
+    transform: scale(1.06) rotate(14deg);
+  }
+}
+#little .fishpin {
+  position: absolute;
+  left: -7%;
+  bottom: -3%;
+  width: 42%;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 3px 3px #01334396);
+}
+#little .fishpin svg,
+#little .catch svg {
+  width: 100%;
+  height: auto;
+}
+#little .fishpin:not(.won) svg {
+  filter: grayscale(1) brightness(0.83);
+  opacity: 0.92;
+}
+#little .fishpin:not(.won) svg path:first-child {
+  stroke: #b6ffff;
+  fill: #11516c;
+}
+#little .fishpin:not(.won) svg ellipse {
+  fill: #15577c;
+}
+#little .fishpin.won {
+  filter: drop-shadow(0 1px 5px #ffeb88);
+}
+#little .keepsake.catch {
+  width: clamp(55px, 14vmin, 114px);
+}

@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.3
+# Abyssal Explorer 9.4
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -32,6 +32,14 @@ Tap the folded map next to the heart, press **M**, or use the right shoulder but
 | Crystals | Glow Caverns | Two entrances, singing crystals and floating jellyfish |
 
 Arrive with Pip or swim close to the landmark for a gold star. Visit again to replay the encounter. Stars stay in this browser under `abyssal.pip.map.v1`, separately from hearts and expedition progress.
+
+### Pip’s little school
+
+Open the folded map and choose any picture. A ripple suggests a place where a baby fish still needs help. Each destination has three bubbles. Tap them in any order or use Enter or the bottom gamepad button for each pop. Pip counts down in her recorded voice. Tap Pip for a hint or use the speaker to hear the instruction again.
+
+One fish from each rescue joins your swim. Tap each fish to hear its note. Tap Pip between rescues for a group dance and a tune that grows with the school. Collect all five for the full melody. On the map, a gold star means you visited and a colored fish means you finished the rescue.
+
+Swim away or go home whenever you like. Returning starts a fresh set of bubbles. Replays never add duplicate fish. Completed rescues stay in this browser under `abyssal.pip.school.v1`, separate from earlier progress.
 
 ### Reef friends
 
