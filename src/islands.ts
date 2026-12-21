@@ -85,41 +85,7 @@ function forest(g: T.Group) {
   }
   g.add(kelp.mesh('SWAY'))
   finish(s, g)
-  const pony = new Skin()
-  // Crested seahorse with a curled tail, a trumpet snout and scalloped back fin.
-  pony.ell([0, 0, 0], [0.25, 0.37, 0.17], (_, a) => hue(0xff7d21, 0xffdf41, 0.54 + 0.4 * cos(a)))
-  pony.tube(
-    (u) => [-0.13 * sin(pi * u), 0.2 + 0.37 * u, 0],
-    (u) => 0.153 - 0.064 * sin(u * pi),
-    0xffa32c,
-  )
-  pony.ell([0.044, 0.56, 0], [0.234, 0.188, 0.168], 0xffba27)
-  pony.tube(
-    (u) => [0.18 + 0.29 * u, 0.525 - 0.09 * u, 0],
-    (u) => 0.098 - 0.045 * sin(pi * u),
-    0xffae28,
-  )
-  pony.ell([0.468, 0.434, 0], [0.018, 0.058, 0.061], 0x921c36)
-  for (const side of [-1, 1]) eye(pony, 0.128, 0.592, 0.142 * side, 0.072, 0x483e86)
-  for (let j = 0; j < 5; j++)
-    pony.ell([-0.154 + 0.047 * j, 0.69 + 0.081 * sin(j * 0.88), 0], [0.048, 0.089, 0.051], 0xff7548)
-  pony.tube(
-    (u) => {
-      const a = 6.1 * u,
-        r = 0.32 * (1 - u) + 0.038
-      return [0.29 - r * cos(a), -0.31 - r * sin(a), 0]
-    },
-    (u) => 0.108 - 0.092 * u,
-    (u) => hue(gold, 0xf36958, u),
-  )
-  pony.grid(14, 4, (u, v) => [
-    -0.15 - v * (0.165 + 0.04 * cos(u * 32)) * sin(u * pi) - 0.06,
-    0.29 - 0.51 * u,
-    0.035 * sin(u * pi),
-    0xff6565,
-  ])
-  for (let i = 0; i < 5; i++) pony.ell([-0.09, 0.16 - i * 0.082, 0.15], [0.039, 0.024, 0.026], ivory, 6, 5)
-  const horse = finish(pony, g)
+  const horse = seahorse(g)
   return (t: number, age: number) => {
     horse.position.set(
       0.13 * cos(t),
@@ -336,4 +302,42 @@ export class Islands {
       this.animations.get(id)!(t, t - (this.times.get(id) ?? -30))
     }
   }
+}
+
+export function seahorse(g: T.Group) {
+  const pony = new Skin()
+  // Crested seahorse with a curled tail, a trumpet snout and scalloped back fin.
+  pony.ell([0, 0, 0], [0.25, 0.37, 0.17], (_, a) => hue(0xff7d21, 0xffdf41, 0.54 + 0.4 * cos(a)))
+  pony.tube(
+    (u) => [-0.13 * sin(pi * u), 0.2 + 0.37 * u, 0],
+    (u) => 0.153 - 0.064 * sin(u * pi),
+    0xffa32c,
+  )
+  pony.ell([0.044, 0.56, 0], [0.234, 0.188, 0.168], 0xffba27)
+  pony.tube(
+    (u) => [0.18 + 0.29 * u, 0.525 - 0.09 * u, 0],
+    (u) => 0.098 - 0.045 * sin(pi * u),
+    0xffae28,
+  )
+  pony.ell([0.468, 0.434, 0], [0.018, 0.058, 0.061], 0x921c36)
+  for (const side of [-1, 1]) eye(pony, 0.128, 0.592, 0.142 * side, 0.072, 0x483e86)
+  for (let j = 0; j < 5; j++)
+    pony.ell([-0.154 + 0.047 * j, 0.69 + 0.081 * sin(j * 0.88), 0], [0.048, 0.089, 0.051], 0xff7548)
+  pony.tube(
+    (u) => {
+      const a = 6.1 * u,
+        r = 0.32 * (1 - u) + 0.038
+      return [0.29 - r * cos(a), -0.31 - r * sin(a), 0]
+    },
+    (u) => 0.108 - 0.092 * u,
+    (u) => hue(gold, 0xf36958, u),
+  )
+  pony.grid(14, 4, (u, v) => [
+    -0.15 - v * (0.165 + 0.04 * cos(u * 32)) * sin(u * pi) - 0.06,
+    0.29 - 0.51 * u,
+    0.035 * sin(u * pi),
+    0xff6565,
+  ])
+  for (let i = 0; i < 5; i++) pony.ell([-0.09, 0.16 - i * 0.082, 0.15], [0.039, 0.024, 0.026], ivory, 6, 5)
+  return finish(pony, g)
 }

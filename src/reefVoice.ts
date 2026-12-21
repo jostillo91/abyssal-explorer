@@ -1,7 +1,9 @@
+import { biologyLines, biologyClips } from './biologyVoice.ts'
 // Complete phrases from the existing takes. Cut only in recorded silences.
 import { lines as story, clips as takes } from './voices.ts'
 export const lines = {
   ...story,
+  ...biologyLines,
   findTurtle: 'Can you find the sea turtle?',
   foundTurtle: 'You found her!',
   hi: 'Hi there!',
@@ -12,6 +14,7 @@ export const lines = {
 export type Line = keyof typeof lines
 export const clips = {
   ...takes,
+  ...biologyClips,
   findTurtle: takes.find,
   foundTurtle: takes.bubbles,
   hi: takes.hello,

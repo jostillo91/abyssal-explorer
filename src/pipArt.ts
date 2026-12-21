@@ -18,6 +18,27 @@ ${gradient('cream', '#fff', '#fff7cc', '#ffc670')}
 
 ${gradient('lagoon', '#d3ffff', '#73c9f9', '#3571bf')}
 
+${symbol('lens', `<path d="M73 73L104 104" stroke="#f9842a" stroke-width="22" stroke-linecap="round"/><path d="M73 70L105 101" stroke="#ffd758" stroke-width="14" stroke-linecap="round"/><circle cx="48" cy="47" r="38" fill="url(#water)" stroke="#ffda56" stroke-width="11"/><path d="M25 45Q29 25 49 23" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/><use href="#art-badge" color="#fff9c1" x="30" y="30" width="45" height="45"/>`)}
+${symbol('jelly', `<g fill="none" stroke="#ffc5fb" stroke-width="7" stroke-linecap="round">${[31, 50, 69, 88].map((x, i) => '<path d="M' + x + ' 56q-14 11 0 23t0 ' + (20 + (i % 2) * 8) + '"/>').join('')}</g><path d="M12 58C12 -8 108 -8 108 58Q98 76 84 65Q74 78 60 65Q45 78 36 65Q20 78 12 58" fill="url(#violet)" stroke="#fff0ff" stroke-width="3"/>${eye(39, 47, 8)}${eye(81, 47, 8)}${smile(60, 52)}`)}
+${symbol('manta', `<path d="M60 64Q54 93 76 107" fill="none" stroke="#8bbafb" stroke-width="5"/><path d="M3 40Q27 42 40 34L39 20L49 33H71L81 20L80 34Q94 42 117 40Q98 66 80 70Q60 90 40 70Q20 66 3 40Z" fill="url(#lagoon)" stroke="#ceffff" stroke-width="2.5"/><path d="M28 60Q60 70 92 60Q60 95 28 60" fill="#e5fffe"/><ellipse cx="60" cy="56" rx="14" ry="5" fill="#172649"/>${eye(36, 47, 7)}${eye(84, 47, 7)}`)}
+${symbol(
+  'coral',
+  `<path d="M60 100V22M58 67Q25 65 25 39M60 82Q95 82 95 42M59 48Q77 48 77 32M37 95L80 95" fill="none" stroke="url(#orange)" stroke-width="15" stroke-linecap="round"/>${[
+    [25, 39],
+    [60, 22],
+    [95, 42],
+    [77, 32],
+  ]
+    .map(
+      ([x, y]) =>
+        '<g transform="translate(' +
+        x +
+        ' ' +
+        y +
+        ')" stroke="#ffe084" fill="none" stroke-width="4" stroke-linecap="round"><path d="M-10 -8Q0 10 10 -8 M0 -12V0"/></g>',
+    )
+    .join('')}`,
+)}
 ${symbol('map', `<g stroke="#fff5c8" stroke-linejoin="round" stroke-width="5"><path fill="#ffd476" d="M8 29L41 12L79 26L112 11V93L79 109L41 95L8 110Z"/><path fill="#df974d" d="M41 12L79 26V109L41 95Z"/></g><path d="M20 78Q48 35 61 69T96 37" fill="none" stroke="#784642" stroke-width="7" stroke-dasharray="3 12" stroke-linecap="round"/><path d="M83 35L104 53M104 35L83 53" stroke="#e03543" stroke-width="10" stroke-linecap="round"/>`)}
 ${symbol('badge', '<path d="M60 6L76 40L113 44L86 70L92 109L60 90L27 109L34 70L7 44L44 40Z" fill="currentColor" stroke="#fffde2" stroke-width="7" stroke-linejoin="round"/>')}
 ${symbol('ship', `<path d="M52 12V83M86 37V81" stroke="#693d34" stroke-width="6"/><path d="M54 15L88 20L54 31Z" fill="#ff5051"/><path d="M48 20Q22 39 20 62H48ZM57 33Q77 46 79 62H57Z" fill="url(#cream)" stroke="#fff3cb" stroke-width="2"/><path d="M11 64L66 71L110 56Q101 97 80 100H36Z" fill="#b25c30" stroke="#ffc95b" stroke-width="6" stroke-linejoin="round"/><g fill="#ffe688"><circle cx="43" cy="82" r="5"/><circle cx="63" cy="84" r="5"/><circle cx="83" cy="79" r="5"/></g><path d="M15 97Q28 87 43 97T72 97T101 97" fill="none" stroke="#70e9ff" stroke-width="7" stroke-linecap="round"/>`)}

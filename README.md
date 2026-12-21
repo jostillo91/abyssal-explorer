@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.4.1
+# Abyssal Explorer 9.5.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -32,6 +32,24 @@ Tap the folded map next to the heart, press **M**, or use the right shoulder but
 | Crystals | Glow Caverns | Two entrances, singing crystals and floating jellyfish |
 
 Arrive with Pip or swim close to the landmark for a gold star. Visit again to replay the encounter. Stars stay in this browser under `abyssal.pip.map.v1`, separately from hearts and expedition progress.
+
+### Living Ocean
+
+In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or use the left gamepad face button. Pick a picture. The pictures stay in the same places, and a ripple suggests a discovery. A visit to an animal or its habitat can change that suggestion.
+
+Tap the water or press **Enter** to make something happen. Tap Pip or the speaker to start the scene and narration again. The arrow visits another friend. **X** or Escape returns to the same swim. A pause restarts the short encounter when you resume. A gold star appears after the first full observation. Stars stay in this browser under `abyssal.pip.biology.v1`, separately from hearts, rescues and the expedition. The eight new Pip recordings are bundled with the game.
+
+| Picture | What to try | Biology reference |
+| --- | --- | --- |
+| Turtle | Help her rise for a breath and watch the ripples | [NOAA Fisheries](https://www.fisheries.noaa.gov/national/bycatch/fishing-gear-midwater-trawls) |
+| Dolphin | Send clicks toward a fish and follow the returning echo | [Whale and Dolphin Conservation](https://us.whales.org/whales-dolphins/how-do-dolphins-communicate/) |
+| Clownfish | Watch it peek out of an anemone | [Aquarium of the Pacific](https://www.aquariumofpacific.org/onlinelearningcenter/species/clown_anemonefish) |
+| Jellyfish | Trigger a bell contraction and follow the water jet | [Smithsonian Ocean](https://ocean.si.edu/ocean-life/invertebrates/jellyfish-and-comb-jellies) |
+| Manta ray | Send a cloud of plankton toward its mouth | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/giant-manta-ray) |
+| Seahorse | Look for the curled tail, then coax the seahorse out | [Seattle Aquarium](https://www.seattleaquarium.org/animal/seahorses/) |
+| Coral | Watch a polyp draw in drifting food | [NOAA Ocean Service](https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html) |
+
+The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
 
 ### Pip’s little school
 

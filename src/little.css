@@ -704,3 +704,182 @@
 #little .keepsake.catch {
   width: clamp(55px, 14vmin, 114px);
 }
+
+/* The magnifier stays beside the depth controls, clear of the swimming stick. */
+#little [data-pip='lens'],
+#little [data-pip='choices'] {
+  border-color: #fff3ae;
+  background: radial-gradient(circle at 45% 35%, #119dba, #003951);
+}
+#little [data-pip='lens'] svg,
+#little [data-pip='choices'] svg {
+  width: 76%;
+  height: 76%;
+}
+#little [data-pip='lens'] i {
+  position: absolute;
+  right: 78%;
+  bottom: 57%;
+  width: 90%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #034664db;
+  border-radius: 50%;
+  border: 1px solid #fff3b4;
+  pointer-events: none;
+}
+#little[data-scene='choices'] {
+  background: radial-gradient(ellipse at 45% 38%, #045e7766, #00162ad9);
+}
+#little .specimens {
+  --bubble: min(20vw, 30vh, 156px);
+  display: flex;
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  translate: -50% -50%;
+  width: calc(4.6 * var(--bubble));
+  justify-content: center;
+  align-items: center;
+  gap: calc(0.17 * var(--bubble));
+  flex-wrap: wrap;
+}
+#little .specimens .memory {
+  width: var(--bubble);
+}
+#little .specimens .met i {
+  color: #ffd94b;
+}
+#little .specimens i svg,
+#little .reward svg {
+  stroke: #fff4b0;
+  stroke-width: 5;
+}
+@media (max-aspect-ratio: 1/1) {
+  #little .specimens {
+    --bubble: min(26vw, 22vh, 154px);
+    width: calc(3.4 * var(--bubble));
+    top: 53%;
+  }
+}
+@media (max-height: 435px) and (orientation: landscape) {
+  #little .specimens {
+    --bubble: min(18vw, 28vh);
+    top: 57%;
+  }
+  #little .climb {
+    gap: 4px;
+  }
+}
+#little[data-scene='watch'] {
+  background: radial-gradient(ellipse, transparent 39%, #00274c60);
+  touch-action: none;
+}
+#little .touchWater {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  scale: 1;
+  outline-offset: -6px;
+}
+#little .touchWater span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  translate: -50% 0;
+  width: clamp(40px, 7vmin, 64px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #04496399;
+  color: #fff6ba;
+  animation: nudge 2.6s ease-in-out infinite;
+}
+#little .touchWater span svg {
+  width: 65%;
+  height: 65%;
+}
+#little .touchWater.tried span {
+  display: none;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    opacity: 0.45;
+    scale: 0.88;
+  }
+  55% {
+    opacity: 1;
+    scale: 1.08;
+    box-shadow: 0 0 0 12px #85fff927;
+  }
+}
+#little .miniPip,
+#little .nextAnimal {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), var(--edge));
+}
+#little .miniPip {
+  left: var(--edge);
+  width: clamp(74px, 18vmin, 138px);
+  aspect-ratio: 1;
+}
+#little .miniPip svg {
+  width: 100%;
+}
+#little .nextAnimal {
+  right: var(--edge);
+  background: #008f99c7;
+  border-color: #fff9b9;
+}
+#little .reward {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  translate: -50% -50%;
+  color: #ffda46;
+  width: clamp(50px, 10vmin, 80px);
+  pointer-events: none;
+  animation: goldStar 1.75s both;
+}
+@keyframes goldStar {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+  25%,
+  65% {
+    scale: 1.15;
+    opacity: 1;
+    rotate: 10deg;
+  }
+  to {
+    scale: 0.85;
+    opacity: 0;
+    translate: -50% -115%;
+  }
+}
+#little[data-scene='watch'] output {
+  width: 54%;
+  bottom: 3%;
+  font-size: clamp(13px, 2vmin, 18px);
+}
+#little[data-scene='watch']:has(output:not([hidden])) .touchWater span {
+  display: none;
+}
+@media (max-aspect-ratio: 3/4) {
+  #little[data-scene='watch'] output {
+    width: 91%;
+    bottom: 15%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #little .touchWater span,
+  #little .specimens .memory {
+    animation: none;
+  }
+}

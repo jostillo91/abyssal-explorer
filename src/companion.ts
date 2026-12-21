@@ -41,6 +41,7 @@ export class Companion {
   private course: T.Vector3[] = []
   private replans = 0
   private berth?: T.Vector3
+  onStudy: (id: string) => void = () => {}
   onLand: (k: Place) => void = () => {}
   private route = new V()
   private delta = new V()
@@ -461,6 +462,7 @@ export class Companion {
       this.reef?.touch(best, this.time, this.quiet)
       if (best.id === 'turtle') this.found = true
       this.greet(best, true)
+      this.onStudy(best.id)
       if (this.reef && collectible(best.id) && best.id !== 'turtle') {
         this.curiousUntil = 0
         if (['pearl', 'star', 'egg'].includes(best.id)) this.focusUntil = this.time + 2.8
@@ -473,6 +475,7 @@ export class Companion {
     } else {
       if (this.reef?.coral(cam.position, dir, this.time, this.quiet)) {
         this.pip.react('wink')
+        this.onStudy('coral')
         return
       }
       this.chosen.copy(cam.position).addScaledVector(dir, 4.8)
