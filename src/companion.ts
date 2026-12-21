@@ -32,8 +32,22 @@ export class Companion {
   private check = 0
   private trick = 0
   private come = 0
-  private playAt = 0
   private chosen = new V()
+  private guide?: Target
+  private route = new V()
+  private delta = new V()
+  private trail: T.Sprite[] = []
+  private glide = 0
+  private stalled = 0
+  private bypass = 0
+  private focusUntil = 0
+  private offerAt = 10
+  private clueAt = 0
+  offering = false
+  found = false
+  get following() {
+    return !!this.guide
+  }
   private bubbles: T.Sprite[] = []
   private emit = 0
   private lastFact = -10
@@ -64,6 +78,24 @@ export class Companion {
     c.ellipse(19, 16, 7, 3, -0.62, 0, 7)
     c.fill()
     const map = new T.CanvasTexture(tex)
+    const glow = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+    glow.addColorStop(0, '#fffce6')
+    glow.addColorStop(0.33, '#ffe480ac')
+    glow.addColorStop(0.42, '#ffffed')
+    glow.addColorStop(0.51, '#4dfff598')
+    glow.addColorStop(1, '#00e9ff00')
+    const beacon = document.createElement('canvas')
+    beacon.width = beacon.height = 64
+    const brush = beacon.getContext('2d')!
+    brush.fillStyle = glow
+    brush.fillRect(0, 0, 64, 64)
+    const pearl = new T.CanvasTexture(beacon)
+    for (let i = 0; i < 10; i++) {
+      const b = new T.Sprite(new T.SpriteMaterial({ map: pearl, transparent: true, depthWrite: false }))
+      b.visible = false
+      this.trail.push(b)
+      this.sea.add(b)
+    }
     for (let i = 0; i < 13; i++) {
       const b = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false }))
       b.visible = false
@@ -78,13 +110,15 @@ export class Companion {
     this.trick = 0
     this.playfulAt = 7
     this.time = 0
+    this.found = false
+    this.cancelRoute()
+    this.offerAt = 10
     this.position.set(0, -5.85, 12)
     this.yaw = 0
     this.pitch = -0.11
     this.friend = undefined
     this.check = 0
     this.come = 0
-    this.playAt = 0
     this.lastEvent = -2
     this.lastFact = -10
     this.launched = false
@@ -122,6 +156,88 @@ export class Companion {
     gpu.render(this.portrait, lens)
     gpu.autoClear = true
   }
+  cancelRoute() {
+    this.guide = undefined
+    this.glide = this.focusUntil = this.bypass = this.stalled = 0
+    this.offering = false
+    this.offerAt = this.time + 14
+  }
+  guideSwim() {
+    this.cancelRoute()
+    // The first turtle lives on the sheltered side of the reef.
+    this.guide = targets.find((a) => a.id === 'turtle')
+    if (!this.guide) return
+    this.come = 0
+    this.friend = undefined
+    this.clueAt = this.time + 5.5
+    this.pip.react('twirl')
+    this.playLine('findTurtle')
+  }
+  private navigate(dt: number) {
+    const t = this.time,
+      pos = this.position,
+      guide = this.guide
+    const target = guide?.point ?? (t < this.focusUntil ? this.friend?.point : this.chosen)
+    if (!target) return
+    const d = this.delta.subVectors(target, pos)
+    const distance = d.length()
+    // Steer over obstacles when progress stalls. Keep the turtle in sight on descent.
+    this.route.copy(target)
+    if (guide && t < this.bypass && distance > 3.5) {
+      this.route.y = -1.5
+      if (pos.y < -3.2) {
+        this.route.x = pos.x + d.x * 0.1
+        this.route.z = pos.z + d.z * 0.1
+      }
+    }
+    const turn = Math.atan2(-d.x, -d.z) - this.yaw
+    const rate = this.reduced ? 0.98 : 1.65
+    const yawStep = Math.atan2(sin(turn), cos(turn))
+    if (Math.hypot(d.x, d.z) > 0.08) this.yaw += clamp(yawStep * 4.2, -rate, rate) * dt
+    const incline = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -1.12, 1.12)
+    this.pitch += clamp((incline - this.pitch) * 4, -rate * 0.67, rate * 0.67) * dt
+    if (t < this.focusUntil) return
+    if (guide && distance <= 3.45 && Math.abs(yawStep) < 0.23 && visible(pos, target)) {
+      this.cancelRoute()
+      this.found = true
+      this.offerAt = t + 5
+      this.friend = guide
+      this.greeted.add(guide.id)
+      this.focusUntil = this.curiousUntil = t + 3.8
+      this.lastFact = t
+      this.pip.react('delight')
+      this.playLine('foundTurtle')
+      if (!this.quiet) for (const [i, f] of [523, 659, 784, 1046].entries()) note(f, f, 0.54, 0.23, i * 0.105)
+      return
+    }
+    if (guide && t > this.clueAt && distance > 9) {
+      this.playLine('findHint')
+      this.clueAt = Infinity
+    }
+    if (!guide && distance < 0.22) {
+      this.cancelRoute()
+      return
+    }
+    const speed = Math.min(guide ? 2.7 : 3, Math.max(0, distance - (guide ? 2.9 : 0)) * 2)
+    const v = this.desired.subVectors(this.route, pos).normalize()
+    // Turn first when a child asks for help while facing away.
+    v.multiplyScalar(speed * clamp(1.45 - Math.abs(yawStep), 0, 1))
+  }
+  private lightPath(eye: T.Vector3, t: number) {
+    const on = this.following || t < this.glide
+    const length = eye.distanceTo(this.route)
+    for (const [i, b] of this.trail.entries()) {
+      b.visible = on && length > 1.3
+      if (!b.visible) continue
+      const u = (i + (this.reduced ? 0 : (t * 1.38) % 1)) / this.trail.length
+      const along = (0.95 + u * (Math.min(length, 9) - 1.1)) / length
+      b.position.lerpVectors(eye, this.route, along)
+      b.position.y -= 0.46 + 0.22 * sin(u * 5.9)
+      b.position.x += 0.14 * sin(u * 9)
+      b.scale.setScalar((0.16 + u * 0.23) * (i % 2 ? 0.74 : 1))
+      b.material.opacity = Math.min(1, u * 6, (1 - u) * 6)
+    }
+  }
   move(cam: T.PerspectiveCamera, dt: number) {
     const k = (id: string) => +this.keys.has(id)
     this.yaw += dt * 1.55 * (k('ArrowLeft') - k('ArrowRight'))
@@ -132,6 +248,13 @@ export class Companion {
     const v = this.desired.set(x, 0, z).applyQuaternion(cam.quaternion)
     v.y += k('Space') - Math.max(k('KeyC'), k('ControlLeft'), k('ControlRight'))
     v.clampLength(0, 1).multiplyScalar(k('ShiftLeft') ? 4.9 : 3.15)
+    if (v.lengthSq() > 0 || k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown'))
+      this.cancelRoute()
+    if (this.following || this.time < this.glide || this.time < this.focusUntil) {
+      this.navigate(dt)
+      cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+    }
+    const before = this.position.distanceTo(this.route)
     this.velocity.lerp(v, 1 - Math.exp(-5 * dt))
     this.moving = this.velocity.length() > 0.4
     for (let h = dt; h > 0; h -= 0.033) {
@@ -141,6 +264,16 @@ export class Companion {
       resolve(q, 0.52)
       q.y = Math.min(-1, q.y)
     }
+    if ((this.following || this.time < this.glide) && v.length() > 0.6) {
+      this.stalled = before - this.position.distanceTo(this.route) < dt * 0.24 ? this.stalled + dt : 0
+      if (this.stalled > 0.5) {
+        if (!this.following) this.cancelRoute()
+        else {
+          this.bypass = this.time + 3.1
+          this.stalled = 0
+        }
+      }
+    }
     cam.position.copy(this.position)
   }
   call(speak = true) {
@@ -148,7 +281,6 @@ export class Companion {
     this.lastEvent = this.time
     this.come = this.time + 2.1
     this.friend = undefined
-    this.playAt = 0
     this.pip.react((['wink', 'twirl', 'delight'] as const)[this.trick++ % 3])
     if (speak && this.time > this.lastCall + 7 && this.time > this.lastFact + 4) {
       this.playLine(this.trick % 2 ? 'hi' : 'sound')
@@ -163,7 +295,7 @@ export class Companion {
   private greet(a: Target, manual: boolean) {
     this.friend = a
     this.curiousUntil = this.time + 2.3
-    this.come = this.playAt = 0
+    this.come = 0
     const first = !this.greeted.has(a.id)
     this.greeted.add(a.id)
     this.pip.react(first ? 'delight' : 'look')
@@ -191,10 +323,19 @@ export class Companion {
         score = rank
       }
     }
-    if (best) this.greet(best, true)
-    else {
-      this.chosen.copy(cam.position).addScaledVector(dir, 2.65)
-      this.playAt = this.time + 1.32
+    this.cancelRoute()
+    if (best) {
+      if (best.id === 'turtle') this.found = true
+      this.greet(best, true)
+      const distance = cam.position.distanceTo(best.point)
+      if (distance > 3.3) {
+        this.chosen.copy(cam.position).addScaledVector(dir, Math.min(6, distance - 2.8))
+        this.glide = this.time + 3.4
+      }
+    } else {
+      this.chosen.copy(cam.position).addScaledVector(dir, 4.8)
+      this.chosen.y = Math.min(this.chosen.y, -1)
+      this.glide = this.time + 2.9
       this.come = 0
       this.friend = undefined
       this.pip.react('look')
@@ -212,9 +353,17 @@ export class Companion {
     const s = clamp(cam.aspect, 0.36, 1),
       size = 0.276 * s ** 0.78
     p.scale.setScalar(size)
-    if (t > this.check) {
+    this.lightPath(eye, t)
+    if (!this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
+      this.offering = true
+      this.offerAt = Infinity
+      this.come = t + 2.2
+      this.pip.react('wink')
+      this.playLine(this.found ? 'popHint' : 'letsSwim')
+    }
+    if (!this.following && t > this.check) {
       this.check = t + 0.55
-      if (t > this.come && t > this.playAt && t > this.curiousUntil + 4 && !this.moving) {
+      if (t > this.come && t > this.curiousUntil + 4 && !this.moving) {
         const a = targets.find(
           (a) =>
             ['manta', 'turtle', 'jelly', 'banner', 'tang'].includes(a.id) &&
@@ -228,13 +377,14 @@ export class Companion {
         if (a) this.greet(a, false)
       }
     }
-    if (!this.moving && t > this.playfulAt && t > this.come && t > this.curiousUntil && t > this.playAt) {
+    if (!this.moving && t > this.playfulAt && t > this.come && t > this.curiousUntil) {
       this.pip.react(sin(t * 2) > 0 ? 'wink' : 'look')
       this.playfulAt = t + 8 + 3 * cos(t)
     }
     if (mouth > 0.02) this.come = Math.max(this.come, t + 0.41)
-    const near = t < this.come
-    const watching = this.friend && t < this.curiousUntil && !near ? this.friend : undefined
+    const near = !this.following && t < this.come && t > this.focusUntil
+    const watching =
+      this.friend && t < this.curiousUntil && t > this.focusUntil && !near ? this.friend : undefined
     const wave = sin(t * 1.24),
       past = this.current
     const z = near ? 1.39 : this.moving ? 2.26 : 2.03 + 0.21 * sin(t * 0.89)
@@ -245,7 +395,9 @@ export class Companion {
       -z,
     )
     goal.applyQuaternion(cam.quaternion).add(eye)
-    if (t < this.playAt && eye.distanceToSquared(this.chosen) < 16) goal.copy(this.chosen)
+    if (this.following && eye.distanceTo(this.route) > 2.7) {
+      goal.lerp(this.delta.subVectors(this.route, eye).setLength(2.45).add(eye), 0.32)
+    }
     if (watching) {
       const toward = this.gaze.position.subVectors(watching.point, eye)
       const approach = clamp((toward.length() - 0.55) / Math.max(0.1, toward.length()), 0.1, 0.75)
@@ -279,8 +431,9 @@ export class Companion {
     this.pip.depth(p.position.distanceTo(eye))
     this.gaze.position.copy(p.position)
     const checkBack = t % 4.6 > 3.05
-    if (watching) this.gaze.lookAt(watching.point)
-    else if (!near && ((this.moving && !checkBack) || t < this.playAt) && speed > 0.3) this.gaze.lookAt(goal)
+    if (this.following && !checkBack) this.gaze.lookAt(this.route)
+    else if (watching) this.gaze.lookAt(watching.point)
+    else if (!near && this.moving && !checkBack && speed > 0.3) this.gaze.lookAt(goal)
     else {
       this.gaze.lookAt(eye)
       // Show her markings in three-quarter view as she looks about.

@@ -50,10 +50,12 @@ for (const aspect of [1.55, 0.46, 2.2]) {
   inFrame()
   assert(c.position.z < 8)
   const all = targets.splice(0)
+  const start = c.position.clone()
   b.point(c, 0.48, 0)
   step(38)
   targets.push(...all)
-  assert(p.position.clone().project(c).x > 0.18)
+  assert(c.position.x > start.x + 0.08 && c.position.z < start.z - 0.6)
+  inFrame()
   b.portrait.add(p)
   p.position.set(0, 330, 0)
   step(1)
@@ -80,7 +82,66 @@ for (const aspect of [1.55, 0.46, 2.2]) {
   b.point(c, 0, 0)
   targets.pop()
   assert.equal(voice.at(-1), 'turtleFact')
+  assert(b.found)
+  b.reset()
+  step(180, 0.06)
+  assert(b.offering && voice.at(-1) === 'letsSwim')
+  b.guideSwim()
+  assert(b.following && !b.offering)
+  b.stick.y = -1
+  step(1)
+  assert(!b.following)
+  b.reset()
+  assert(!b.found && !b.following && b.velocity.length() === 0)
+  assert.deepEqual(b.position.toArray(), [0, -5.85, 12])
 }
 console.log(
   'Pip • greeting, animal tap, pursuit, sharp turns, reef limits and portrait/landscape framing passed',
 )
+
+// Mirror the sheltered turtle’s swimming loop at different starting times.
+const turtle = targets.find((a) => a.id === 'turtle')
+const cam = new T.PerspectiveCamera(78, 0.46, 0.055, 130)
+let total = 0
+for (const [x, y, z] of [
+  [0, -5.85, 12],
+  [-17, -9, -10],
+  [19, -10, 21],
+  [-17, -8, 21],
+  [19, -6, -10],
+  [-4, -1, 1],
+  [0, -8, -4],
+  [-8, -9, 3],
+  [9, -8, 10],
+]) {
+  for (let phase = 0; phase < 31; phase += 3) {
+    b.reset()
+    b.yaw = Math.PI
+    b.position.set(x, y, z)
+    resolve(b.position, 0.52)
+    const dt = 0.06
+    const swim = () => {
+      const a = b.time + phase
+      turtle.point.set(
+        -4.45 + 3 * Math.sin(a * 0.206),
+        -5.65 + 0.52 * Math.sin(a * 0.34),
+        1.45 + 3 * Math.cos(a * 0.206),
+      )
+      resolve(turtle.point, 0.6)
+      b.move(cam, dt)
+      cam.updateMatrixWorld()
+      b.tick(cam, dt, 0)
+    }
+    swim()
+    b.guideSwim()
+    assert.equal(voice.at(-1), 'findTurtle')
+    for (let i = 0; i < 400 && b.following; i++) swim()
+    total++
+    assert(b.found && !b.following, 'Guide stalled at ' + [x, y, z, phase])
+    assert.equal(voice.at(-1), 'foundTurtle')
+    for (let j = 0; j < 8; j++) swim()
+    const n = turtle.point.clone().project(cam)
+    assert(n.z < 1 && Math.abs(n.x) < 0.7 && Math.abs(n.y) < 0.7)
+  }
+}
+console.log('Pip •', total, 'guided swims including reef edges and moving turtle framing passed')

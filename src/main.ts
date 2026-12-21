@@ -31,7 +31,7 @@ import { resolve } from './world.ts'
 import { targets, visible, type Target } from './life.ts'
 import { Software } from './software.ts'
 import { el, sites, species, ui } from './ui.ts'
-import { ambient, startAudio, note, chorus } from './audio.ts'
+import { ambient, startAudio, releaseAudio, note, chorus } from './audio.ts'
 
 ui()
 const canvas = el('sea') as HTMLCanvasElement
@@ -1309,8 +1309,19 @@ window.addEventListener('blur', () => {
   if (playing && !paused) menu()
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && playing && !paused) menu()
+  if (!document.hidden) return
+  if (playing && !paused) menu()
+  releaseAudio()
 })
+// Touch joysticks start on pointerdown. Some browsers only grant activation at touchend.
+document.addEventListener(
+  'touchend',
+  () => {
+    if (playing && !paused && !little.active && !document.hidden && settings.volume > 0)
+      startAudio(settings.volume * 0.01)
+  },
+  { passive: true },
+)
 window.addEventListener('pagehide', save)
 window.addEventListener('resize', resize)
 const down = (...codes: string[]) => Number(codes.some((k) => keys.has(k) || taps.has(k)))

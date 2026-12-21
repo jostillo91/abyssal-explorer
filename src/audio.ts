@@ -1,11 +1,55 @@
 let ctx: AudioContext, output: GainNode, flow: GainNode
+// WebKit treats plain Web Audio as ambient on iPhone. Ask for the media
+// channel in the initiating gesture, before creating or waking the context.
+type MediaNavigator = Navigator & { audioSession?: { type: string } }
+let enabled = false
+let previousType: string | undefined
+function playback(active: boolean) {
+  try {
+    const session = (navigator as MediaNavigator).audioSession
+    if (!session) return
+    if (active && session.type !== 'playback') {
+      const original = session.type
+      session.type = 'playback'
+      previousType = original
+    } else if (!active && previousType !== undefined) {
+      if (session.type === 'playback') session.type = previousType
+      previousType = undefined
+    }
+  } catch {
+    // A restricted web view can reject the session change and still play Web Audio.
+  }
+}
+
+function wake() {
+  // Safari can also report "interrupted" after a phone call or app switch.
+  if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {}) // A later user gesture can retry.
+}
+
+export function releaseAudio() {
+  enabled = false
+  playback(false)
+  if (ctx && ctx.state !== 'closed') {
+    output.gain.cancelScheduledValues(ctx.currentTime)
+    output.gain.setValueAtTime(0, ctx.currentTime)
+    void ctx.suspend().catch(() => {})
+  }
+}
+
 export function startAudio(volume: number) {
-  if (ctx) {
-    if (ctx.state === 'suspended') void ctx.resume()
+  if (!window.AudioContext) return
+  if (volume <= 0) {
+    releaseAudio()
     return
   }
-  if (!window.AudioContext) return
+  enabled = true
+  playback(true)
+  if (ctx && ctx.state !== 'closed') {
+    wake()
+    return
+  }
   ctx = new AudioContext()
+  wake()
   output = ctx.createGain()
   output.gain.value = volume
   output.connect(ctx.destination)
@@ -41,7 +85,7 @@ export function startAudio(volume: number) {
   }
 }
 export function note(hz: number, finish: number, dur: number, volume = 0.09, delay = 0) {
-  if (!ctx) return
+  if (!enabled || !ctx) return
   const o = ctx.createOscillator(),
     g = ctx.createGain(),
     t = ctx.currentTime + delay
@@ -56,7 +100,7 @@ export function note(hz: number, finish: number, dur: number, volume = 0.09, del
 }
 let next = 0
 export function ambient(t: number, speed: number, volume: number, inside = false) {
-  if (!ctx) return
+  if (!enabled || !ctx) return
   output.gain.setTargetAtTime(volume, ctx.currentTime, 0.12)
   flow.gain.setTargetAtTime(inside ? 0.12 : 0.58 + speed * 0.21, ctx.currentTime, 0.34)
   if (!inside && t > next) {
@@ -128,7 +172,7 @@ export function voiceChannel() {
     stop()
     const ticket = generation
     try {
-      if (!ctx) throw Error()
+      if (!enabled || !ctx) throw Error()
       if (ctx.state !== 'running') await ctx.resume()
       let audio = cache.get(id)
       if (!audio) {
