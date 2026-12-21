@@ -26,19 +26,9 @@
   isolation: isolate;
   overflow: hidden;
   --size: min(25vw, 35vh, 254px);
-  --stem: #f673aa;
-  --tip: #ffbfde;
   background: radial-gradient(ellipse at 50% 43%, #06597318, #00294847 62%, #00183297);
   --edge: max(3vmin, 16px);
   color: white;
-}
-#little[data-color='gold'] {
-  --stem: #f88427;
-  --tip: #ffdb66;
-}
-#little[data-color='blue'] {
-  --stem: #3287e9;
-  --tip: #72fffa;
 }
 #little button {
   position: relative;
@@ -101,14 +91,7 @@
   height: var(--size);
   animation: bob 4.5s ease-in-out infinite;
 }
-#little .puppet:nth-child(2) {
-  animation-delay: -1.7s;
-}
-#little .puppet:nth-child(3) {
-  animation-delay: -3.2s;
-}
-#little .puppet svg,
-#little .turtle svg {
+#little .puppet svg {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 9px 9px #00254e70);
@@ -135,10 +118,6 @@
   left: var(--edge);
   display: flex;
   align-items: center;
-}
-#little .buddy .puppet {
-  width: clamp(70px, 18vmin, 146px);
-  height: clamp(70px, 18vmin, 146px);
 }
 #little .buddy .pearl {
   margin-left: -10px;
@@ -170,46 +149,10 @@
   width: 84%;
   height: 84%;
 }
-#little .bubble {
-  position: absolute;
-  width: clamp(70px, 21vmin, 162px);
-  aspect-ratio: 1;
-}
-#little [data-pip='bubble0'] {
-  left: 24%;
-  top: 28%;
-}
-#little [data-pip='bubble1'] {
-  right: 27%;
-  top: 51%;
-  animation-delay: -1.8s;
-}
-#little [data-pip='bubble2'] {
-  top: 6%;
-  animation-delay: -2.6s;
-}
-#little .turtle {
-  width: min(54vmin, 410px);
-  height: min(54vmin, 410px);
-  position: absolute;
-  pointer-events: none;
-  animation: bob 4s ease-in-out infinite;
-}
-#little[data-scene='seed'] .turtle {
-  left: 14%;
-  width: min(35vw, 240px);
-  animation: swim-out 5s ease-in-out forwards;
-}
-#little [data-pip='seed'] {
-  width: min(36vmin, 218px);
-  height: min(36vmin, 218px);
-}
-#little .shine svg,
-#little .sing svg {
+#little .shine svg {
   filter: drop-shadow(0 0 16px #fff276);
 }
-#little .shine:after,
-#little .sing:after {
+#little .shine:after {
   position: absolute;
   content: '';
   inset: 0;
@@ -218,53 +161,12 @@
   animation: ripple 2s infinite;
   pointer-events: none;
 }
-#little .sing,
-#little [data-pip='seed'] {
-  background: radial-gradient(circle, #fffdb9, transparent 70%);
-}
-#little .sing:before {
-  content: '✦';
-  font-size: clamp(32px, 7vmin, 58px);
-  position: absolute;
-  color: #fffbc3;
-  top: -18%;
-  text-shadow: 0 0 11px gold;
-  animation: bob 1.4s infinite;
-}
-#little [data-pip='again'] {
-  position: absolute;
-  bottom: 5%;
-  right: var(--edge);
-  background: #007876;
-}
 #little [data-pip='play'] {
   width: min(34vmin, 165px);
   background: #087f91;
 }
 #little [data-pip='play'] svg {
   fill: #fff;
-}
-#little .reef {
-  position: absolute;
-  inset: auto -5% -3% -5%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  transform: scaleY(var(--growth));
-  transform-origin: bottom;
-}
-#little .reef svg {
-  width: 30%;
-  height: auto;
-  animation: bloom 0.85s both;
-  transform-origin: bottom;
-  filter: drop-shadow(0 0 9px var(--stem));
-}
-#little .reef svg:nth-child(2),
-#little .reef svg:nth-child(3) {
-  width: 24%;
-  margin: 0 -5%;
-  animation-delay: 0.12s;
 }
 #little .spark {
   position: absolute;
@@ -302,32 +204,9 @@
     width: 68vw;
     height: 68vw;
   }
-  #little .bubble {
-    width: 26vw;
-  }
-  #little [data-pip='bubble0'] {
-    left: 12%;
-    top: 50%;
-  }
-  #little [data-pip='bubble1'] {
-    right: 12%;
-    top: 50%;
-  }
-  #little [data-pip='bubble2'] {
-    top: 21%;
-  }
   #little output {
     bottom: 16%;
     width: 94%;
-  }
-  #little .reef svg {
-    width: 47%;
-    margin: 0 -10%;
-  }
-  #little .reef svg:nth-child(2),
-  #little .reef svg:nth-child(3) {
-    width: 35%;
-    margin: 0 -10%;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -364,23 +243,10 @@
     opacity: 0;
   }
 }
-@keyframes swim-out {
-  to {
-    transform: translate(115vw, -16vh);
-  }
-}
 @keyframes fizz {
   to {
     transform: translate(var(--fly), -35vh) rotate(180deg);
     opacity: 0;
-  }
-}
-@keyframes bloom {
-  from {
-    transform: scaleY(0.64);
-  }
-  to {
-    transform: scaleY(1);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -425,23 +291,8 @@
   width: min(67vmin, 485px);
   height: min(67vmin, 485px);
 }
-#little.model .buddy:has([data-pip='pip']) {
-  bottom: auto;
-  top: 1%;
-  left: 50%;
-  transform: translateX(-50%);
-}
-#little.model .buddy .puppet {
-  width: clamp(60px, 14vmin, 144px);
-  height: clamp(60px, 14vmin, 144px);
-}
 #little.model .buddy .pearl {
   margin: 0;
-}
-#little [data-pip='swim'] {
-  position: absolute;
-  bottom: 4%;
-  left: var(--edge);
 }
 #little[data-scene='swim'] {
   background: radial-gradient(ellipse, transparent 50%, #00324250);
@@ -453,16 +304,9 @@
   translate: -50% -50%;
   background: none;
 }
-#little .quest {
-  position: absolute;
-  bottom: var(--edge);
-  right: var(--edge);
-  width: clamp(72px, 12vmin, 106px);
-  aspect-ratio: 1;
-}
 #little .climb {
   position: absolute;
-  bottom: calc(var(--edge) + clamp(72px, 12vmin, 106px) + 14px);
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
   right: var(--edge);
   display: grid;
   gap: 7px;
@@ -496,7 +340,7 @@
 }
 @media (max-height: 450px) {
   #little .climb {
-    right: calc(var(--edge) + 78px);
+    right: var(--edge);
     bottom: var(--edge);
     width: 48px;
   }

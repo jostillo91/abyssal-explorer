@@ -11,6 +11,26 @@ const mvp = new T.Matrix4(),
   frustum = new T.Frustum()
 const sphere = new T.Sphere()
 let screen = new Float32Array(0)
+// Software rendering cannot run Pip's GLSL. Sample her markings in object
+// space at the same animated vertices used by the WebGL skin.
+function pipColor(part: number, x: number, y: number, z: number, talk: number) {
+  if (part === 2) return 0x24e4d7
+  if (part === 1) {
+    const r = Math.hypot(x, y)
+    if (Math.hypot(x + 0.26, y - 0.33) < 0.21 || Math.hypot(x - 0.29, y + 0.31) < 0.099) return 0xffffff
+    return r > 0.94 || r < 0.59 ? 0x0a183e : r > 0.83 ? 0xffffff : 0x1b9ecf
+  }
+  if (
+    z > 0.45 &&
+    Math.abs(x) < 0.164 &&
+    Math.abs(y + 0.17 + 0.042 * talk - 2.5 * x * x) < 0.034 + 0.043 * talk
+  )
+    return 0x581633
+  if (z > 0.3 && Math.hypot(Math.abs(x) - 0.66, y + 0.13) < 0.14) return 0xff7656
+  if (y < -0.36 + 0.17 * Math.max(0, z)) return 0xfff7bd
+  if (Math.abs(z + 0.62) < 0.1 || Math.abs(z + 0.94) < 0.054) return 0x21ced2
+  return y < -0.08 ? 0xff9527 : 0xffcd28
+}
 export class Software {
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
@@ -53,7 +73,9 @@ export class Software {
     frustum.setFromProjectionMatrix(mvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const dark = smooth(6, 31, -eye.y)
     const redraw = !this.cache.equals(camera.matrixWorld) || t - this.staticTime > 1.2
+    const sprites: T.Sprite[] = []
     const draw = (o: T.Object3D) => {
+      if (o instanceof T.Sprite && o.material.map instanceof T.CanvasTexture) sprites.push(o)
       if (!(o instanceof T.Mesh) || o.name === 'sky') return
       const g = o.geometry
       if (!g.boundingSphere) g.computeBoundingSphere()
@@ -80,7 +102,8 @@ export class Software {
         c = o.material.vertexColors ? g.attributes.color?.array : undefined,
         uv = g.attributes.uv?.array,
         idx = g.index?.array
-      const tint = o.material.uniforms.tint.value
+      const tint = o.material.uniforms.tint?.value
+      const pipPart = o.material.uniforms.part?.value
       const count = p.length / 3
       if (screen.length < count * 6) screen = new Float32Array(count * 6)
       const s = screen
@@ -137,6 +160,14 @@ export class Software {
               ? 1.12
               : 0.6 + 0.36 * lit + 0.19 * ao
             : grain * (lit * 0.78 + extra + ao * 0.54) * (1 - dark * 0.53) + (glow ? 0.85 : 0)
+          if (pipPart !== undefined) {
+            const color = pipColor(pipPart, x, y, z, o.material.uniforms.talk.value)
+            const light = 0.78 + 0.35 * lit
+            s[k + 3] = (color >> 16) * light
+            s[k + 4] = ((color >> 8) & 255) * light
+            s[k + 5] = (color & 255) * light
+            continue
+          }
           s[k + 3] = Math.sqrt(c ? c[i] : tint.r) * 255 * (brightness - (dry ? 0.016 : 0.12))
           s[k + 4] = Math.sqrt(c ? c[i + 1] : tint.g) * 255 * (brightness + 0.03)
           s[k + 5] = Math.sqrt(c ? c[i + 2] : tint.b) * 255 * (brightness + (dry ? 0.054 : 0.13))
@@ -287,6 +318,28 @@ export class Software {
     }
     this.ctx.putImageData(this.data, 0, 0)
     if (room) return
+    if (sprites.length) {
+      const point = new T.Vector3()
+      this.ctx.save()
+      for (const sprite of sprites) {
+        point.setFromMatrixPosition(sprite.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+        const d = -point.z
+        if (d <= 0.055) continue
+        const x = W / 2 + (scale * point.x) / d,
+          y = H / 2 - (scale * point.y) / d
+        if (x < 0 || y < 0 || x >= W || y >= H || Z[Math.floor(y) * W + Math.floor(x)] > 1 / d) continue
+        const size = (scale * sprite.scale.x) / d
+        this.ctx.globalAlpha = sprite.material.opacity
+        this.ctx.drawImage(
+          sprite.material.map!.image as HTMLCanvasElement,
+          x - size / 2,
+          y - size / 2,
+          size,
+          size,
+        )
+      }
+      this.ctx.restore()
+    }
     this.ctx.fillStyle = '#c0fffc77'
     for (let i = 0; i < 160; i++)
       this.ctx.fillRect(

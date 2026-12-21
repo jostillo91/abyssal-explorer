@@ -135,7 +135,7 @@ const little = new Little(
   },
   !!gpu,
 )
-if (gpu) scene.add(little.buddy.sea)
+scene.add(little.buddy.sea)
 little.buddy.sea.visible = false
 function littleDive(direct: boolean) {
   if (little.active) return
@@ -1534,19 +1534,19 @@ function loop(now: number) {
   last = now
   elapsed += dt
   if (little.active) {
-    const d = little.update(dt, elapsed)
+    little.update(dt, elapsed)
     const buddy = little.buddy
     buddy.sea.visible = little.swimming
     if (little.swimming) buddy.move(camera, dt)
     else {
       bloom.value.w = 0
-      pos.set(0, -5.85 - 0.52 * d, 12 - 4 * d)
-      camera.rotation.set(-0.11 - 0.06 * d, -0.09 * d, 0)
+      pos.set(0, -5.85, 12)
+      camera.rotation.set(-0.11, 0, 0)
     }
     daylight.value = 1
     update(elapsed, travel + buddy.time, Math.min(dt, 0.12), adaptive < 0.64 ? 18 : 27, true)
+    if (little.swimming) little.follow(camera, dt)
     if (gpu) {
-      if (little.swimming) little.follow(camera, dt)
       gpu.render(scene, camera)
       little.draw(gpu, dt, elapsed)
     } else cpu!.render(scene, camera)

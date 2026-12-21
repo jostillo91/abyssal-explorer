@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.4
+# Abyssal Explorer 9.4.1
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -8,16 +8,16 @@ Trace a missing survey crew from the reefs to the trench. You can finish the res
 
 ## Play with Pip
 
-Tap the yellow fish on the dive screen or open the Dive menu and choose **Play with Pip**. Append `?pip` to the site URL to open directly on Pip’s play button. Tap once to enable sound. Tap Pip when she greets you to swim together. WebGL 2 browsers render a new animated 3D companion. Browsers without WebGL keep the original illustrated garden story.
+Tap the yellow fish on the dive screen or open the Dive menu and choose **Play with Pip**. Append `?pip` to the site URL to open directly on Pip’s play button. Tap once to enable sound. Tap Pip when she greets you to swim together. Browsers without WebGL 2 use a simpler software renderer for the same 3D swim.
 
 ### Free swim
 
 Tap open water to swim a short distance. Tap an animal to say hello or tap Pip for a trick. If you wait, Pip comes closer and the guide button lights up. The main expedition stays paused, including Survival.
 
 - **Follow Pip** with the yellow fish button at the bottom or **G**. Follow the glowing bubbles to the sea turtle. Tap again, drag to look or steer to take over.
-- **Find the turtle** with Pip or tap her yourself. Tap the glowing turtle button or press **E** to start popping bubbles. The turtle button also opens the garden story at any time. Tap the waves to swim again.
+- **Meet the turtle** by following Pip or tapping the turtle in the water. She swims over and you earn a heart. Keep exploring from there.
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
-- **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip, the top one for guidance and the left one for the garden.
+- **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip and the top one for guidance.
 
 ### Ocean map
 
@@ -49,17 +49,13 @@ In free swim, open the **pink heart** next to the house. Choose a picture and Pi
 - Find the sparkling shell, dancing starfish and speckled egg. Tap coral to light it up and play notes. Tap a school of fish to scatter it.
 - Each picture earns one heart. Collect all six for a tune and a visit from the dolphin and clownfish. You can repeat any encounter. Hearts stay in this browser under `abyssal.pip.hearts.v1`, separate from expedition saves. If storage is blocked, they last for this session.
 
-### Garden rescue
+### Voice and controls
 
-This short, picture-led story pauses your dive. No time limits, reading, oxygen management or aiming are required.
-
-Find the turtle, pop the three bubbles, plant her seed and echo the glowing shells. Choose a different shell on your next visit for another garden color and tune. Tap the animals at the end for facts and the circular arrow to play again. Tap the speaker to repeat the direction or tap Pip during an activity for a shorter hint. A spoken hint follows a short wait. Pause offers captions and mute. Tap the house twice to leave. Each new visit starts a fresh story.
-
-Use touch or click. Arrow keys select, Space or Enter acts, R repeats, P pauses, H goes home. On standard gamepads use left or right, the bottom face button to choose, the right face button to repeat and Start to pause. Start sound by tapping or clicking once first.
+Tap the speaker or press **R** to hear Pip again. Pause with **P** for captions and mute. Use the arrows and Enter to choose a picture. On a gamepad, use left or right, the bottom face button to choose, the right face button to repeat and Start to pause.
 
 Tap play with media volume up. On browsers that support audio sessions, the game requests media playback so Pip can speak while the ringer is silent. Muting or hiding the game releases that session. If the browser lacks this option, try switching Silent Mode off.
 
-Pip’s 37 English lines use the original Pip - Reef Buddy voice created with ElevenLabs Voice Design v4 and recorded with Eleven v4. Each cue uses a continuous performance. During quick taps, Pip can finish a phrase and skip ahead to the most recent action. Pip’s mouth follows the audio as it plays. The audio and transcript live in `src/voices.ts` and ship with the offline HTML. No speech service, microphone or model download is used during play. Six complete phrases from those takes also play in free swim. Their timing is in `src/reefVoice.ts`. The original dive and Survival campaign retain their text interfaces.
+Pip’s English lines use the original Pip - Reef Buddy voice created with ElevenLabs Voice Design v4 and recorded with Eleven v4. Each cue uses a continuous performance. During quick taps, Pip can finish a phrase and skip ahead to the most recent action. Pip’s mouth follows the audio as it plays. The audio and transcript live in `src/voices.ts` and ship with the offline HTML. No speech service, microphone or model download is used during play. Six complete phrases from those takes also play in free swim. Their timing is in `src/reefVoice.ts`. The original dive and Survival campaign retain their text interfaces.
 
 ## Bellfall Chasm
 

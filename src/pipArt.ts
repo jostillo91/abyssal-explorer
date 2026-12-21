@@ -66,32 +66,12 @@ ${symbol(
 ${eye(25, 55, 7)}${smile(20, 66)}`,
 )}
 ${symbol(
-  'jelly',
+  'shell0',
   `
-${[0, 1, 2, 3, 4].map((i) => `<path d="M${29 + i * 15} 58q-12 15 0 25t-3 ${i % 2 ? 25 : 17}" fill="none" stroke="${i % 2 ? '#ffa6dd' : '#c6a4ff'}" stroke-width="${i % 2 ? 9 : 5}" stroke-linecap="round"/>`).join('')}
-<path fill="url(#violet)" stroke="#ffdaf4" stroke-width="2" d="M16 56C23 -5 97 -5 104 56Q104 76 85 65Q74 78 60 67Q44 78 35 65Q16 76 16 56"/>
-<ellipse cx="41" cy="29" rx="10" ry="4" fill="#fff" opacity=".72" transform="rotate(-32 41 29)"/>
-${eye(40, 49, 6.8)}${eye(80, 49, 6.8)}${smile(60, 53)}`,
-)}
-${symbol(
-  'seed',
-  `
-<path fill="url(#green)" stroke="#cdff81" stroke-width="2" d="M60 67Q2 64 14 22Q47 24 56 51Q56 14 106 11Q106 60 60 67"/>
-<path stroke="#e3ff90" stroke-width="4" fill="none" d="M26 33L59 61L93 22"/>
-<path fill="url(#sun)" stroke="#fff9ad" stroke-width="3" d="M60 49C131 91 56 132 33 94Q22 71 60 49"/>
-<path fill="white" d="M55 61q0 16 13 17q-12 2-13 16q-1-14-12-16q12-1 12-17"/>`,
-)}
-${['violet', 'sun', 'water']
-  .map((g, i) =>
-    symbol(
-      'shell' + i,
-      `
-<path d="M43 91Q23 113 58 103Q94 111 78 90L109 58Q119 39 99 37Q98 18 80 21Q60 3 40 21Q20 18 21 37Q1 39 11 58Z" stroke="#fff6cf" stroke-width="2.5" fill="url(#${g})"/>
+<path d="M43 91Q23 113 58 103Q94 111 78 90L109 58Q119 39 99 37Q98 18 80 21Q60 3 40 21Q20 18 21 37Q1 39 11 58Z" stroke="#fff6cf" stroke-width="2.5" fill="url(#violet)"/>
 <g stroke="#fff" stroke-width="4" opacity=".68" stroke-linecap="round" fill="none">
 ${flip('<path d="M46 89Q19 51 22 39M54 91Q35 36 41 22"/>')}<path d="M60 86V22"/></g><circle cx="60" cy="89" r="13" fill="url(#cream)"/>`,
-    ),
-  )
-  .join('')}
+)}
 </defs></svg>`
 export const art = (name: string) =>
   `<svg aria-hidden="true" viewBox="0 0 120 120"><use href="#art-${name}"/></svg>`
