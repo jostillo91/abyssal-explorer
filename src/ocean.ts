@@ -82,8 +82,10 @@ export const clock = { value: 0 },
   eyeDir = { value: new V() },
   pulse = { value: 100 },
   aspect = { value: 1 }
+export const bloom = { value: new T.Vector4(0, 0, 0, 0) }
 export const daylight = { value: 1 }
 export const shared = {
+  bloom,
   day: daylight,
   tm: clock,
   beam: torch,
@@ -170,6 +172,7 @@ export const frag =
   `
 varying vec3 p,n,c;
 uniform float alpha;
+uniform vec4 bloom;
 void main(){
  vec3 dir=p-cameraPosition;float d=length(dir);vec3 rd=dir/d;
  vec3 normal=normalize(n);
@@ -247,6 +250,9 @@ void main(){
    illum+=well*vec3(.19,.3,.5)+corona*vec3(.18,.39,.42)*(.8+.16*sin(tm*2.));
  }
  vec3 col=base*illum;
+ #ifdef REEF
+ if(bloom.w>0.){float r=distance(bloom.xyz,p);float light=(1.-smoothstep(0.3,2.45,r))*bloom.w;col+=light*(vec3(.46,1.35,1.13)+.36*cos(vec3(0.,2.,4.)+r*5.-tm*4.));}
+ #endif
  if(p.x>110.&&p.z<-100.&&p.z>-240.)col+=base*vec3(.24,.21,.16)*deep;
  else if((p.z<-168.&&p.z>-247.)||(p.z<-475.&&p.z>-550.))col+=base*vec3(.53,.16,.06)*deep;
  #if defined(ANIMAL) || defined(FISH) || defined(MARINE_METAL)

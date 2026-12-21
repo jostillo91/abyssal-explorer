@@ -584,3 +584,108 @@
     width: 88px;
   }
 }
+#little[data-scene='swim'] .shore button:first-child {
+  margin-right: 0;
+}
+#little [data-pip='album'] {
+  margin-right: auto;
+  color: #ff6289;
+}
+#little [data-pip='album'].complete {
+  border-color: #fff4ac;
+  box-shadow:
+    0 0 15px #ffe369a8,
+    inset 0 0 9px #ffc6629c;
+}
+#little [data-pip='album'] svg {
+  width: 66%;
+  height: 66%;
+}
+#little[data-scene='album'] {
+  background: radial-gradient(ellipse at 50% 27%, #005c7477, #002643d6);
+}
+#little[data-scene='album'] .shore {
+  justify-content: flex-end;
+}
+#little[data-scene='album'] .shore button {
+  margin: 0;
+}
+#little .memories {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  translate: -50% -50%;
+  display: grid;
+  --diam: min(25vw, 32vh, 163px);
+  grid-template-columns: repeat(3, var(--diam));
+  gap: calc(var(--diam) * 0.24);
+  animation: arrive 0.4s both;
+}
+@media (max-aspect-ratio: 4/5) {
+  #little .memories {
+    --diam: min(34vw, 20vh);
+    grid-template-columns: repeat(2, var(--diam));
+  }
+}
+#little .memory {
+  aspect-ratio: 1;
+  width: 100%;
+  animation-delay: -1.35s;
+  background: radial-gradient(circle at 50% 45%, #40a7c933, #3baece73 56%, #9af8ffa6 72%, white);
+}
+#little .memory:nth-child(even) {
+  animation-delay: -3s;
+}
+#little .memory > svg {
+  filter: drop-shadow(0 6px 6px #00255077);
+}
+#little .memory i {
+  position: absolute;
+  right: 0;
+  bottom: -1%;
+  width: 34%;
+  color: #16536d;
+  filter: drop-shadow(0 3px 4px #00354d99);
+}
+#little .memory.met {
+  border-color: #fff3a3;
+  box-shadow:
+    inset 0 0 18px #fff7a8a6,
+    0 0 22px #ffe68755;
+}
+#little .memory.met i {
+  color: #ff6189;
+}
+#little .memory i svg {
+  width: 100%;
+  height: auto;
+}
+#little .keepsake {
+  position: absolute;
+  z-index: 5;
+  width: clamp(38px, 8vmin, 68px);
+  translate: -50% -50%;
+  color: #ff6189;
+  filter: drop-shadow(0 2px 8px #ffa378);
+  pointer-events: none;
+  animation: takeHeart 1.5s ease-in-out both;
+}
+@keyframes takeHeart {
+  0% {
+    transform: scale(0);
+  }
+  20% {
+    transform: translateY(-14px) scale(1.2);
+  }
+  43% {
+    transform: translateY(-12px);
+  }
+  85% {
+    transform: translate(var(--dx), var(--dy)) scale(0.65);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1.18);
+    opacity: 0;
+  }
+}

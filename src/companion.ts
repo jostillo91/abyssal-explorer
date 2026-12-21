@@ -3,6 +3,7 @@ import { Pip } from './pip.ts'
 import { clamp, V, sin, cos } from './ocean.ts'
 import { resolve } from './world.ts'
 import { targets, visible, type Target } from './life.ts'
+import { Reef, collectible, type Visit } from './reef.ts'
 import { note } from './audio.ts'
 import type { Line } from './reefVoice.ts'
 
@@ -103,7 +104,14 @@ export class Companion {
       this.sea.add(b)
     }
   }
+  reef?: Reef
+  enterReef(visit: Visit) {
+    if (this.reef) return
+    this.reef = new Reef(visit, this.playLine)
+    this.sea.add(this.reef.root)
+  }
   reset() {
+    this.reef?.reset()
     this.stop()
     this.emit = this.curiousUntil = 0
     this.lastCall = -8
@@ -162,16 +170,16 @@ export class Companion {
     this.offering = false
     this.offerAt = this.time + 14
   }
-  guideSwim() {
+  guideSwim(destination?: Target) {
     this.cancelRoute()
     // The first turtle lives on the sheltered side of the reef.
-    this.guide = targets.find((a) => a.id === 'turtle')
+    this.guide = destination ?? targets.find((a) => a.id === 'turtle')
     if (!this.guide) return
     this.come = 0
     this.friend = undefined
     this.clueAt = this.time + 5.5
     this.pip.react('twirl')
-    this.playLine('findTurtle')
+    this.playLine(this.guide.id === 'turtle' ? 'findTurtle' : 'letsSwim')
   }
   private navigate(dt: number) {
     const t = this.time,
@@ -181,9 +189,12 @@ export class Companion {
     if (!target) return
     const d = this.delta.subVectors(target, pos)
     const distance = d.length()
+    const toy = guide && ['egg', 'star', 'pearl'].includes(guide.id)
+    const arrive = toy ? 2.95 : 3.45
     // Steer over obstacles when progress stalls. Keep the turtle in sight on descent.
     this.route.copy(target)
-    if (guide && t < this.bypass && distance > 3.5) {
+    if (toy && distance > 4) this.route.y = Math.max(target.y + 1.15, -6)
+    if (guide && t < this.bypass && distance > arrive) {
       this.route.y = -1.5
       if (pos.y < -3.2) {
         this.route.x = pos.x + d.x * 0.1
@@ -192,13 +203,29 @@ export class Companion {
     }
     const turn = Math.atan2(-d.x, -d.z) - this.yaw
     const rate = this.reduced ? 0.98 : 1.65
-    const yawStep = Math.atan2(sin(turn), cos(turn))
-    if (Math.hypot(d.x, d.z) > 0.08) this.yaw += clamp(yawStep * 4.2, -rate, rate) * dt
+    // A long frame must never turn farther than the remaining angle.
+    const yawStep = Math.hypot(d.x, d.z) < 0.08 ? 0 : Math.atan2(sin(turn), cos(turn))
+    this.yaw += clamp(yawStep * (1 - Math.exp(-5 * dt)), -rate * dt, rate * dt)
     const incline = clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -1.12, 1.12)
-    this.pitch += clamp((incline - this.pitch) * 4, -rate * 0.67, rate * 0.67) * dt
+    this.pitch += clamp((incline - this.pitch) * (1 - Math.exp(-5 * dt)), -rate * 0.67 * dt, rate * 0.67 * dt)
     if (t < this.focusUntil) return
-    if (guide && distance <= 3.45 && Math.abs(yawStep) < 0.23 && visible(pos, target)) {
+    if (
+      guide &&
+      distance <= arrive &&
+      Math.abs(yawStep) < 0.23 &&
+      Math.abs(this.pitch - incline) < 0.19 &&
+      visible(pos, target)
+    ) {
       this.cancelRoute()
+      if (guide.id !== 'turtle') {
+        this.friend = guide
+        this.come = this.curiousUntil = 0
+        if (toy) this.focusUntil = t + 3
+        this.pip.react('twirl')
+        this.reef?.touch(guide, t, this.quiet)
+        return
+      }
+      this.reef?.touch(guide, t, this.quiet)
       this.found = true
       this.offerAt = t + 5
       this.friend = guide
@@ -210,7 +237,7 @@ export class Companion {
       if (!this.quiet) for (const [i, f] of [523, 659, 784, 1046].entries()) note(f, f, 0.54, 0.23, i * 0.105)
       return
     }
-    if (guide && t > this.clueAt && distance > 9) {
+    if (guide?.id === 'turtle' && t > this.clueAt && distance > 9) {
       this.playLine('findHint')
       this.clueAt = Infinity
     }
@@ -218,7 +245,7 @@ export class Companion {
       this.cancelRoute()
       return
     }
-    const speed = Math.min(guide ? 2.7 : 3, Math.max(0, distance - (guide ? 2.9 : 0)) * 2)
+    const speed = Math.min(guide ? 2.7 : 3, Math.max(0, distance - (guide ? arrive - 0.55 : 0)) * 2)
     const v = this.desired.subVectors(this.route, pos).normalize()
     // Turn first when a child asks for help while facing away.
     v.multiplyScalar(speed * clamp(1.45 - Math.abs(yawStep), 0, 1))
@@ -313,11 +340,14 @@ export class Companion {
     const dir = new V(x, y, 0.5).unproject(cam).sub(cam.position).normalize()
     let best: Target | undefined,
       score = 2
-    for (const a of targets) {
+    for (const a of this.reef ? [...this.reef.spots, ...targets] : targets) {
       const d = this.desired.subVectors(a.point, cam.position),
         z = d.dot(dir)
       if (z < 0.3 || z > 14) continue
-      const rank = Math.sqrt(Math.max(0, d.lengthSq() - z * z)) / (a.r + 0.048 * z)
+      const rank =
+        Math.sqrt(Math.max(0, d.lengthSq() - z * z)) / (a.r + 0.048 * z) +
+        (collectible(a.id) ? 0 : 0.14) +
+        z * 0.005
       if (rank < 1 && rank < score && visible(cam.position, a.point)) {
         best = a
         score = rank
@@ -325,14 +355,28 @@ export class Companion {
     }
     this.cancelRoute()
     if (best) {
+      const distance = cam.position.distanceTo(best.point)
+      if (this.reef && collectible(best.id) && best.id !== 'turtle' && distance > 3.8) {
+        this.guideSwim(best)
+        return
+      }
+      this.reef?.touch(best, this.time, this.quiet)
       if (best.id === 'turtle') this.found = true
       this.greet(best, true)
-      const distance = cam.position.distanceTo(best.point)
+      if (this.reef && collectible(best.id) && best.id !== 'turtle') {
+        this.curiousUntil = 0
+        if (['pearl', 'star', 'egg'].includes(best.id)) this.focusUntil = this.time + 2.8
+        return
+      }
       if (distance > 3.3) {
         this.chosen.copy(cam.position).addScaledVector(dir, Math.min(6, distance - 2.8))
         this.glide = this.time + 3.4
       }
     } else {
+      if (this.reef?.coral(cam.position, dir, this.time, this.quiet)) {
+        this.pip.react('wink')
+        return
+      }
       this.chosen.copy(cam.position).addScaledVector(dir, 4.8)
       this.chosen.y = Math.min(this.chosen.y, -1)
       this.glide = this.time + 2.9
@@ -353,6 +397,7 @@ export class Companion {
     const s = clamp(cam.aspect, 0.36, 1),
       size = 0.276 * s ** 0.78
     p.scale.setScalar(size)
+    this.reef?.update(cam, t, dt, this.reduced)
     this.lightPath(eye, t)
     if (!this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
       this.offering = true

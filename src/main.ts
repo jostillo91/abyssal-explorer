@@ -1,3 +1,4 @@
+import { bloom } from './ocean.ts'
 import { Little } from './little.ts'
 import { daylight } from './ocean.ts'
 import { Diver } from './diver.ts'
@@ -113,6 +114,7 @@ let previousTorch = 0,
 const little = new Little(
   () => littleDive(false),
   () => {
+    bloom.value.w = 0
     little.buddy.sea.visible = false
     pos.copy(diveView.position)
     camera.rotation.copy(diveView.rotation)
@@ -1537,6 +1539,7 @@ function loop(now: number) {
     buddy.sea.visible = little.swimming
     if (little.swimming) buddy.move(camera, dt)
     else {
+      bloom.value.w = 0
       pos.set(0, -5.85 - 0.52 * d, 12 - 4 * d)
       camera.rotation.set(-0.11 - 0.06 * d, -0.09 * d, 0)
     }

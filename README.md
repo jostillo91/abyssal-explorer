@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.1
+# Abyssal Explorer 9.2
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -18,6 +18,14 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 - **Find the turtle** with Pip or tap her yourself. Tap the glowing turtle button or press **E** to start popping bubbles. The turtle button also opens the garden story at any time. Tap the waves to swim again.
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
 - **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip, the top one for guidance and the left one for the garden.
+
+### Reef friends
+
+In free swim, open the **pink heart** next to the house. Choose a picture and Pip will lead you to that discovery. You can also tap the animals and treasures directly. Press **F** or the left shoulder button to open the pictures. Use the arrows and Enter to choose.
+
+- The dolphin whistles and rolls. Three clownfish join your swim. The turtle swims over to meet you.
+- Find the sparkling shell, dancing starfish and speckled egg. Tap coral to light it up and play notes. Tap a school of fish to scatter it.
+- Each picture earns one heart. Collect all six for a tune and a visit from the dolphin and clownfish. You can repeat any encounter. Hearts stay in this browser under `abyssal.pip.hearts.v1`, separate from expedition saves. If storage is blocked, they last for this session.
 
 ### Garden rescue
 

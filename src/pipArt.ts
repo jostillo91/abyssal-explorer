@@ -15,6 +15,13 @@ ${gradient('green', '#efff98', '#7dda63', '#0ca086')}
 ${gradient('violet', '#ffeefd', '#ec77e7', '#8759dc')}
 ${gradient('orange', '#ffe16c', '#ff8736', '#ed4653')}
 ${gradient('cream', '#fff', '#fff7cc', '#ffc670')}
+
+${gradient('lagoon', '#d3ffff', '#73c9f9', '#3571bf')}
+${symbol('heart', '<path d="M60 105C50 97 7 70 7 38C7 6 48 1 60 29C72 1 113 6 113 38C113 70 70 97 60 105" fill="currentColor" stroke="#fffbeb" stroke-width="6"/><path d="M22 39Q23 23 38 25" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>')}
+${symbol('dolphin', `<path d="M25 76Q20 53 38 38Q31 26 25 25Q43 15 54 28Q94 15 102 54Q122 58 107 69Q90 80 71 77Q55 102 43 93L48 74Q36 70 30 79Q34 95 18 107L16 90Q6 88 4 74Q14 69 25 76Z" fill="url(#lagoon)" stroke="#cbffff" stroke-width="2.4"/><path fill="#e9ffff" d="M32 73Q56 49 100 62L110 63Q100 81 70 76Q57 96 47 93L52 73Z"/>${eye(81, 48, 10)}${smile(94, 65)}`)}
+${symbol('star', `<path d="M60 5Q68 5 76 38Q142 34 89 70Q110 130 60 92Q6 130 31 70Q-22 35 44 38Q52 5 60 5Z" fill="url(#orange)" stroke="#fff3ac" stroke-width="3"/>${eye(44, 56, 9)}${eye(76, 56, 9)}${smile(60, 69)}`)}
+${symbol('egg', `<path d="M60 8C24 8 -5 109 60 109S96 8 60 8Z" fill="url(#water)" stroke="#baffee" stroke-width="3"/><g fill="#7166de"><circle cx="52" cy="33" r="8"/><circle cx="82" cy="49" r="7"/><circle cx="41" cy="82" r="9"/><circle cx="69" cy="93" r="7"/></g><path d="M24 59L40 51L56 68L73 58L95 70" stroke="#fff3a0" stroke-width="6" fill="none"/>`)}
+${symbol('pearl', '<use href="#art-shell0"/><circle cx="60" cy="70" r="20" fill="url(#cream)" stroke="white" stroke-width="3"/><circle cx="54" cy="62" r="6" fill="white"/>')}
 ${symbol(
   'pip',
   `

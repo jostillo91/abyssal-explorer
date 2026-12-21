@@ -29,7 +29,7 @@ type Paint = Pigment | ((s: number, a: number) => Pigment)
 function paint(color: Paint, s: number, a: number) {
   return typeof color === 'function' ? color(s, a) : color
 }
-class Skin {
+export class Skin {
   pos: number[] = []
   col: number[] = []
   index: number[] = []
@@ -142,7 +142,7 @@ class Skin {
   }
 }
 
-function eye(s: Skin, x: number, y: number, z: number, k: number, iris: number) {
+export function eye(s: Skin, x: number, y: number, z: number, k: number, iris: number) {
   const sign = Math.sign(z)
   s.ell([x, y, z], [k, k * 0.89, k * 0.57], 0x122331)
   s.ell([x, y, z + sign * k * 0.35], [0.76 * k, 0.68 * k, 0.37 * k], iris)

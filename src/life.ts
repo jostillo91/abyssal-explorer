@@ -4,7 +4,7 @@ import { animal, animateAnimal } from './animals.ts'
 import { wreck, ruins } from './relics.ts'
 import { Batch, boxes, eyeRadius, floor, resolve, rocks } from './world.ts'
 import { pulse, V, rand, range, cos, sin, pi, tau, dress, surface, shared } from './ocean.ts'
-export type Target = { id: string; point: T.Vector3; r: number }
+export type Target = { id: string; point: T.Vector3; r: number; body?: T.Group }
 export const targets: Target[] = []
 function fish(kind: number) {
   const b = new Batch(true),
@@ -137,7 +137,7 @@ export function life(scene: T.Scene) {
       g.add(halo)
     }
     if (id === 'shark') hunters.push(g.position)
-    targets.push({ id, point: g.position, r })
+    targets.push({ id, point: g.position, r, body: g })
     shapes.push({ g, route, initial })
   }
   swim(
@@ -392,4 +392,17 @@ export function particles() {
   )
   m.frustumCulled = false
   return m
+}
+
+// A tap on the school sends a ripple through neighbouring fish. The usual
+// flocking forces collect them again without teleporting any member.
+export function scatter(point: T.Vector3) {
+  for (const school of shoals) {
+    for (const { p, v } of school.members) {
+      if (p.distanceToSquared(point) > 6.25) continue
+      delta.subVectors(p, point)
+      if (delta.lengthSq() < 0.001) delta.set(-v.z, 0.35, v.x)
+      v.addScaledVector(delta.normalize(), 2.6)
+    }
+  }
 }

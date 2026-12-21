@@ -180,10 +180,12 @@ export class Batch {
 }
 const batches = new Map<string, Batch>()
 let terrain: T.Scene
+export const reefMeshes: T.Mesh[] = []
 function flush(key: string, b: Batch) {
   if (!b.positions.length) return
   const m = b.mesh(key.split(':')[0])
   m.userData.chunk = true
+  if (key.startsWith('REEF:')) reefMeshes.push(m)
   terrain.add(m)
 }
 function batch(type: string, x: number, z: number) {
