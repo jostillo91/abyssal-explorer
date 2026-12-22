@@ -203,6 +203,11 @@ export class Companion {
     this.pitch = site.pitch
     this.pip.react('twirl')
   }
+  fieldTrip(id: import('./biology.ts').AnimalID) {
+    if (id === 'manta') this.guideSwim(targets.find((a) => a.id === 'manta'))
+    else if (id === 'clown' || id === 'turtle') this.guideSwim(this.reef!.target(id))
+    else this.sail(({ horse: 'forest', coral: 'rainbow', dolphin: 'lagoon', jelly: 'cave' } as const)[id])
+  }
   sail(id: Place) {
     this.guideSwim({ id, point: landings[id].point, r: 1 })
   }
@@ -318,7 +323,8 @@ export class Companion {
       if (guide.id !== 'turtle') {
         this.friend = guide
         this.come = this.curiousUntil = 0
-        if (toy) this.focusUntil = t + 3
+        if (toy || guide.id === 'clown' || guide.id === 'manta') this.focusUntil = t + 3
+        if (guide.id === 'manta') this.onStudy('manta')
         this.pip.react('twirl')
         this.reef?.touch(guide, t, this.quiet)
         return
@@ -521,7 +527,8 @@ export class Companion {
     p.scale.setScalar(size)
     this.reef?.update(cam, t, dt, this.reduced)
     this.islands?.update(eye, t, (id) => {
-      if (!this.following && !this.school?.saved.has(id) && this.school?.site !== id) this.onLand(id)
+      if (!this.following && t >= this.focusUntil && !this.school?.saved.has(id) && this.school?.site !== id)
+        this.onLand(id)
     })
     this.lightPath(eye, t)
     const rescue = !!this.school?.remaining

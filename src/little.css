@@ -970,3 +970,86 @@
     --d: min(24vh, 22vw);
   }
 }
+
+/* Marine guide. Dimmed outlines are still selectable. */
+#little .specimens .shadowFriend > svg {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(60%) saturate(1222%) hue-rotate(164deg)
+    drop-shadow(0 0 3px #affffa);
+}
+#little .specimens .shadowFriend:is(:hover, :focus-visible, .picked, :active) > svg {
+  filter: drop-shadow(0 3px 5px #033859);
+}
+#little .specimens b {
+  position: absolute;
+  width: 32%;
+  top: -3%;
+  left: 1%;
+  color: #ff567e;
+  filter: drop-shadow(0 3px 5px #00264b88);
+}
+#little .specimens b svg {
+  width: 100%;
+  height: auto;
+}
+#little .pearl.like {
+  color: #27627a;
+}
+#little .pearl.like[aria-pressed='true'],
+#little [data-pip='filter'] {
+  color: #ff6289;
+}
+#little .pearl.like[aria-pressed='true'] {
+  background: #732e58;
+  border-color: #ffdcaa;
+}
+#little .pearl.like svg,
+#little [data-pip='habitat'] svg {
+  width: 73%;
+  height: 73%;
+}
+#little .fieldTools {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), var(--edge));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: clamp(12px, 3vw, 27px);
+}
+#little [data-pip='spin'] svg {
+  width: 78%;
+  height: 78%;
+}
+#little [data-pip='spin'][aria-pressed='true'] {
+  border-color: #fff5b1;
+  color: #ffde78;
+  background: #055369;
+}
+#little .touchWater {
+  touch-action: none;
+  cursor: grab;
+}
+#little .touchWater:active {
+  cursor: grabbing;
+}
+#little .touchWater span {
+  bottom: max(15%, calc(65px + max(env(safe-area-inset-bottom), var(--edge))));
+}
+#little[data-scene='watch'] output {
+  bottom: calc(max(env(safe-area-inset-bottom), var(--edge)) + clamp(46px, 8vmin, 62px) + 10px);
+}
+@media (max-height: 440px) {
+  #little .touchWater span {
+    bottom: 22%;
+    left: 12%;
+  }
+  #little[data-scene='watch'] output {
+    width: 72%;
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+}
+@media (max-width: 335px) {
+  #little[data-scene='watch'] .shore {
+    gap: 6px;
+  }
+}

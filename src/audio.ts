@@ -229,3 +229,28 @@ export function nextBreath(pcm: Float32Array, rate: number, offset: number) {
   }
   return undefined
 }
+
+// A short audible model of a dolphin's click train. The faint reply is
+// synchronized with the returning ring. This is an illustration, not a recording.
+export function echoClicks(returning: boolean) {
+  if (!enabled || !ctx) return
+  const rate = ctx.sampleRate
+  const buffer = ctx.createBuffer(1, Math.ceil(rate * 0.26), rate)
+  const pcm = buffer.getChannelData(0)
+  for (let i = 0; i < 5; i++) {
+    const start = Math.floor(rate * (0.066 * i - 0.003 * i * i))
+    for (let j = 0; j < rate * 0.012; j++) {
+      const t = j / rate
+      const phase = 2 * Math.PI * (returning ? 2200 : 3300) * t
+      pcm[start + j] =
+        (returning ? 0.22 : 0.46) *
+        Math.sin(phase + 0.8 * Math.sin(phase * 0.63)) *
+        Math.min(1, t * 4300) *
+        Math.exp(-470 * t)
+    }
+  }
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  source.connect(output)
+  source.start()
+}

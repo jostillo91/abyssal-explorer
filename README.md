@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.6.0
+# Abyssal Explorer 9.7.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -42,11 +42,16 @@ Swim freely across the full outdoor ocean, including the flooded tunnels. Pip st
 
 Arrive with Pip or swim close to the landmark for a gold star. Visit again to replay the encounter. Stars stay in this browser under `abyssal.pip.map.v1`, separately from hearts and expedition progress.
 
-### Living Ocean
+### Marine encyclopedia
 
 In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or use the left gamepad face button. Pick a picture. The pictures stay in the same places, and a ripple suggests a discovery. A visit to an animal or its habitat can change that suggestion.
 
-Tap the water or press **Enter** to make something happen. Tap Pip or the speaker to start the scene and narration again. The arrow visits another friend. **X** or Escape returns to the same swim. A pause restarts the short encounter when you resume. A gold star appears after the first full observation. Stars stay in this browser under `abyssal.pip.biology.v1`, separately from hearts, rescues and the expedition. The eight new Pip recordings are bundled with the game.
+- Pick any picture, including a silhouette, to hear Pip. A full observation fills in the picture and earns a gold star. The suggested picture and favorites show their colors early.
+- Drag across the water, use **WASD** or move the right stick to turn the view. The circular arrow or **T** spins it once. With reduced motion, each press turns it a quarter turn.
+- Tap the water or press **Enter** to see the behavior. The speaker or **R** replays the original scene. After earning a star, tap Pip for a bonus recording about the turtle, jellyfish or clownfish.
+- Tap the heart or **F** to favorite an animal. In the picture collection, the heart filters favorites once you have at least one. Tap it again to see everyone. The next arrow respects this filter.
+- The folded map in a close-up or **M** starts a guided swim to the animal or its habitat. From deep water, Pip returns to the reef first. **X** on screen or Escape instead resumes your previous swim.
+- Stars stay in this browser under `abyssal.pip.biology.v1`. Favorites use `abyssal.pip.favorites.v1`. Neither affects rescues or expedition progress. The voice clips are bundled with the game.
 
 | Picture | What to try | Biology reference |
 | --- | --- | --- |
@@ -55,7 +60,7 @@ Tap the water or press **Enter** to make something happen. Tap Pip or the speake
 | Clownfish | Watch it peek out of an anemone | [Aquarium of the Pacific](https://www.aquariumofpacific.org/onlinelearningcenter/species/clown_anemonefish) |
 | Jellyfish | Trigger a bell contraction and follow the water jet | [Smithsonian Ocean](https://ocean.si.edu/ocean-life/invertebrates/jellyfish-and-comb-jellies) |
 | Manta ray | Send a cloud of plankton toward its mouth | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/giant-manta-ray) |
-| Seahorse | Look for the curled tail, then coax the seahorse out | [Seattle Aquarium](https://www.seattleaquarium.org/animal/seahorses/) |
+| Seahorse | Spot the curled tail, then tap to watch it suck up a tiny shrimp | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/big-belly-seahorse) |
 | Coral | Watch a polyp draw in drifting food | [NOAA Ocean Service](https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html) |
 
 The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.

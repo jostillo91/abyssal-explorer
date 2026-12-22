@@ -1,13 +1,13 @@
 {
   "name": "abyssal-explorer",
   "private": true,
-  "version": "9.6.0",
+  "version": "9.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview",
-    "test": "node --experimental-transform-types tests/world.mjs && node --experimental-transform-types tests/pip.mjs && node --experimental-transform-types tests/companion.mjs && node --experimental-transform-types tests/mobile-audio.mjs && node --experimental-transform-types tests/reef.mjs && node --experimental-transform-types tests/routes.mjs && node --experimental-transform-types tests/shoal.mjs && node --experimental-transform-types tests/biology.mjs && node --experimental-transform-types tests/openWater.mjs",
+    "test": "node --experimental-transform-types tests/world.mjs && node --experimental-transform-types tests/pip.mjs && node --experimental-transform-types tests/companion.mjs && node --experimental-transform-types tests/mobile-audio.mjs && node --experimental-transform-types tests/reef.mjs && node --experimental-transform-types tests/routes.mjs && node --experimental-transform-types tests/shoal.mjs && node --experimental-transform-types tests/biology.mjs && node --experimental-transform-types tests/openWater.mjs && node --experimental-transform-types tests/guide.mjs",
     "release": "npm run build && node scripts/release.mjs",
     "format": "prettier --write src tests scripts index.html"
   },

@@ -4,7 +4,7 @@ import { animal, animateAnimal, Skin } from './animals.ts'
 import { dress, pi, tau, cos, sin, smooth, clamp } from './ocean.ts'
 import { dolphin, clownfish, beat } from './reefArt.ts'
 import { seahorse } from './islands.ts'
-import { note } from './audio.ts'
+import { note, echoClicks } from './audio.ts'
 
 export const lessons = {
   turtle: ['Sea turtle breathing', 'learnTurtle', 8.9],
@@ -17,12 +17,13 @@ export const lessons = {
 } as const
 export type AnimalID = keyof typeof lessons
 export const friends = Object.keys(lessons) as AnimalID[]
+export const favoritesKey = 'abyssal.pip.favorites.v1'
 export const oceanKey = 'abyssal.pip.biology.v1'
 export function isFriend(id: string): id is AnimalID {
   return friends.includes(id as AnimalID)
 }
 type Point = [number, number, number]
-type Shot = (time: number, action: number, quiet: boolean) => number | void
+type Shot = (time: number, action: number, quiet: boolean, heading: number) => number | void
 function model(parent: T.Group, s: Skin, glow = false) {
   const g = new T.Group()
   s.attach(g)
@@ -130,7 +131,7 @@ function sonar(g: T.Group): Shot {
     beat(a, t, true)
     beat(fish, t, false)
     if (!quiet && (last > q || (last < 1.45 && q >= 1.45))) {
-      for (let i = 0; i < 3; i++) note(q < 1.45 ? 2450 : 1580, 400, 0.051, q < 1.45 ? 0.26 : 0.13, i * 0.106)
+      echoClicks(q >= 1.45)
     }
     last = t === 0 ? 3 : q
     arcs.forEach((o, i) => {
@@ -232,9 +233,13 @@ function anemone(g: T.Group): Shot {
     }
     parts.push(model(g, s))
   }
-  return (t, tap) => {
+  return (t, tap, _quiet, heading) => {
     const peek = smooth(1.4, 3.4, t) * (1 - smooth(5, 7.8, t))
-    const u = Math.max(peek, smooth(0, 0.65, tap) * (1 - smooth(1.8, 2.9, tap)))
+    const u = Math.max(
+      0.74 * smooth(0, 0.4, Math.abs(sin(heading * 0.5))),
+      peek,
+      smooth(0, 0.65, tap) * (1 - smooth(1.8, 2.9, tap)),
+    )
     a.position.set(0.23 * sin(1.82 * t), 0.099 + 0.5 * u + 0.07 * cos(t * 2), 0.01 + 0.3 * u)
     a.rotation.set(0.13, -0.6 + 0.39 * sin(t * 1.8), 0.07 * sin(3 * t))
     beat(a, t, false)
@@ -310,15 +315,60 @@ function weeds(g: T.Group): Shot {
   }
   ledge(g, -1.32)
   const grass = model(g, s)
-  return (t, tap) => {
+  // Enlarged shrimp for a short, tap-triggered suction feeding demonstration.
+  const shrimp = new Skin()
+  for (let j = 0; j < 6; j++)
+    shrimp.ell(
+      [0.024 * j, 0.031 * Math.sin(0.75 * j), 0],
+      [0.032, 0.036 - 0.003 * j, 0.024],
+      j % 2 ? 0xffa394 : 0xffedbb,
+      8,
+      6,
+    )
+  for (const sign of [-1, 1]) {
+    shrimp.ell([-0.015, 0.018, sign * 0.021], [0.013, 0.013, 0.013], 0x142457, 7, 5)
+    shrimp.tube((u) => [-0.13 * u, 0.09 * u - 0.05 * u * u, sign * 0.046 * u], 0.005, 0xffefa0, 8, 4)
+    shrimp.ell([0.14, -0.027, sign * 0.014], [0.029, 0.015, 0.016], 0xff776c, 7, 5)
+  }
+  const prey = model(g, shrimp, true)
+  const snout = new T.Vector3()
+  const up = new T.Vector3(0, 1, 0)
+  const offset = new T.Vector3()
+  let caught = false
+  return (t, tap, quiet, heading) => {
+    // Keep the kelp behind the animal while the child turns it in place.
+    grass.rotation.order = 'YXZ'
+    grass.rotation.y = -heading
     const out = Math.max(
+      smooth(0, 0.4, Math.abs(sin(heading * 0.5))),
       smooth(3.8, 5.8, t) * (1 - smooth(7.8, 10, t)),
       smooth(0, 0.7, tap) * (1 - smooth(2, 3, tap)),
     )
     grass.rotation.z = 0.05 * sin(1.67 * t)
     a.scale.setScalar(0.73 + 0.27 * out)
-    a.position.set(0.085 * cos(t) - 0.21 + 0.24 * out, 0.11 + 0.095 * sin(1.62 * t), 0.07 + 0.47 * out)
-    a.rotation.set(0, -0.41 + 0.29 * sin(t * 1.4), 0.16 * cos(1.83 * t))
+    a.position
+      .set(0.085 * cos(t) - 0.21 + 0.24 * out, 0.11 + 0.095 * sin(1.62 * t), 0.07 + 0.47 * out)
+      .applyAxisAngle(up, -heading)
+    a.rotation.set(
+      0,
+      -0.41 + 0.29 * sin(t * 1.4),
+      0.16 * cos(1.83 * t) + 0.12 * smooth(1.04, 1.25, tap) * (1 - smooth(1.33, 1.7, tap)),
+    )
+    prey.visible = tap < 1.36
+    if (tap < 1.22) caught = false
+    if (prey.visible) {
+      a.updateMatrix()
+      snout.set(0.468, 0.434, 0).applyMatrix4(a.matrix)
+      const d = 1 - smooth(1.04, 1.36, tap)
+      offset.set(0.69 - 0.27 * tap, 0.13 * sin(6 * tap) + 0.12, 0.08)
+      prey.position.copy(snout).addScaledVector(offset, d)
+      prey.rotation.z = 0.2 * cos(9 * tap)
+      prey.scale.setScalar(smooth(0, 0.24, tap) * (1 - smooth(1.23, 1.36, tap)))
+    }
+    if (!caught && tap >= 1.22 && tap < 1.65) {
+      caught = true
+      if (!quiet) note(920, 320, 0.11, 0.13)
+    }
   }
 }
 function colony(g: T.Group): Shot {
@@ -412,17 +462,50 @@ export class LivingOcean {
   age = 0
   action = 100
   done = false
+  favorites = new Set<AnimalID>()
+  private heading = 0
+  private pitch = 0
+  private spinRemaining = 0
   private shot?: Shot
   private cache = new Map<AnimalID, [T.Group, Shot]>()
   constructor() {
     this.root.visible = false
+    for (const [key, target] of [
+      [oceanKey, this.saved],
+      [favoritesKey, this.favorites],
+    ] as const) {
+      try {
+        const data = JSON.parse(localStorage.getItem(key) ?? '[]')
+        if (Array.isArray(data)) for (const id of data) if (isFriend(id)) target.add(id)
+      } catch {}
+    }
+  }
+  list(onlyFavorites: boolean) {
+    return onlyFavorites && this.favorites.size ? friends.filter((id) => this.favorites.has(id)) : friends
+  }
+  favorite() {
+    const liked = !this.favorites.delete(this.id)
+    if (liked) this.favorites.add(this.id)
     try {
-      const data = JSON.parse(localStorage.getItem(oceanKey) ?? '[]')
-      if (Array.isArray(data)) for (const key of data) if (isFriend(key)) this.saved.add(key)
+      localStorage.setItem(favoritesKey, JSON.stringify([...this.favorites]))
     } catch {}
+    return liked
+  }
+  turn(dx: number, dy: number) {
+    this.spinRemaining = 0
+    this.heading = (this.heading + dx) % tau
+    this.pitch = clamp(this.pitch + dy, -0.78, 0.48)
+  }
+  spin(reduced: boolean) {
+    if (reduced) this.turn(pi / 2, 0)
+    else this.spinRemaining = this.spinRemaining ? 0 : tau
+  }
+  get spinning() {
+    return this.spinRemaining > 0
   }
   begin(id: AnimalID) {
     this.id = id
+    this.spinRemaining = this.heading = this.pitch = 0
     this.root.clear()
     let entry = this.cache.get(id)
     if (!entry) {
@@ -435,7 +518,7 @@ export class LivingOcean {
     }
     this.root.add(entry[0])
     this.shot = entry[1]
-    this.shot(0, 100, true)
+    this.shot(0, 100, true, 0)
     this.age = 0
     this.action = 100
     this.done = false
@@ -449,7 +532,13 @@ export class LivingOcean {
     if (!this.shot) return false
     this.age += dt
     this.action += dt
-    const rise = this.shot(this.age, this.action, quiet) ?? 0
+    // Rotate the encounter around its anchor. The surrounding sea stays still.
+    if (this.spinRemaining > 0) {
+      const step = Math.min(this.spinRemaining, Math.min(dt, 0.12) * 1.42)
+      this.spinRemaining -= step
+      this.heading = (this.heading + step) % tau
+    }
+    const rise = this.shot(this.age, this.action, quiet, this.heading) ?? 0
     const distance = 2.65
     const halfHeight = distance * Math.tan((cam.fov * pi) / 360)
     const size = halfHeight * Math.min(cam.aspect / 1.62, 1 / 1.36)
@@ -458,8 +547,12 @@ export class LivingOcean {
     this.root.scale.setScalar(size)
     this.root.position.set(0, -depth, 9.35)
     const yaw = bearing[this.id]
-    this.root.rotation.y = yaw
-    const tilt = this.id === 'coral' ? -0.31 : this.id === 'turtle' ? 0.12 + 0.15 * rise : -0.04
+    this.root.rotation.y = yaw + this.heading
+    const base = this.id === 'coral' ? -0.31 : this.id === 'turtle' ? 0.12 + 0.15 * rise : -0.04
+    const anchored = ['clown', 'horse', 'coral'].includes(this.id)
+    // Keep the eye above the reef ledge and below the waterline.
+    const minimum = Math.max(anchored ? -0.89 : -1.03, -Math.asin(clamp((depth - 0.14) / distance)))
+    const tilt = clamp(base + this.pitch, minimum, anchored ? 0 : 0.64)
     cam.position.set(
       reduced ? 0 : 0.095 * sin(this.age * 0.55),
       -depth - Math.sin(tilt) * distance,

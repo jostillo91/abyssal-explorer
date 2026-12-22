@@ -23,6 +23,10 @@ const icons = {
 const names: Record<string, string> = {
   lens: 'Explore marine life',
   action: 'Make the animal move again',
+  favorite: 'Favorite animal',
+  filter: 'Show favorites',
+  spin: 'Turn the animal around',
+  habitat: 'Swim with Pip to this habitat',
   next: 'Next ocean friend',
   choices: 'Pick another animal',
   page0: 'Reef friends map',
@@ -79,6 +83,7 @@ export class Little {
   private passport = new Passport()
   oceanLife = new LivingOcean()
   private recommended?: AnimalID
+  private likedOnly = false
   private invited = this.oceanLife.saved.size > 0
   private resumeStudy = false
   get watching() {
@@ -288,6 +293,7 @@ export class Little {
     this.recommended = undefined
     this.resumeStudy = false
     this.page = 0
+    this.likedOnly = false
     this.buddy.reset()
     this.ocean = false
     this.lastSwimLine = undefined
@@ -356,15 +362,28 @@ export class Little {
     this.speaking = line
     void this.voice.play(line, clips[line], end, delay, segments[line])
   }
+  private get entries() {
+    return this.oceanLife.list(this.likedOnly)
+  }
   private get options() {
-    if (this.mode === 'choices') return [...friends.map((id) => 'learn-' + id), 'back']
+    if (this.mode === 'choices')
+      return [
+        ...this.entries.map((id) => 'learn-' + id),
+        ...(this.oceanLife.favorites.size ? ['filter'] : []),
+        'back',
+      ]
     if (this.watching)
       return [
         'action',
+        'spin',
+        'favorite',
+        'habitat',
+        'pip',
+        'pause',
         this.muted ? 'silent' : 'repeat',
         'choices',
         'back',
-        ...(this.oceanLife.saved.has(this.oceanLife.id) ? ['next'] : []),
+        ...(this.oceanLife.saved.has(this.oceanLife.id) && this.entries.length > 1 ? ['next'] : []),
       ]
     if (this.mode === 'map')
       return [
@@ -609,23 +628,68 @@ export class Little {
   }
   private choose() {
     // Keep picture locations stable for children navigating by memory.
-    const lead = this.recommended ?? friends.find((id) => !this.oceanLife.saved.has(id))
-    const pictures = friends.map((id) => {
+    const life = this.oceanLife
+    const lead = this.likedOnly ? undefined : (this.recommended ?? friends.find((id) => !life.saved.has(id)))
+    const pictures = this.entries.map((id) => {
       const met = this.oceanLife.saved.has(id)
       return button(
         'learn-' + id,
-        picture(id) + '<i>' + art('badge') + '</i>',
-        'orb memory' + (met ? ' met' : '') + (id === lead ? ' shine' : ''),
+        picture(id) +
+          (met ? '<i>' + art('badge') + '</i>' : '') +
+          (life.favorites.has(id) ? '<b>' + art('heart') + '</b>' : ''),
+        'orb memory' +
+          (met ? ' met' : '') +
+          (id === lead ? ' shine' : !met && !life.favorites.has(id) ? ' shadowFriend' : ''),
       )
     })
     this.root.innerHTML =
       '<div class="shore">' +
       button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
+      (life.favorites.size ? button('filter', art('heart'), 'pearl like') : '') +
       '</div><div class="specimens">' +
       pictures.join('') +
       '</div><output hidden></output>'
-    for (const id of this.oceanLife.saved)
-      this.get('learn-' + id)!.setAttribute('aria-label', lessons[id][0] + ', discovered')
+    this.get('filter')?.setAttribute('aria-pressed', String(this.likedOnly))
+    for (const id of this.entries)
+      this.get('learn-' + id)!.setAttribute(
+        'aria-label',
+        lessons[id][0] +
+          (life.saved.has(id) ? ', discovered' : '') +
+          (life.favorites.has(id) ? ', favorite' : ''),
+      )
+  }
+  private dragView() {
+    const water = this.get('action')!
+    let startX = 0,
+      startY = 0,
+      moved = false,
+      pointer = -1
+    water.onpointerdown = (e) => {
+      if (!e.isPrimary) return
+      water.setPointerCapture(e.pointerId)
+      pointer = e.pointerId
+      moved = false
+      startX = e.clientX
+      startY = e.clientY
+    }
+    water.onpointermove = (e) => {
+      if (e.pointerId !== pointer) return
+      const dx = e.clientX - startX,
+        dy = e.clientY - startY
+      if (!moved && Math.hypot(dx, dy) < 7) return
+      moved = true
+      const size = Math.max(240, Math.min(innerWidth, innerHeight))
+      this.oceanLife.turn((dx * 6.2) / size, (dy * 2.7) / size)
+      startX = e.clientX
+      startY = e.clientY
+      water.classList.add('tried')
+    }
+    water.onlostpointercapture = () => {
+      pointer = -1
+    }
+    water.onclick = (e) => {
+      if (moved && e.detail) e.stopPropagation()
+    }
   }
   private study(id: AnimalID) {
     this.stop()
@@ -641,6 +705,7 @@ export class Little {
       '<div class="shore">' +
       button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
       button('choices', art('lens'), 'pearl') +
+      button('favorite', art('heart'), 'pearl like') +
       iconButton(this.muted ? 'silent' : 'repeat') +
       iconButton('pause') +
       '</div>' +
@@ -653,18 +718,32 @@ export class Little {
           '</span>',
         'touchWater',
       ) +
+      '<div class="fieldTools">' +
+      button(
+        'spin',
+        glyph('M5 10C0 11 1 17 12 17S24 11 19 10M9 14L12 17L9 20M8 7L12 3L16 7V11L12 14L8 11Z'),
+        'pearl',
+      ) +
+      button('habitat', art('map'), 'pearl') +
+      '</div>' +
       button('next', glyph('M8 5L16 12L8 19'), 'pearl nextAnimal') +
       button('pip', this.model ? '' : art('pip'), 'miniPip') +
       '<div class="reward" hidden>' +
       art('badge') +
       '</div><output hidden></output>'
-    this.get('next')!.hidden = !life.saved.has(life.id)
+    this.dragView()
+    this.get('favorite')!.setAttribute('aria-pressed', String(life.favorites.has(life.id)))
+    this.get('spin')!.setAttribute('aria-pressed', 'false')
+    this.get('next')!.hidden = !life.saved.has(life.id) || this.entries.length < 2
     this.get('action')!.setAttribute('aria-label', lessons[life.id][0] + ', tap to interact')
   }
   observe(camera: T.PerspectiveCamera, dt: number) {
     const life = this.oceanLife
-    if (!life.frame(camera, dt, this.muted, this.buddy.reduced)) return
-    this.get('next')!.hidden = false
+    const fresh = life.frame(camera, dt, this.muted, this.buddy.reduced)
+    if (!life.spinning && this.get('spin')!.getAttribute('aria-pressed') === 'true')
+      this.get('spin')!.setAttribute('aria-pressed', 'false')
+    if (!fresh) return
+    this.get('next')!.hidden = this.entries.length < 2
     this.root.querySelector<HTMLElement>('.reward')!.hidden = false
     if (!this.buddy.reduced) this.burst(50, 27, 12)
     if (!this.muted) {
@@ -771,6 +850,7 @@ export class Little {
     if (id === 'silent' || (!this.muted && id !== 'mute')) startAudio(0.27)
     if ((this.swimming && id === 'lens') || (this.watching && id === 'choices')) {
       this.invited = true
+      if (this.swimming) this.likedOnly = false
       this.buddy.cancelRoute()
       this.stop()
       this.mode = 'choices'
@@ -779,6 +859,11 @@ export class Little {
     }
     if (this.mode === 'choices' || this.watching) {
       const key = id.slice(6)
+      if (this.mode === 'choices' && id === 'filter' && this.oceanLife.favorites.size) {
+        this.likedOnly = !this.likedOnly
+        this.render()
+        return
+      }
       if (id.startsWith('learn-') && isFriend(key)) this.study(key)
       else if (id === 'back') {
         this.stop()
@@ -787,7 +872,31 @@ export class Little {
         this.render()
       } else if (this.watching) {
         const life = this.oceanLife
-        if (id === 'pause') {
+        if (id === 'favorite') {
+          const liked = life.favorite()
+          if (!liked) this.likedOnly = false
+          this.get('favorite')!.setAttribute('aria-pressed', String(liked))
+          this.get('next')!.hidden = !life.saved.has(life.id) || this.entries.length < 2
+          if (liked && !this.buddy.reduced) {
+            const r = this.get('favorite')!.getBoundingClientRect()
+            this.burst(
+              ((r.x + r.width / 2) * 100) / innerWidth,
+              ((r.y + r.height / 2) * 100) / innerHeight,
+              6,
+            )
+          }
+          if (!this.muted) note(liked ? 540 : 860, liked ? 1080 : 470, 0.27, 0.16)
+        } else if (id === 'habitat') {
+          this.stop()
+          this.page = 0
+          this.mode = 'play'
+          this.render()
+          this.buddy.fieldTrip(life.id)
+        } else if (id === 'spin') {
+          life.spin(this.buddy.reduced)
+          this.get('spin')!.setAttribute('aria-pressed', String(life.spinning))
+          this.get('action')!.classList.add('tried')
+        } else if (id === 'pause') {
           this.resumeStudy = true
           this.mode = 'pause'
           this.render()
@@ -799,9 +908,16 @@ export class Little {
           }
         } else if (id === 'next' && life.saved.has(life.id)) {
           this.study(
-            friends.find((k) => !life.saved.has(k)) ??
-              friends[(friends.indexOf(life.id) + 1) % friends.length],
+            this.entries.find((k) => !life.saved.has(k)) ??
+              this.entries[(this.entries.indexOf(life.id) + 1) % this.entries.length],
           )
+        } else if (
+          id === 'pip' &&
+          !this.muted &&
+          life.saved.has(life.id) &&
+          (life.id === 'turtle' || life.id === 'clown' || life.id === 'jelly')
+        ) {
+          this.say(({ turtle: 'turtleFact', clown: 'fishFact', jelly: 'jellyFact' } as const)[life.id], false)
         } else if (['silent', 'repeat', 'pip'].includes(id)) {
           if (id === 'silent') this.muted = false
           this.study(life.id)
@@ -975,6 +1091,20 @@ export class Little {
       return
     }
     if (this.watching || this.mode === 'choices') {
+      if (code === 'KeyF') {
+        this.press(this.watching ? 'favorite' : 'filter')
+        return
+      }
+      if (this.watching && ['KeyM', 'KeyT', 'KeyA', 'KeyD', 'KeyW', 'KeyS'].includes(code)) {
+        if (code === 'KeyM') this.press('habitat')
+        else if (code === 'KeyT') this.press('spin')
+        else
+          this.oceanLife.turn(
+            code === 'KeyA' ? -0.48 : code === 'KeyD' ? 0.48 : 0,
+            code === 'KeyW' ? -0.24 : code === 'KeyS' ? 0.24 : 0,
+          )
+        return
+      }
       if (code === 'KeyE' && this.watching) {
         this.press('choices')
         return
@@ -1035,7 +1165,9 @@ export class Little {
     }
     if (code === 'Space' || code === 'Enter') {
       if (this.mode === 'choices' && this.focus < 0) {
-        const target = this.recommended ?? friends.find((k) => !this.oceanLife.saved.has(k)) ?? friends[0]
+        const target = this.likedOnly
+          ? this.entries[0]
+          : (this.recommended ?? friends.find((k) => !this.oceanLife.saved.has(k)) ?? friends[0])
         this.press('learn-' + target)
         return
       }
@@ -1084,6 +1216,11 @@ export class Little {
         if (Math.abs(pad.axes[2]) > 0.15) this.buddy.yaw -= dt * pad.axes[2] * 1.75
         if (Math.abs(pad.axes[3]) > 0.15) this.buddy.pitch -= dt * pad.axes[3] * 1.1
       } else this.buddy.pad.set(0, 0)
+      if (this.watching && pad) {
+        const x = pad.axes[2] || 0,
+          y = pad.axes[3] || 0
+        if (Math.hypot(x, y) > 0.2) this.oceanLife.turn(x * dt * 3, y * dt * 1.6)
+      }
       const key =
         pad &&
         ((this.swimming || this.watching || this.mode === 'choices') && pad.buttons[2]?.pressed
