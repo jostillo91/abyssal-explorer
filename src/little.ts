@@ -1,3 +1,4 @@
+import { pages, ports, Passport, tabIcons } from './openWater.ts'
 import { LivingOcean, lessons, friends, isFriend, type AnimalID } from './biology.ts'
 import type * as T from 'three'
 import { stops, collectible, type Visit } from './reef.ts'
@@ -5,7 +6,7 @@ import { places, isPlace, type Place } from './routes.ts'
 import { fishBadge } from './shoal.ts'
 import { Companion } from './companion.ts'
 import { ambient, note, startAudio, releaseAudio, voiceChannel } from './audio.ts'
-import { art, drawings, glyph } from './pipArt.ts'
+import { art, drawings, glyph, portArt } from './pipArt.ts'
 import { clips, lines, segments, type Line } from './reefVoice.ts'
 import './little.css'
 
@@ -24,6 +25,10 @@ const names: Record<string, string> = {
   action: 'Make the animal move again',
   next: 'Next ocean friend',
   choices: 'Pick another animal',
+  page0: 'Reef friends map',
+  page1: 'Ruins and forests map',
+  page2: 'Submarine and volcanic shelf map',
+  page3: 'Deep ocean map',
   fry0: 'Free the left baby fish',
   fry1: 'Free the middle baby fish',
   fry2: 'Free the right baby fish',
@@ -53,6 +58,7 @@ const names: Record<string, string> = {
   pip: 'Pip',
   turtle: 'Sea turtle',
 }
+for (const port of ports) names[port.key] = port.title
 for (const id of friends) names['learn-' + id] = lessons[id][0]
 const picture = (id: AnimalID) => art(id === 'horse' ? 'forest' : id === 'clown' ? 'fish' : id)
 function button(id: string, body: string, classes = '') {
@@ -69,6 +75,8 @@ export class Little {
     } else if (line === 'findTurtle') this.respond(line)
     else if (!this.speaking) this.say(line, false)
   })
+  private page = 0
+  private passport = new Passport()
   oceanLife = new LivingOcean()
   private recommended?: AnimalID
   private invited = this.oceanLife.saved.size > 0
@@ -82,6 +90,9 @@ export class Little {
   private hideCaption = 0
   private mouth = 0
   private portrait?: DOMRect
+  get exploring() {
+    return this.active && this.ocean && !this.watching
+  }
   get swimming() {
     return this.active && this.ocean && this.mode === 'play'
   }
@@ -192,6 +203,16 @@ export class Little {
     const buddy = this.buddy
     buddy.quiet = this.muted
     buddy.tick(cam, dt, this.mouth)
+    const arrived = this.passport.check(cam.position)
+    if (arrived) {
+      this.page = pages.findIndex((list) => list.includes(arrived.id)) + 1
+      if (!buddy.reduced) this.burst(50, 36, 13)
+      buddy.pip.react('delight')
+      if (!this.muted) {
+        note(523, 784, 0.35, 0.14)
+        note(784, 1046, 0.48, 0.14, 0.17)
+      }
+    }
     this.rescue(cam, dt)
     const guide = this.get('follow')!
     if (guide.getAttribute('aria-pressed') !== String(buddy.following)) {
@@ -266,6 +287,7 @@ export class Little {
   start(direct = false) {
     this.recommended = undefined
     this.resumeStudy = false
+    this.page = 0
     this.buddy.reset()
     this.ocean = false
     this.lastSwimLine = undefined
@@ -344,7 +366,12 @@ export class Little {
         'back',
         ...(this.oceanLife.saved.has(this.oceanLife.id) ? ['next'] : []),
       ]
-    if (this.mode === 'map') return [...places, 'back']
+    if (this.mode === 'map')
+      return [
+        ...(this.page ? pages[this.page - 1].map((n) => 'port' + n) : places),
+        ...tabIcons.map((_, i) => 'page' + i),
+        'back',
+      ]
     if (this.mode === 'album') return [...stops, 'back']
     if (this.mode === 'ready') return ['pip']
     if (this.mode === 'pause') return ['play', 'home']
@@ -494,6 +521,32 @@ export class Little {
       for (const col of [16, 39, 62, 85]) this.burst(col, 36, 10)
   }
   private chart() {
+    const tabs =
+      '<div class="seas">' +
+      tabIcons
+        .map((id, i) => button('page' + i, portArt(id), 'pearl' + (this.page === i ? ' current' : '')))
+        .join('') +
+      '</div>'
+    const close = '<div class="shore">' + button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') + '</div>'
+    if (this.page) {
+      const stops = pages[this.page - 1]
+      const next = stops.find((id) => !this.passport.visited.has(id))
+      const pictures = stops.map((id) => {
+        const seen = this.passport.visited.has(id)
+        return button(
+          'port' + id,
+          portArt(id) + '<i>' + art('badge') + '</i>',
+          'orb memory' + (seen ? ' met' : '') + (id === next ? ' shine' : ''),
+        )
+      })
+      this.root.innerHTML =
+        close + '<div class="crossings">' + pictures.join('') + '</div>' + tabs + '<output hidden></output>'
+      for (const id of stops)
+        if (this.passport.visited.has(id))
+          this.get('port' + id)!.setAttribute('aria-label', names['port' + id] + ', visited')
+      this.get('page' + this.page)!.setAttribute('aria-current', 'page')
+      return
+    }
     const known = this.buddy.islands!.visited
     const saved = this.buddy.school!.saved
     const next = places.find((k) => !saved.has(k))
@@ -512,11 +565,13 @@ export class Little {
       ),
     )
     this.root.innerHTML =
-      '<div class="shore">' +
-      button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
-      '</div><div class="chart"><svg class="course" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M19 19Q4 51 19 81T50 50T81 19Q96 51 81 81T50 50T19 19Z" fill="none" stroke="#ffefa8" stroke-width="1.25" stroke-linecap="round" stroke-dasharray=".1 3.3"/></svg>' +
+      close +
+      '<div class="chart"><svg class="course" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M19 19Q4 51 19 81T50 50T81 19Q96 51 81 81T50 50T19 19Z" fill="none" stroke="#ffefa8" stroke-width="1.25" stroke-linecap="round" stroke-dasharray=".1 3.3"/></svg>' +
       pictures.join('') +
-      '</div><output hidden></output>'
+      '</div>' +
+      tabs +
+      '<output hidden></output>'
+    this.get('page0')!.setAttribute('aria-current', 'page')
     for (const k of places)
       if (known.has(k))
         this.get(k)!.setAttribute(
@@ -759,12 +814,33 @@ export class Little {
       this.study(this.oceanLife.id)
       return
     }
+    if (this.mode === 'map') {
+      const page = tabIcons.findIndex((_, i) => 'page' + i === id)
+      if (page >= 0) {
+        this.page = page
+        this.render()
+        if (!this.muted) note(420 + page * 75, 700 + page * 85, 0.23, 0.14)
+        return
+      }
+      const destination = ports.find((p) => p.key === id)
+      if (destination) {
+        this.stop()
+        this.recommended = undefined
+        this.mode = 'play'
+        this.buddy.travelTo(destination)
+        this.render()
+        this.lastSwimLine = 'letsSwim'
+        if (!this.muted) note(420, 940, 0.48, 0.12)
+        return
+      }
+    }
     if (this.mode === 'map' || this.mode === 'album') {
       this.stop()
       this.mode = 'play'
       this.render()
       if (isPlace(id)) this.buddy.sail(id)
       if (id === 'back' && this.buddy.school?.ready(this.buddy.time)) this.say('popReplay', false)
+      if (isPlace(id) || collectible(id)) this.page = 0
       if (collectible(id)) this.buddy.guideSwim(this.buddy.reef!.target(id))
       return
     }
@@ -797,6 +873,8 @@ export class Little {
     }
     if (this.swimming && id === 'reef') {
       this.stop()
+      this.page = 0
+      this.recommended = undefined
       const found = this.buddy.found
       this.buddy.reset()
       this.buddy.found = found
@@ -807,7 +885,10 @@ export class Little {
     }
     if (this.swimming && id === 'follow') {
       if (this.buddy.following) this.buddy.cancelRoute()
-      else this.buddy.guideSwim()
+      else {
+        this.page = 0
+        this.buddy.guideSwim()
+      }
       return
     }
     if (this.swimming && id === 'pip') {
@@ -815,6 +896,7 @@ export class Little {
         this.buddy.school.trick(this.buddy.time)
         this.song([...this.buddy.school.saved][0], true)
       } else if (this.buddy.offering && !this.buddy.found) {
+        this.page = 0
         this.buddy.guideSwim()
         return
       }
@@ -884,6 +966,10 @@ export class Little {
     if (id === 'repeat') this.respond('hello')
   }
   key(code: string) {
+    if (this.mode === 'map' && (code === 'PageDown' || code === 'PageUp')) {
+      this.press('page' + ((this.page + (code === 'PageDown' ? 1 : 3)) % 4))
+      return
+    }
     if (this.swimming && code === 'KeyE') {
       this.press('lens')
       return

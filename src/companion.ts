@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { enclose, route, landings, isPlace, type Place } from './routes.ts'
+import { inReef, route, landings, isPlace, type Place } from './routes.ts'
 import { Islands } from './islands.ts'
 import { School } from './shoal.ts'
 import { Pip } from './pip.ts'
@@ -10,7 +10,7 @@ import { Reef, collectible, type Visit } from './reef.ts'
 import { note } from './audio.ts'
 import type { Line } from './reefVoice.ts'
 
-// A bounded independent dive. No expedition inventory, timers or save writes.
+// An independent dive through the full ocean. No expedition inventory, timers or save writes.
 export class Companion {
   pip = new Pip()
   sea = new T.Group()
@@ -188,10 +188,27 @@ export class Companion {
     this.offering = false
     this.offerAt = this.time + 14
   }
+  travelTo(site: { x: number; y: number; z: number; yaw: number; pitch: number }) {
+    this.stop()
+    this.cancelRoute()
+    this.school?.reset()
+    this.reef?.reset()
+    this.friend = undefined
+    this.come = this.curiousUntil = this.emit = 0
+    this.launched = this.moving = false
+    for (const b of this.bubbles) b.visible = false
+    this.position.set(site.x, site.y, site.z)
+    resolve(this.position, 0.52)
+    this.yaw = site.yaw
+    this.pitch = site.pitch
+    this.pip.react('twirl')
+  }
   sail(id: Place) {
     this.guideSwim({ id, point: landings[id].point, r: 1 })
   }
   guideSwim(destination?: Target) {
+    // Long returns skip the open ocean before using the familiar guided swim.
+    if (!inReef(this.position)) this.travelTo({ x: 0, y: -5.85, z: 12, yaw: 0, pitch: -0.11 })
     this.cancelRoute()
     this.school?.leave()
     // The first turtle lives on the sheltered side of the reef.
@@ -354,8 +371,9 @@ export class Companion {
     const x = k('KeyD') - k('KeyA') + this.stick.x + this.pad.x,
       z = k('KeyS') - k('KeyW') + this.stick.y + this.pad.y
     const v = this.desired.set(x, 0, z).applyQuaternion(cam.quaternion)
+    const remote = !inReef(this.position)
     v.y += k('Space') - Math.max(k('KeyC'), k('ControlLeft'), k('ControlRight'))
-    v.clampLength(0, 1).multiplyScalar(k('ShiftLeft') ? 4.9 : 3.15)
+    v.clampLength(0, 1).multiplyScalar(remote ? (k('ShiftLeft') ? 9 : 5.6) : k('ShiftLeft') ? 4.9 : 3.15)
     if (v.lengthSq() > 0 || k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown'))
       this.cancelRoute()
     if (this.following || this.time < this.glide || this.time < this.focusUntil) {
@@ -367,9 +385,8 @@ export class Companion {
     this.moving = this.velocity.length() > 0.4
     for (let h = dt; h > 0; h -= 0.033) {
       const q = this.position.addScaledVector(this.velocity, Math.min(h, 0.033))
-      enclose(q)
       resolve(q, 0.52)
-      enclose(q)
+      q.y = Math.min(-1, q.y)
     }
     if ((this.following || this.time < this.glide) && v.length() > 0.6) {
       this.stalled = before - this.position.distanceTo(this.route) < dt * 0.24 ? this.stalled + dt : 0
@@ -431,7 +448,11 @@ export class Companion {
       score = 2
     for (const a of this.reef ? [...this.reef.spots, ...this.islands!.spots, ...targets] : targets) {
       if (a.id === 'rainbow' && a.point.distanceTo(cam.position) > 6) continue
-      if (['shark', 'helm', 'dial', 'lens'].includes(a.id) || (a.body && a.body.scale.x < 0.12)) continue
+      if (
+        ['shark', 'siren', 'eel', 'squid', 'oracle', 'helm', 'dial', 'lens'].includes(a.id) ||
+        (a.body && a.body.scale.x < 0.12)
+      )
+        continue
       const d = this.desired.subVectors(a.point, cam.position),
         z = d.dot(dir)
       if (z < 0.3 || z > 14) continue

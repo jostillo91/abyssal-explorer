@@ -3,10 +3,11 @@ import { albatross } from './albatross.ts'
 import { caldera, lightStation } from './caldera.ts'
 import { Batch, floor, boxes, resolve, rocks } from './world.ts'
 import { V, dress, cos, sin, tau, surface, clamp } from './ocean.ts'
-import { hatchPoints, landing, vessel, step } from './voyage.ts'
+import { hatchPoints, landing, vessel, step, shipStart } from './voyage.ts'
 import type { Run } from './progression.ts'
 import { note } from './audio.ts'
 
+const pipShip = new V().fromArray(shipStart)
 const locations = [
   [151, -149],
   [162, -152],
@@ -186,8 +187,8 @@ export class Shelf {
   local() {
     return this.pos.clone().sub(vessel(this.r)).applyAxisAngle(UP, -this.r.course)
   }
-  keepOutside() {
-    const p = this.local()
+  keepOutside(pip = false) {
+    const p = pip ? this.pos.clone().sub(pipShip) : this.local()
     if (Math.abs(p.z) > 15 || Math.abs(p.x) > 5 || Math.abs(p.y) > 5) return
     const z = clamp(p.z, -10, 10)
     p.z -= z
@@ -196,7 +197,8 @@ export class Shelf {
     if (d < 0.01) p.set(1, 0, 0)
     p.setLength(4.05)
     p.z += z
-    this.pos.copy(p.applyAxisAngle(UP, this.r.course)).add(vessel(this.r))
+    if (pip) this.pos.copy(p).add(pipShip)
+    else this.pos.copy(p.applyAxisAngle(UP, this.r.course)).add(vessel(this.r))
   }
   board() {
     if (!this.boardable()) return false
@@ -240,18 +242,19 @@ export class Shelf {
   }
   probeHull = new V()
   delta = new V()
-  update(t: number, dt: number) {
+  update(t: number, dt: number, pip = false) {
     const r = this.r,
       pos = this.pos
-    if (!this.boat && pos.distanceToSquared(vessel(r)) < 65 ** 2) {
+    const hull = pip ? pipShip : vessel(r)
+    if (!this.boat && pos.distanceToSquared(hull) < 65 ** 2) {
       this.boat = albatross()
       dress(this.boat, true)
       this.scene.add(this.boat)
     }
     if (this.boat) {
-      this.boat.position.fromArray(r.carrier)
-      this.boat.rotation.y = r.course
-      this.boat.visible = !r.flagship && pos.distanceToSquared(this.boat.position) < 60 ** 2
+      this.boat.position.copy(hull)
+      this.boat.rotation.y = pip ? 0 : r.course
+      this.boat.visible = (pip || !r.flagship) && pos.distanceToSquared(this.boat.position) < 60 ** 2
     }
     const near = pos.x > 98 && pos.z < -84 && pos.z > -251
     if (near && !this.base) {
@@ -276,7 +279,7 @@ export class Shelf {
       this.scene.add(this.sparks)
     }
     if (!this.base) return
-    if (r.caldera === 3 && near) {
+    if ((pip || r.caldera === 3) && near) {
       if (!this.bloom) {
         this.bloom = swarm()
         this.scene.add(this.bloom)
@@ -307,11 +310,11 @@ export class Shelf {
       g.visible = near && pos.distanceToSquared(g.position) < 43 ** 2
       if (!g.visible) continue
       const crystal = g.children[1]
-      crystal.visible = this.available(i)
+      crystal.visible = pip || this.available(i)
       crystal.scale.y = (1 - 0.2 * (r.seams[i]?.hits || 0)) * (1 + 0.025 * sin(t * 3 + i))
     }
     const particles = this.sparks!
-    particles.visible = this.burst >= 0 && near
+    particles.visible = !pip && this.burst >= 0 && near
     if (particles.visible) {
       const m = new T.Matrix4()
       const s = this.burst

@@ -214,7 +214,7 @@ export class Reach {
     note(132, 45, 2, 0.18)
     return true
   }
-  update(t: number, dt: number, survival: boolean) {
+  update(t: number, dt: number, survival: boolean, pip = false) {
     const r = this.r,
       p = this.pos
     this.flash = Math.max(0, this.flash - 2 * dt)
@@ -240,12 +240,12 @@ export class Reach {
       rings.position.y = 2.46 + 0.085 * sin(t * 1.5)
       rings.scale.setScalar(i === r.songs ? 1 + 0.08 * sin(t * 3) : i < r.songs ? 0.53 : 0.82)
     }
-    if (near && r.songs === 3 && !this.young) {
+    if (near && (pip || r.songs === 3) && !this.young) {
       this.young = nursery()
       this.scene.add(this.young)
     }
     if (this.young) {
-      this.young.visible = near && p.z < -751
+      this.young.visible = (pip || r.songs === 3) && near && p.z < -751
       if (this.young.visible) {
         const fish = this.pulse
         for (let i = 0; i < this.young.count; i++) {
@@ -264,6 +264,10 @@ export class Reach {
         }
         this.young.instanceMatrix.needsUpdate = true
       }
+    }
+    if (pip) {
+      animal.root.visible = false
+      return ''
     }
     const dist = p.distanceTo(home),
       h = this.heading,

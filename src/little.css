@@ -883,3 +883,90 @@
     animation: none;
   }
 }
+
+/* The map has four picture tabs. Reserve a thumb-sized strip for them. */
+#little[data-scene='map'] .chart {
+  top: 44%;
+  width: min(98vw, 99vh, 710px);
+  height: min(62vh, 107vw, 570px);
+}
+#little[data-scene='map'] .port {
+  width: min(29vw, 25vh, 165px);
+}
+#little .seas {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  left: 50%;
+  translate: -50% 0;
+  gap: clamp(9px, 3vmin, 24px);
+  bottom: max(4vh, env(safe-area-inset-bottom), 14px);
+  padding: 7px 11px;
+  border-radius: 100px;
+  background: #02293cbd;
+  border: 1px solid #9bf6ff52;
+}
+#little .seas button {
+  width: clamp(46px, 14vmin, 76px);
+  background: radial-gradient(at 38% 18%, #209da6, #005174);
+}
+#little .seas button:nth-child(3) {
+  background: linear-gradient(#2f83c5, #213089);
+}
+#little .seas button:last-child {
+  background: linear-gradient(#5c4eae, #22164b);
+}
+#little .seas svg {
+  width: 77%;
+  height: 77%;
+}
+#little .seas .current {
+  border: 3px solid #ffed87;
+  box-shadow: 0 0 12px #ffdc469c;
+}
+#little .crossings {
+  --d: min(22vh, 24vw, 150px);
+  width: calc(3.48 * var(--d));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.19 * var(--d));
+  position: absolute;
+  left: 50%;
+  top: 41%;
+  translate: -50% -50%;
+  animation: arrive 0.36s both;
+}
+#little .crossings .memory {
+  width: var(--d);
+  background: radial-gradient(at 50% 36%, #179fbe, #034f8b 60%, #aceffe 76%, white);
+}
+#little .crossings .memory:nth-child(even) {
+  background: radial-gradient(at 50% 36%, #6e81cb, #392479 60%, #c0beff 76%, white);
+}
+#little .crossings .memory.met i {
+  color: #ffda42;
+  stroke: #fff0c3;
+  stroke-width: 4;
+}
+@media (max-aspect-ratio: 4/5) {
+  #little .crossings {
+    --d: min(31vw, 18vh);
+    width: calc(2.3 * var(--d));
+    top: 44%;
+  }
+}
+@media (max-height: 525px) and (orientation: landscape) {
+  #little .seas {
+    padding: 5px 9px;
+    bottom: max(env(safe-area-inset-bottom), 6px);
+  }
+  #little[data-scene='map'] .chart {
+    top: 39%;
+  }
+  #little .crossings {
+    top: 39%;
+    --d: min(24vh, 22vw);
+  }
+}

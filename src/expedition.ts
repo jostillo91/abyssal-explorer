@@ -530,6 +530,15 @@ export class Expedition {
       note(111, 47, 1.55, 0.26)
     }
   }
+  // Render scenery without running campaign simulation, rewards or predator AI.
+  visitWithPip(t: number) {
+    this.beast.visible = this.ship.visible = false
+    for (const marker of this.lobes) marker.visible = false
+    this.shelf.update(t, 0, true)
+    this.bays.update(t)
+    this.deep.update(t, 0, false, true)
+    this.reach.update(t, 0, false, true)
+  }
   update(t: number, dt: number, yaw: number, survival: boolean) {
     const r = this.r,
       cam = this.pos

@@ -98,3 +98,50 @@ export const art = (name: string) =>
   `<svg aria-hidden="true" viewBox="0 0 120 120"><use href="#art-${name}"/></svg>`
 export const glyph = (path: string) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`
+const arch =
+  '<path fill="#fff1b6" d="M15 95V81H105V95ZM23 41H38V78H23ZM53 41H68V78H53ZM83 41H98V78H83ZM10 37L60 10L110 37Z"/><path d="M14 37H106M19 81H101" stroke="#ffa551" stroke-width="7"/>'
+const crystals = (a: string, b: string) =>
+  [-1, 0, 1]
+    .map(
+      (i) =>
+        `<g transform="translate(60 96) rotate(${i * 30}) scale(${i ? 0.76 : 1})"><path fill="${a}" stroke="${b}" stroke-width="3" d="M-13 0V-60L0 -84L13 -60V0Z"/><path fill="${b}" d="M0 0V-84L13 -60V0Z"/><path fill="white" d="M-13 -60L0 -84V-55Z"/></g>`,
+    )
+    .join('')
+const windows = [27, 49, 71]
+  .map((x) => `<circle cx="${x}" cy="60" r="7" fill="#164367" stroke="#f5ffe6" stroke-width="3"/>`)
+  .join('')
+const house =
+  '<path stroke="#ffb648" stroke-width="9" d="M31 76V97M75 76V97M53 35V15"/><rect x="9" y="33" width="86" height="51" rx="19" fill="url(#cream)"/><path d="M12 44H91" stroke="#ff874e" stroke-width="7"/>' +
+  windows
+const thermal =
+  '<path fill="#82547b" stroke="#ff8754" stroke-width="5" d="M8 94L31 49H42L54 78L68 34H84L109 94Z"/><path stroke="#ffcf50" stroke-width="7" fill="none" d="M32 53L36 69L44 58M66 40Q74 67 82 39M36 37Q25 32 35 20M76 24L74 12"/>'
+const pearl =
+  '<ellipse cx="60" cy="89" rx="40" ry="10" fill="#719eff"/><circle cx="60" cy="54" r="34" fill="url(#violet)" stroke="#fff5cd" stroke-width="4"/><ellipse cx="60" cy="54" rx="50" ry="13" transform="rotate(-23 60 54)" fill="none" stroke="#98ffff" stroke-width="5"/><path d="M45 38l4 -14 5 14 12 4 -12 4 -5 14 -4 -14 -13 -4Z" fill="white"/>'
+const details: Record<number, string> = {
+  3: arch,
+  9: house,
+  8: crystals('#914eef', '#f6a2ff'),
+  18: '<path d="M60 4V36" stroke="#fffac7" stroke-width="5"/><path d="M20 86H100Q93 76 92 55A32 32 0 0 0 28 55Q27 76 20 86Z" fill="url(#sun)"/><circle cx="60" cy="56" r="16" fill="url(#water)" stroke="#fff9cc" stroke-width="5"/><path d="M26 94H94" stroke="#ffb044" stroke-width="6"/>',
+  4: '<path d="M24 94Q7 64 31 44T30 13M59 102Q83 73 60 54T63 13M91 90Q111 68 91 47T96 21" fill="none" stroke="url(#green)" stroke-linecap="round" stroke-width="14"/>',
+  5: thermal,
+  6: '<use href="#art-jelly"/>',
+  13:
+    '<path fill="#ffbe32" d="M38 48V24H59V14H77V24H68V48ZM76 60L112 32V88Z"/><rect x="6" y="38" width="88" height="46" rx="23" fill="url(#sun)"/>' +
+    windows +
+    '<path d="M27 86H75" stroke="#ffeec5" stroke-width="6"/>',
+  14: crystals('#4b99ff', '#76fff1'),
+  15: house + '<path d="M64 93L85 51L108 93Z" fill="#ff6c3d" stroke="#ffe667" stroke-width="5"/>',
+  10: '<path d="M60 99V29M60 78Q90 76 91 42M60 63Q30 60 30 28" stroke="#b3f5ff" stroke-width="10" fill="none"/><g fill="url(#water)"><circle cx="30" cy="30" r="15"/><circle cx="60" cy="20" r="15"/><circle cx="91" cy="39" r="15"/></g>',
+  11: '<path d="M17 28L43 19L67 101H12ZM105 28L80 23L60 101H105Z" fill="#c75d78"/><path fill="url(#sun)" d="M64 4L35 63H54L44 109L90 46H66Z"/>',
+  12: '<path d="M25 95H95M60 90V46M29 36Q18 74 62 74T92 36M17 16Q0 45 23 62M103 16Q120 45 97 62" fill="none" stroke="#97fff7" stroke-width="7"/><circle cx="60" cy="38" r="19" fill="url(#violet)"/>',
+  16: '<path d="M20 98V23H99V98M20 46H99" stroke="#ffb641" stroke-width="10" fill="none"/><path d="M12 97L31 70L14 48L34 23M107 97L87 70L105 48L86 23" fill="none" stroke="#fff3b7" stroke-width="5"/><path fill="#96ffff" d="M60 38L69 62L93 70L69 77L60 103L51 77L27 70L51 62Z"/>',
+  17: pearl,
+  19: '<use href="#art-pearl"/><path fill="#fffcd0" d="M85 4L91 21L108 28L91 34L85 51L79 34L62 28L79 21Z"/>',
+}
+export function portArt(id: number) {
+  return id === 0
+    ? art('map')
+    : '<svg viewBox="0 0 120 120" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">' +
+        details[id] +
+        '</svg>'
+}

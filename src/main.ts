@@ -1541,13 +1541,29 @@ function loop(now: number) {
       bloom.value.w = 0
       little.observe(camera, Math.min(raw, 1))
     } else if (little.swimming) buddy.move(camera, dt)
-    else {
+    else if (little.exploring) {
+      // Keep the current seabed resident while browsing the map or pausing.
+      pos.copy(buddy.position)
+      camera.rotation.set(buddy.pitch, buddy.yaw, 0, 'YXZ')
+    } else {
       bloom.value.w = 0
       pos.set(0, -5.85, 12)
       camera.rotation.set(-0.11, 0, 0)
     }
     daylight.value = 1
     update(elapsed, travel + buddy.time, Math.min(dt, 0.12), adaptive < 0.64 ? 18 : 27, true)
+    // The first streamed frame after a map jump can add new rock colliders.
+    if (little.swimming) {
+      resolve(pos, 0.52)
+      pos.y = Math.min(-1, pos.y)
+      if (pos.x > 124 && pos.z < -100 && pos.z > -160) expedition.shelf.keepOutside(true)
+      buddy.position.copy(pos)
+      camera.updateMatrixWorld()
+    }
+    torch.value = little.exploring ? clamp((-pos.y - 10) / 19, 0, 0.92) : 0
+    soundings(pos, elapsed, 3, false)
+    showVaults(scene, pos, elapsed, run)
+    expedition.visitWithPip(elapsed)
     if (little.swimming) little.follow(camera, dt)
     // updateLife restores visibility on the next frame. Keep wild swimmers clear of the close-up.
     if (little.watching)

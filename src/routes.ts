@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { V, clamp } from './ocean.ts'
+import { V } from './ocean.ts'
 import { resolve } from './world.ts'
 
 export const coast = { west: -48, east: 40, north: -38, south: 27 }
@@ -101,8 +101,8 @@ export function route(from: T.Vector3, to: T.Vector3): T.Vector3[] {
   }
   return path
 }
-export function enclose(p: T.Vector3) {
-  p.x = clamp(p.x, coast.west, coast.east)
-  p.z = clamp(p.z, coast.north, coast.south)
-  p.y = Math.min(-1, p.y)
+// Only the reef's local guide routes use the small navigation grid.
+// Free swimmers use the full world collider, including the eastern shelf.
+export function inReef(p: T.Vector3) {
+  return p.x >= coast.west && p.x <= coast.east && p.z >= coast.north && p.z <= coast.south && p.y >= -27
 }

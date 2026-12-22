@@ -67,7 +67,7 @@ for (const aspect of [1.55, 0.46, 2.2]) {
   b.stop()
   step(60)
   inFrame()
-  assert(c.position.z >= -38.1)
+  assert(c.position.z >= -920 && c.position.z <= 39)
   const test = c.position.clone()
   resolve(test, 0.52)
   assert(test.distanceTo(c.position) < 0.08)
@@ -96,7 +96,7 @@ for (const aspect of [1.55, 0.46, 2.2]) {
   assert.deepEqual(b.position.toArray(), [0, -5.85, 12])
 }
 console.log(
-  'Pip • greeting, animal tap, pursuit, sharp turns, reef limits and portrait/landscape framing passed',
+  'Pip • greeting, animal tap, pursuit, sharp turns, open water and portrait/landscape framing passed',
 )
 
 // Mirror the sheltered turtle’s swimming loop at different starting times.

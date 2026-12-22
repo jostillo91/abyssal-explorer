@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.5.0
+# Abyssal Explorer 9.6.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -21,7 +21,16 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 
 ### Ocean map
 
-Tap the folded map next to the heart, press **M**, or use the right shoulder button. Choose a picture to follow Pip or swim there yourself. Tap open water, drag or steer to take over. The house always brings you back to the starting reef. This 88 by 65 metre play area has no sharks, damage, oxygen costs or countdowns. The expedition has its own separate rules.
+Tap the folded map next to the heart, press **M**, or use the right shoulder button. The four picture tabs at the bottom switch maps. Keyboard players can also use Page Up and Page Down. Pick any picture on the first tab for a guided swim. The other tabs jump straight to 16 more places. Tap the house or press **H** while swimming to return to the reef.
+
+| Tab | Discoveries |
+| --- | --- |
+| Folded map | Five familiar reef swims and baby fish rescues |
+| Ruins | Starfall Basin, Tidewatch, Chime Vaults, Bellfall Chasm, Ribbon Forest and Cinder Vents |
+| Submarine | Siren Trench, Albatross, Lantern Quarry, Caldera Station and Ghost Forest |
+| Shell | Ember Rift, Midnight Array, Aurora Yard, Nocturne Reach and the Western Rift |
+
+Swim freely across the full outdoor ocean, including the flooded tunnels. Pip stays close, swimming speeds up in open water and a light comes on automatically at depth. Tap open water, drag or steer to take over. From distant areas the guide and reef album bring you back to the reef before the guided swim starts. Visit a new shortcut location by swimming or jumping to earn a gold star, saved on this browser under `abyssal.pip.openWater.v1`. Indoor rooms, vehicles, crafting and story objectives stay in the main game. There are no predators, damage, oxygen costs or countdowns in Play with Pip.
 
 | Picture | Destination | What to look for |
 | --- | --- | --- |

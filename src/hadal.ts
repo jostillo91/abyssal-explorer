@@ -281,8 +281,8 @@ export class DeepSea {
       }
     return success
   }
-  update(t: number, dt: number, survival: boolean) {
-    this.struck = false
+  update(t: number, dt: number, survival: boolean, pip = false) {
+    if (!pip) this.struck = false
     this.cooldown -= dt
     this.stations.forEach((g, i) => {
       g.visible = this.pos.distanceTo(g.position) < 48
@@ -291,7 +291,7 @@ export class DeepSea {
       orb.rotation.set(t * 0.4, t * 0.55, -t * 0.19)
       orb.scale.setScalar(this.r.array === i ? 1.08 + 0.09 * sin(t * 3) : 0.48)
     })
-    this.young.visible = this.r.array === 3 && this.stations[2].visible
+    this.young.visible = (pip || this.r.array === 3) && this.stations[2].visible
     if (this.young.visible) {
       const o = new T.Object3D()
       for (let j = 0; j < this.young.count; j++) {
@@ -305,6 +305,10 @@ export class DeepSea {
         this.young.setMatrixAt(j, o.matrix)
       }
       this.young.instanceMatrix.needsUpdate = true
+    }
+    if (pip) {
+      for (const a of this.hunters) a.mesh.visible = false
+      return ''
     }
     let warning = ''
     for (const a of this.hunters) {

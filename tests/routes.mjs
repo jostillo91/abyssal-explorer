@@ -99,12 +99,13 @@ for (const [k, dx, dz] of [
   ['KeyS', 0, 1],
 ]) {
   b.reset()
-  b.position.set(dx * 2, -1.25, dz * 2)
+  b.position.set(dx * 2 + 10, -1.25, dz * 2)
   b.keys.add(k)
   b.pitch = 0
   for (let i = 0; i < 70; i++) b.move(cam, 0.38)
-  assert(b.position.x >= -48 && b.position.x <= 40 && b.position.z >= -38 && b.position.z <= 27)
-  assert(dx * b.position.x + dz * b.position.z > 22)
+  assert(b.position.x >= -110 && b.position.x <= 110 && b.position.z >= -920 && b.position.z <= 39)
+  const along = dx * b.position.x + dz * b.position.z
+  assert(along > (dx ? 50 : dz > 0 ? 32 : 45), 'Blocked by old reef edge ' + k + ' ' + b.position.toArray())
 }
 console.log(
   'Pip map •',
