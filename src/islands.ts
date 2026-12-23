@@ -4,6 +4,7 @@ import { V, pi, tau, sin, cos, clamp, dress, smooth } from './ocean.ts'
 import { floor, Batch } from './world.ts'
 import { beat, dolphin } from './reefArt.ts'
 import { places, landings, isPlace, type Place } from './routes.ts'
+import { BaitSchool, forage } from './ecology.ts'
 import { note } from './audio.ts'
 import { visible, type Target } from './life.ts'
 
@@ -32,18 +33,22 @@ function lagoon(g: T.Group) {
   for (let i = -1; i <= 1; i++) bubbleRing(s, i * 4, 0.35 * i, 0, 1.28, 36)
   finish(s, g, true)
   const pod = [dolphin(), dolphin()]
+  const bait = new BaitSchool(g)
   for (const body of pod) g.add(body)
   pod[1].scale.setScalar(0.73)
-  return (t: number, age: number) => {
+  return (t: number, age: number, swimmer: T.Vector3, quiet: boolean) => {
+    const pursuit = smooth(0, 1.5, age) * (1 - smooth(8.5, 11, age))
     for (const [i, body] of pod.entries()) {
       const a = t * 0.61 + i * 1.17
       const x = 5.9 * sin(a),
         z = 1.36 * (1 - cos(a))
       body.position.set(x, x * 0.088 + 0.35 * sin(2 * a), z)
       body.rotation.set(0, -Math.atan2(1.36 * sin(a), 5.9 * cos(a)), 0.17 * cos(a), 'YXZ')
+      bait.follow(body, i, t, pursuit)
       body.children[0].rotation.x = tau * smooth(0.47 + i, 2.32 + i, age)
       beat(body, t + i, true)
     }
+    return bait.update(t, age, pod, swimmer, quiet) ? bait.focus : undefined
   }
 }
 function forest(g: T.Group) {
@@ -86,13 +91,15 @@ function forest(g: T.Group) {
   g.add(kelp.mesh('SWAY'))
   finish(s, g)
   const horse = seahorse(g)
-  return (t: number, age: number) => {
+  const feed = forage(g, horse)
+  return (t: number, age: number, _swimmer: T.Vector3, quiet: boolean) => {
     horse.position.set(
       0.13 * cos(t),
       0.21 * sin(2 * t) + 0.33 * sin(pi * clamp(age / 1.7)),
       1.1 * sin(t * 0.76),
     )
     horse.rotation.set(0.12 * sin(t), pi * 0.5 + tau * smooth(0, 1.72, age), 0.15 * sin(1.54 * t))
+    return feed(t, age, quiet) ? horse.position : undefined
   }
 }
 function rainbow(g: T.Group) {
@@ -246,7 +253,15 @@ export class Islands {
   visited = new Set<Place>()
   spots: Target[] = []
   private times = new Map<Place, number>()
-  private animations = new Map<Place, (t: number, age: number) => void>()
+  pursuit?: T.Vector3
+  feeding?: T.Vector3
+  private chase = new V()
+  private meal = new V()
+  private swimmer = new V()
+  private animations = new Map<
+    Place,
+    (t: number, age: number, swimmer: T.Vector3, quiet: boolean) => void | T.Vector3
+  >()
   constructor() {
     try {
       const saved = JSON.parse(localStorage.getItem(stampKey) || '[]')
@@ -292,14 +307,18 @@ export class Islands {
     }
     return true
   }
-  update(eye: T.Vector3, t: number, arrive: (id: Place) => void) {
+  update(eye: T.Vector3, t: number, arrive: (id: Place) => void, quiet = true) {
+    this.pursuit = this.feeding = undefined
     for (const spot of this.spots) {
       const id = spot.id as Place
       const dist = eye.distanceTo(spot.point)
       spot.body!.visible = dist < (id === 'ship' ? 32 : 24)
       if (!spot.body!.visible) continue
       if (dist < 3.5 && visible(eye, spot.point)) arrive(id)
-      this.animations.get(id)!(t, t - (this.times.get(id) ?? -30))
+      const local = this.swimmer.subVectors(eye, spot.point)
+      const sight = this.animations.get(id)!(t, t - (this.times.get(id) ?? -30), local, quiet || dist > 9)
+      if (sight && id === 'lagoon') this.pursuit = this.chase.addVectors(spot.point, sight)
+      if (sight && id === 'forest') this.feeding = this.meal.addVectors(spot.point, sight)
     }
   }
 }

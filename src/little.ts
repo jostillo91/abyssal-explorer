@@ -1,3 +1,4 @@
+import { Sightings, behaviors, type Behavior } from './ecology.ts'
 import { pages, ports, Passport, tabIcons } from './openWater.ts'
 import { LivingOcean, lessons, friends, isFriend, type AnimalID } from './biology.ts'
 import type * as T from 'three'
@@ -81,6 +82,7 @@ export class Little {
   })
   private page = 0
   private passport = new Passport()
+  private sightings = new Sightings()
   oceanLife = new LivingOcean()
   private recommended?: AnimalID
   private likedOnly = false
@@ -219,6 +221,7 @@ export class Little {
       }
     }
     this.rescue(cam, dt)
+    this.spotLife(cam, dt)
     const guide = this.get('follow')!
     if (guide.getAttribute('aria-pressed') !== String(buddy.following)) {
       guide.setAttribute('aria-pressed', String(buddy.following))
@@ -243,6 +246,51 @@ export class Little {
       width +
       'px'
   }
+  private spotLife(cam: T.PerspectiveCamera, dt: number) {
+    const b = this.buddy
+    if (this.sightings.saved.size === behaviors.length) return
+    if (b.following || b.school?.remaining) {
+      this.sightings.clearFocus()
+      return
+    }
+    const active: Record<Behavior, T.Vector3 | undefined> = {
+      clown: b.reef?.hiding,
+      dolphin: b.islands?.pursuit,
+      horse: b.islands?.feeding,
+      manta: b.reef?.filtering,
+    }
+    for (const id of behaviors) {
+      const point = active[id]
+      if (!this.sightings.watch(id, point, cam, dt) || !point) continue
+      this.suggest(id)
+      b.pip.react('delight')
+      if (!this.muted) {
+        note(740, 988, 0.25, 0.15)
+        note(1109, 1480, 0.49, 0.13, 0.16)
+      }
+      const r = this.get('lens')!.getBoundingClientRect()
+      const pos = point.clone().project(cam)
+      const x = (0.5 + pos.x * 0.5) * innerWidth,
+        y = Math.max(94, (0.5 - pos.y * 0.5) * innerHeight - 62)
+      if (!b.reduced) this.burst((x / innerWidth) * 100, (y / innerHeight) * 100, 8)
+      const award = document.createElement('span')
+      award.className = 'keepsake sighting'
+      award.innerHTML = art('shell0')
+      award.style.cssText =
+        'left:' +
+        x +
+        'px;top:' +
+        y +
+        'px;--dx:' +
+        (r.x + r.width / 2 - x) +
+        'px;--dy:' +
+        (r.y + r.height / 2 - y) +
+        'px'
+      this.root.append(award)
+      award.onanimationend = () => award.remove()
+      break
+    }
+  }
   private voice = voiceChannel()
   private root = document.createElement('div')
   private mode: 'watch' | 'choices' | 'map' | 'album' | 'ready' | 'play' | 'pause' | 'exit' = 'ready'
@@ -263,9 +311,10 @@ export class Little {
   ) {
     document.body.insertAdjacentHTML('beforeend', drawings)
     this.input()
-    this.buddy.onLand = (id) => this.arrive(id)
+    this.buddy.onLand = (id, watch) => this.arrive(id, watch)
     this.buddy.onStudy = (id) => {
       if (isFriend(id)) this.suggest(id)
+      if (id === 'manta' && !this.speaking && !this.buddy.school?.remaining) this.say('learnManta', false)
     }
     this.root.id = 'little'
     this.root.classList.toggle('model', this.model)
@@ -435,13 +484,20 @@ export class Little {
   private heartLabel() {
     return 'Reef friends, ' + this.buddy.reef!.hearts.saved.size + ' of ' + stops.length + ' hearts'
   }
-  private arrive(id: Place) {
+  private arrive(id: Place, watch = false) {
     if (id === 'forest' || id === 'lagoon' || id === 'rainbow' || id === 'cave')
       this.suggest(
         id === 'forest' ? 'horse' : id === 'lagoon' ? 'dolphin' : id === 'rainbow' ? 'coral' : 'jelly',
       )
     const islands = this.buddy.islands!
     const school = this.buddy.school!
+    if (watch && (id === 'lagoon' || id === 'forest')) {
+      // Let the animal finish its behavior without rescue bubbles covering it.
+      islands.play(id, this.buddy.time, true)
+      islands.celebrate(id, this.buddy.time)
+      this.respond(id === 'lagoon' ? 'learnDolphin' : 'learnHorse')
+      return
+    }
     if (school.site === id && (school.remaining || !school.canReplay(this.buddy.time))) return
     school.begin(id, this.buddy.time)
     if (!islands.play(id, this.buddy.time, this.muted)) return
@@ -632,14 +688,16 @@ export class Little {
     const lead = this.likedOnly ? undefined : (this.recommended ?? friends.find((id) => !life.saved.has(id)))
     const pictures = this.entries.map((id) => {
       const met = this.oceanLife.saved.has(id)
+      const shell = this.witnessed(id)
       return button(
         'learn-' + id,
         picture(id) +
           (met ? '<i>' + art('badge') + '</i>' : '') +
+          (shell ? '<span class="wildShell">' + art('shell0') + '</span>' : '') +
           (life.favorites.has(id) ? '<b>' + art('heart') + '</b>' : ''),
         'orb memory' +
           (met ? ' met' : '') +
-          (id === lead ? ' shine' : !met && !life.favorites.has(id) ? ' shadowFriend' : ''),
+          (id === lead ? ' shine' : !met && !shell && !life.favorites.has(id) ? ' shadowFriend' : ''),
       )
     })
     this.root.innerHTML =
@@ -655,8 +713,12 @@ export class Little {
         'aria-label',
         lessons[id][0] +
           (life.saved.has(id) ? ', discovered' : '') +
-          (life.favorites.has(id) ? ', favorite' : ''),
+          (life.favorites.has(id) ? ', favorite' : '') +
+          (this.witnessed(id) ? ', observed in the ocean' : ''),
       )
+  }
+  private witnessed(id: AnimalID) {
+    return behaviors.some((k) => k === id && this.sightings.saved.has(k))
   }
   private dragView() {
     const water = this.get('action')!
@@ -724,13 +786,29 @@ export class Little {
         glyph('M5 10C0 11 1 17 12 17S24 11 19 10M9 14L12 17L9 20M8 7L12 3L16 7V11L12 14L8 11Z'),
         'pearl',
       ) +
-      button('habitat', art('map'), 'pearl') +
+      button(
+        'habitat',
+        art('map') +
+          (behaviors.some((k) => k === life.id)
+            ? '<span class="wildShell ' +
+              (this.witnessed(life.id) ? 'seen' : '') +
+              '">' +
+              art('shell0') +
+              '</span>'
+            : ''),
+        'pearl',
+      ) +
       '</div>' +
       button('next', glyph('M8 5L16 12L8 19'), 'pearl nextAnimal') +
       button('pip', this.model ? '' : art('pip'), 'miniPip') +
       '<div class="reward" hidden>' +
       art('badge') +
       '</div><output hidden></output>'
+    if (behaviors.some((k) => k === life.id))
+      this.get('habitat')!.setAttribute(
+        'aria-label',
+        names.habitat + (this.witnessed(life.id) ? ', shell collected' : ', find a shell'),
+      )
     this.dragView()
     this.get('favorite')!.setAttribute('aria-pressed', String(life.favorites.has(life.id)))
     this.get('spin')!.setAttribute('aria-pressed', 'false')
@@ -739,7 +817,10 @@ export class Little {
   }
   observe(camera: T.PerspectiveCamera, dt: number) {
     const life = this.oceanLife
+    const wasDone = life.done
     const fresh = life.frame(camera, dt, this.muted, this.buddy.reduced)
+    if (!wasDone && life.done && behaviors.some((k) => k === life.id) && !this.witnessed(life.id))
+      this.get('habitat')!.classList.add('shine')
     if (!life.spinning && this.get('spin')!.getAttribute('aria-pressed') === 'true')
       this.get('spin')!.setAttribute('aria-pressed', 'false')
     if (!fresh) return
@@ -768,6 +849,7 @@ export class Little {
     this.portrait = undefined
     this.buddy.stop()
     this.pointer = -1
+    this.sightings.clearFocus()
     this.oceanLife.root.visible = this.watching
     this.root.dataset.scene = this.mode
     if (this.mode === 'choices') {

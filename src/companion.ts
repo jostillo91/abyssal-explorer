@@ -6,6 +6,7 @@ import { Pip } from './pip.ts'
 import { clamp, V, sin, cos } from './ocean.ts'
 import { resolve } from './world.ts'
 import { targets, visible, type Target } from './life.ts'
+import { behaviors, type Behavior } from './ecology.ts'
 import { Reef, collectible, type Visit } from './reef.ts'
 import { note } from './audio.ts'
 import type { Line } from './reefVoice.ts'
@@ -42,7 +43,8 @@ export class Companion {
   private replans = 0
   private berth?: T.Vector3
   onStudy: (id: string) => void = () => {}
-  onLand: (k: Place) => void = () => {}
+  private field?: Behavior
+  onLand: (k: Place, watch?: boolean) => void = () => {}
   private route = new V()
   private delta = new V()
   private trail: T.Sprite[] = []
@@ -181,6 +183,7 @@ export class Companion {
   }
   cancelRoute() {
     this.guide = undefined
+    this.field = undefined
     this.course = []
     this.berth = undefined
     this.replans = 0
@@ -205,8 +208,15 @@ export class Companion {
   }
   fieldTrip(id: import('./biology.ts').AnimalID) {
     if (id === 'manta') this.guideSwim(targets.find((a) => a.id === 'manta'))
-    else if (id === 'clown' || id === 'turtle') this.guideSwim(this.reef!.target(id))
+    else if (id === 'clown') {
+      // Frame the shelter from the sand channel even when the school is visiting the player.
+      const home = this.reef!.nursery.root.position
+      this.guideSwim({ id, point: home.clone().add(new V(0, 0.24, 0)), r: 0.55 })
+      this.berth = new V(home.x, -6.14, 10.56)
+      this.course = route(this.position, this.berth)
+    } else if (id === 'turtle') this.guideSwim(this.reef!.target(id))
     else this.sail(({ horse: 'forest', coral: 'rainbow', dolphin: 'lagoon', jelly: 'cave' } as const)[id])
+    this.field = behaviors.find((b) => b === id)
   }
   sail(id: Place) {
     this.guideSwim({ id, point: landings[id].point, r: 1 })
@@ -282,7 +292,8 @@ export class Companion {
     }
     const t = this.time,
       pos = this.position,
-      guide = this.guide
+      guide = this.guide,
+      field = this.field
     const target = guide?.point ?? (t < this.focusUntil ? this.friend?.point : this.chosen)
     if (!target) return
     const d = this.delta.subVectors(target, pos)
@@ -304,10 +315,10 @@ export class Companion {
       if (Math.abs(yawStep) < 0.22 && Math.abs(incline - this.pitch) < 0.16) {
         this.cancelRoute()
         this.friend = guide
-        this.focusUntil = t + 3
+        this.focusUntil = t + (field ? 11 : 3)
         this.come = this.curiousUntil = 0
         this.pip.react('twirl')
-        this.onLand(guide.id)
+        this.onLand(guide.id, !!field)
       }
       return
     }
@@ -324,7 +335,9 @@ export class Companion {
         this.friend = guide
         this.come = this.curiousUntil = 0
         if (toy || guide.id === 'clown' || guide.id === 'manta') this.focusUntil = t + 3
+        if (field === 'manta' || field === 'clown') this.focusUntil = t + (field === 'manta' ? 7 : 4)
         if (guide.id === 'manta') this.onStudy('manta')
+        if (field === 'clown') this.reef?.nursery.hide(t)
         this.pip.react('twirl')
         this.reef?.touch(guide, t, this.quiet)
         return
@@ -473,6 +486,12 @@ export class Companion {
     }
     this.cancelRoute()
     if (best) {
+      if (best.id === 'anemone') {
+        this.reef?.touch(best, this.time, this.quiet)
+        this.onStudy('clown')
+        this.pip.react('wink')
+        return
+      }
       if (isPlace(best.id)) {
         if (best.point.distanceTo(cam.position) > 6) this.sail(best.id)
         else {
@@ -526,10 +545,20 @@ export class Companion {
       size = 0.276 * s ** 0.78
     p.scale.setScalar(size)
     this.reef?.update(cam, t, dt, this.reduced)
-    this.islands?.update(eye, t, (id) => {
-      if (!this.following && t >= this.focusUntil && !this.school?.saved.has(id) && this.school?.site !== id)
-        this.onLand(id)
-    })
+    this.islands?.update(
+      eye,
+      t,
+      (id) => {
+        if (
+          !this.following &&
+          t >= this.focusUntil &&
+          !this.school?.saved.has(id) &&
+          this.school?.site !== id
+        )
+          this.onLand(id)
+      },
+      this.quiet,
+    )
     this.lightPath(eye, t)
     const rescue = !!this.school?.remaining
     if (!rescue && !this.following && !this.moving && t > this.offerAt && mouth < 0.02) {

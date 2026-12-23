@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.7.0
+# Abyssal Explorer 9.8.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -64,6 +64,21 @@ In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or
 | Coral | Watch a polyp draw in drifting food | [NOAA Ocean Service](https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html) |
 
 The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
+
+### Living ecosystems
+
+Look for the pink shell in the marine encyclopedia. On an animal’s close-up, a gray shell on the folded map means its wild encounter is waiting. The map pulses after the lesson. Tap it for a guided swim or discover the behavior during free swim. Steer at any time to take over.
+
+| Animal | Where to watch | What happens |
+| --- | --- | --- |
+| Clownfish | Starting reef | Approach or tap the pink anemone. Fish duck among its tentacles, peek out and emerge. |
+| Dolphin | Dolphin Lagoon | Watch the silver fish scatter and regroup as two dolphins pursue them. Follow the colored rings out and back. |
+| Seahorse | Kelp Forest | Watch the snout closely for the short upward movement as a shrimp drifts by. |
+| Manta ray | Near a swimming ray | Look for a stream of golden plankton flowing toward its mouth. Tap the ray to make the stream easier to see. |
+
+A shell flies to the magnifying glass when you keep the behavior in view. Each of the four shells is awarded once and saved in this browser under `abyssal.pip.sightings.v1`. The stars for watching close-ups and the hearts for greeting animals are separate. Guided observation in the lagoon and forest gives the animals time on screen. Use the main ocean map for the usual baby fish rescues.
+
+The game uses enlarged prey, slowed feeding and illustrative echo trails. The dolphin school escapes on every pass. Further reading includes [NOAA on bottlenose dolphins](https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/science) and the aquarium and fisheries references above.
 
 ### Pip’s little school
 

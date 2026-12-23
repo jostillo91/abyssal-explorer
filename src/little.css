@@ -1053,3 +1053,30 @@
     gap: 6px;
   }
 }
+
+#little .wildShell {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 36%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px #091f42a8);
+}
+#little [data-pip='habitat'] .wildShell {
+  width: 52%;
+  left: 57%;
+  bottom: -10%;
+}
+#little [data-pip='habitat'] .wildShell:not(.seen) {
+  filter: saturate(0) brightness(0.62) drop-shadow(0 0 2px #fff);
+}
+#little .specimens .wildShell svg,
+#little [data-pip='habitat'] .wildShell svg,
+#little .sighting svg {
+  width: 100%;
+  height: auto;
+}
+#little .sighting {
+  width: clamp(60px, 13vmin, 110px);
+}

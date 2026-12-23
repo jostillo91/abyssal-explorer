@@ -4,6 +4,7 @@ import { resolve, floor, reefMeshes } from './world.ts'
 import { scatter, visible, targets, type Target } from './life.ts'
 import { animateAnimal } from './animals.ts'
 import { beat, clownfish, dolphin, egg, oyster, starfish } from './reefArt.ts'
+import { FilterFeeding, Nursery } from './ecology.ts'
 import { note } from './audio.ts'
 import type { Line } from './reefVoice.ts'
 
@@ -65,6 +66,10 @@ function place(g: T.Group, x: number, z: number, height: number, scale: number) 
 }
 export class Reef {
   root = new T.Group()
+  nursery = new Nursery(this.root)
+  feeding = new FilterFeeding(this.root)
+  filtering?: T.Vector3
+  hiding?: T.Vector3
   hearts = new Hearts()
   dolphin = dolphin()
   school = [clownfish(), clownfish(), clownfish()]
@@ -103,6 +108,7 @@ export class Reef {
       add('clown', fish, 0.41 - i * 0.055)
       fish.scale.setScalar(1 - i * 0.15)
     }
+    this.spots.push({ id: 'anemone', point: this.nursery.root.position, r: 0.79, body: this.nursery.root })
     this.reset()
     if (typeof document === 'undefined') return
     // One shared four-point glint makes the three seabed toys visible in the haze.
@@ -126,6 +132,9 @@ export class Reef {
   }
   reset() {
     this.effects.clear()
+    this.nursery.reset()
+    this.feeding.pulse(-100)
+    this.filtering = this.hiding = undefined
     this.welcome = undefined
     this.coralAt = this.last = this.lastSpeech = -10
     bloom.value.w = 0
@@ -145,6 +154,12 @@ export class Reef {
   }
   touch(a: Target, t: number, quiet: boolean) {
     const k = a.id
+    if (k === 'manta') this.feeding.pulse(t)
+    if (k === 'anemone') {
+      this.nursery.hide(t)
+      this.effects.delete('clown')
+      this.speak(t, 'fishFact')
+    }
     if (['sun', 'banner', 'tang'].includes(k)) {
       scatter(a.point)
       if (t - this.last > 0.38 && !quiet) note(770, 1240, 0.19, 0.17)
@@ -161,7 +176,10 @@ export class Reef {
     const fresh = this.hearts.add(k)
     if (fresh && this.hearts.saved.size === stops.length) this.effects.set('parade', t)
     this.visit(k, fresh, a.point)
-    if (k === 'clown') this.speak(t, 'fishFact')
+    if (k === 'clown') {
+      this.nursery.hide(t)
+      this.speak(t, 'fishFact')
+    }
     if (k === 'dolphin') this.speak(t, 'hi')
     if (k === 'pearl') this.speak(t, 'sound')
     if (k === 'egg') this.speak(t, 'turtleFact')
@@ -206,18 +224,28 @@ export class Reef {
     swim(this.dolphin, dest, dt, playing ? 4.8 : 2.1, 0.45)
     beat(this.dolphin, t, true)
     this.dolphin.children[0].rotation.x = reduced ? 0 : tau * smooth(0.34, 1.98, d)
+    this.filtering = this.feeding.update(eye, t)
+    this.nursery.update(eye, this.dolphin.position, t, dt)
     const f = Math.min(this.age('clown', t), celebration)
+    const visiting = f < 16 && this.nursery.shelter < 0.2
+    this.hiding = undefined
     for (const [i, fish] of this.school.entries()) {
       const a = t * 1.45 + i * 2.1
-      const goal =
-        f < 16
-          ? local(0.5 + 0.54 * sin(a), -0.4 + 0.29 * cos(a), -1.95 - 0.28 * i - 0.24 * cos(a))
-          : ahead.set(
-              -1.12 + 0.89 * sin(t * 0.71 + i * 0.65),
-              -6.66 + 0.28 * cos(a),
-              6.85 + 0.93 * cos(t * 0.71 + i * 0.65),
-            )
-      swim(fish, goal, dt, f < 16 ? 4.8 : 1.36, 0.17)
+      const goal = visiting
+        ? local(0.5 + 0.54 * sin(a), -0.4 + 0.29 * cos(a), -1.95 - 0.28 * i - 0.24 * cos(a))
+        : ahead.set(
+            -1.12 + 0.89 * sin(t * 0.71 + i * 0.65),
+            -6.66 + 0.28 * cos(a),
+            6.85 + 0.93 * cos(t * 0.71 + i * 0.65),
+          )
+      this.nursery.refuge(goal, i, t)
+      swim(fish, goal, dt, visiting || this.nursery.shelter > 0.2 ? 4.8 : 1.36, 0.17)
+      if (
+        (i === 1 || !this.hiding) &&
+        this.nursery.shelter > 0.68 &&
+        fish.position.distanceTo(this.nursery.root.position) < 0.8
+      )
+        this.hiding = fish.position
       beat(fish, t + i, false)
     }
     // The campaign computes the turtle's normal pose before each free-swim frame.
