@@ -7,6 +7,7 @@ import { clamp, V, sin, cos } from './ocean.ts'
 import { resolve } from './world.ts'
 import { targets, visible, type Target } from './life.ts'
 import { behaviors, type Behavior } from './ecology.ts'
+import { Guardian, cove, lookout } from './guardian.ts'
 import { Reef, collectible, type Visit } from './reef.ts'
 import { note } from './audio.ts'
 import type { Line } from './reefVoice.ts'
@@ -114,12 +115,15 @@ export class Companion {
       this.sea.add(b)
     }
   }
+  guardian?: Guardian
   school?: School
   islands?: Islands
   reef?: Reef
   enterReef(visit: Visit) {
     if (this.reef) return
     this.reef = new Reef(visit, this.playLine)
+    this.guardian = new Guardian()
+    this.sea.add(this.guardian.root)
     this.school = new School()
     this.sea.add(this.school.root)
     this.islands = new Islands()
@@ -181,7 +185,16 @@ export class Companion {
     gpu.render(this.portrait, lens)
     gpu.autoClear = true
   }
+  get headingToGarden() {
+    return this.guide?.id === 'guard'
+  }
+  visitGarden() {
+    this.guideSwim({ id: 'guard', point: cove.clone().add(new V(0, -0.35, 0)), r: 1 })
+    this.berth = lookout.clone()
+    this.course = route(this.position, this.berth)
+  }
   cancelRoute() {
+    this.guardian?.leave()
     this.guide = undefined
     this.field = undefined
     this.course = []
@@ -271,7 +284,7 @@ export class Companion {
     this.route.copy(next)
     const d = this.delta.subVectors(next, this.position),
       distance = d.length()
-    if (distance < 0.58) {
+    if (distance < (this.headingToGarden && this.course.length === 1 ? 0.08 : 0.58)) {
       this.course.shift()
       this.stalled = 0
       this.velocity.multiplyScalar(0.2)
@@ -311,6 +324,19 @@ export class Companion {
       }
     }
     const { yawStep, incline } = this.turn(d, dt)
+    if (guide?.id === 'guard') {
+      if (Math.abs(yawStep) < 0.048 && Math.abs(incline - this.pitch) < 0.048) {
+        this.cancelRoute()
+        this.velocity.setScalar(0)
+        this.friend = guide
+        this.focusUntil = t + 1.5
+        this.come = this.curiousUntil = 0
+        this.guardian!.enter(t)
+        this.pip.react('delight')
+        this.playLine(this.guardian!.finished ? 'friends' : 'popHint')
+      }
+      return
+    }
     if (guide && isPlace(guide.id)) {
       if (Math.abs(yawStep) < 0.22 && Math.abs(incline - this.pitch) < 0.16) {
         this.cancelRoute()
@@ -560,7 +586,9 @@ export class Companion {
       this.quiet,
     )
     this.lightPath(eye, t)
-    const rescue = !!this.school?.remaining
+    this.guardian?.update(eye, t, this.reduced)
+    const guarding = this.guardian?.active
+    const rescue = !!this.school?.remaining || guarding
     if (!rescue && !this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
       this.offering = true
       this.offerAt = Infinity
@@ -607,6 +635,7 @@ export class Companion {
       h * (rescue ? 0.028 + 0.044 * sin(t * 1.77) : 0.048 + 0.092 * sin(t * 1.77)),
       -z,
     )
+    if (guarding) goal.set(-0.63 * h * s, 0.46 * h, -z)
     goal.applyQuaternion(cam.quaternion).add(eye)
     if (this.following && eye.distanceTo(this.route) > 2.7) {
       goal.lerp(this.delta.subVectors(this.route, eye).setLength(2.45).add(eye), 0.32)

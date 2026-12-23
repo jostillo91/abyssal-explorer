@@ -1080,3 +1080,53 @@
 #little .sighting {
   width: clamp(60px, 13vmin, 110px);
 }
+
+#little [data-pip='guard'] svg {
+  width: 80%;
+  height: 80%;
+}
+#little [data-pip='guard'] {
+  background: radial-gradient(at 50% 30%, #158e86, #003c4a);
+  border-color: #8fffea;
+}
+#little [data-pip='guard'].helping {
+  box-shadow: 0 0 12px #8fffcd;
+  border-color: #faffd2;
+}
+#little [data-pip='guard'].restored {
+  background: linear-gradient(#ffd646, #af5b12);
+  border-color: #fffcc1;
+}
+#little .cleanup {
+  border-color: #eefff4;
+  background: radial-gradient(at 50% 50%, transparent 48%, #76f9df55 63%, #fff9aeaa 70%, transparent 72%);
+  box-shadow:
+    0 0 12px #44ffd5bd,
+    inset 0 0 8px #9cfff582;
+}
+#little .cleanup span {
+  font-size: clamp(18px, 5vmin, 30px);
+}
+#little .replayGarden {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + clamp(76px, 11vmin, 98px) + 8px);
+  background: linear-gradient(#128e83, #064563);
+}
+@media (max-width: 390px) {
+  #little[data-scene='swim'] .shore {
+    gap: 5px;
+    left: 10px;
+    right: 10px;
+  }
+  #little[data-scene='swim'] .shore button {
+    width: clamp(42px, 13.8vw, 46px);
+  }
+}
+@media (max-height: 470px) {
+  #little .replayGarden {
+    left: calc(50% + 88px);
+    bottom: var(--edge);
+  }
+}

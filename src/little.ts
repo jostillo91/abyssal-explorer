@@ -1,3 +1,5 @@
+import { tasks } from './guardian.ts'
+import { crest } from './guardianArt.ts'
 import { Sightings, behaviors, type Behavior } from './ecology.ts'
 import { pages, ports, Passport, tabIcons } from './openWater.ts'
 import { LivingOcean, lessons, friends, isFriend, type AnimalID } from './biology.ts'
@@ -22,6 +24,8 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  guard: 'Ocean Guardian',
+  retryGarden: 'Play Ocean Guardian again',
   lens: 'Explore marine life',
   action: 'Make the animal move again',
   favorite: 'Favorite animal',
@@ -63,6 +67,7 @@ const names: Record<string, string> = {
   pip: 'Pip',
   turtle: 'Sea turtle',
 }
+for (const [i, task] of tasks.entries()) names['care' + i] = task
 for (const port of ports) names[port.key] = port.title
 for (const id of friends) names['learn-' + id] = lessons[id][0]
 const picture = (id: AnimalID) => art(id === 'horse' ? 'forest' : id === 'clown' ? 'fish' : id)
@@ -136,6 +141,22 @@ export class Little {
       const x = (2 * e.clientX) / innerWidth - 1,
         y = 1 - (2 * e.clientY) / innerHeight
       this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 4)
+      const hit = buddy.guardian?.hit(this.camera, x, y, buddy.time)
+      if (hit === 'visit') {
+        this.press('guard')
+        return
+      }
+      if (hit === 'fish' || hit === 'turtle') {
+        buddy.pip.react('delight')
+        this.respond(hit === 'fish' ? 'fishFact' : 'turtleFact')
+        this.suggest(hit === 'fish' ? 'clown' : 'turtle')
+        return
+      }
+      // A near miss shouldn't steer a small swimmer away from the rescue.
+      if (buddy.guardian?.active && !buddy.guardian.finished) {
+        if (buddy.guardian.ready(buddy.time) && !this.speaking) this.say('popHint', false)
+        return
+      }
       const id = buddy.school?.pick(this.camera, x, y)
       if (id) {
         buddy.school!.trick(buddy.time, id)
@@ -221,6 +242,7 @@ export class Little {
       }
     }
     this.rescue(cam, dt)
+    this.gardenControls(cam)
     this.spotLife(cam, dt)
     const guide = this.get('follow')!
     if (guide.getAttribute('aria-pressed') !== String(buddy.following)) {
@@ -521,6 +543,67 @@ export class Little {
     this.root.append(token)
     token.onanimationend = () => token.remove()
   }
+  private care: HTMLButtonElement[] = []
+  private gardenControls(cam: T.PerspectiveCamera) {
+    const { guardian: g, time, headingToGarden, following, school } = this.buddy
+    if (!g) return
+    const shield = this.get('guard')!
+    const label = headingToGarden
+      ? 'Stop swimming to Ocean Guardian'
+      : g.finished
+        ? 'Visit restored coral garden'
+        : names.guard
+    if (shield.getAttribute('aria-label') !== label) shield.setAttribute('aria-label', label)
+    shield.classList.toggle('helping', g.active || headingToGarden)
+    shield.classList.toggle('restored', g.finished)
+    shield.classList.toggle(
+      'shine',
+      !g.finished && !g.active && !following && !school?.remaining && time > 2.4,
+    )
+    const retry = this.get('retryGarden')!
+    retry.hidden = !(g.finished && g.ready(time))
+    const slots = g.slots(cam, time)
+    for (const [i, b] of this.care.entries()) {
+      const slot = slots.find((s) => s.id === i)
+      b.hidden = !slot
+      if (!slot) continue
+      b.style.left = slot.x * 100 + '%'
+      b.style.top = slot.y * 100 + '%'
+      b.style.width = 'max(44px,' + slot.d * 100 + 'vmin)'
+    }
+  }
+  private helpGarden(index: number) {
+    const b = this.buddy,
+      g = b.guardian!
+    const result = g.help(index, b.time)
+    if (!result) return
+    const node = this.care[index]
+    const r = node.getBoundingClientRect()
+    node.hidden = true
+    if (!b.reduced)
+      this.burst(
+        ((r.x + r.width / 2) * 100) / innerWidth,
+        ((r.y + r.height / 2) * 100) / innerHeight,
+        result.advanced ? 18 : 7,
+      )
+    b.pip.react(result.advanced ? 'twirl' : 'delight')
+    if (!this.muted) {
+      const tone = [523, 659, 784][index % 3]
+      note(tone * 0.7, tone * 1.5, 0.26, 0.22)
+      if (result.advanced)
+        for (const [j, f] of (g.finished ? [523, 659, 784, 1046, 1318, 1568] : [659, 880, 1108]).entries())
+          note(f, f * 1.001, 0.68, 0.18, j * 0.15)
+    }
+    if (result.advanced) {
+      if (result.stage === 1) this.respond('foundTurtle')
+      if (result.stage === 2) this.respond('turtleFact')
+      if (result.stage === 3) {
+        this.respond('done')
+        this.suggest('coral')
+        if (!b.reduced) this.burst(50, 40, 25)
+      }
+    } else if (index < 3 && !this.speaking) this.say('other', false)
+  }
   private rings: HTMLButtonElement[] = []
   private rescue(cam: T.PerspectiveCamera, dt: number) {
     const { school, time, reduced, following } = this.buddy
@@ -539,7 +622,11 @@ export class Little {
     if (cue) this.respond(cue)
     this.get('map')!.classList.toggle(
       'shine',
-      !following && !school.remaining && time > 3 && school.saved.size < places.length,
+      !this.buddy.guardian?.active &&
+        !following &&
+        !school.remaining &&
+        time > 3 &&
+        school.saved.size < places.length,
     )
   }
   private song(id: Place, finish: boolean) {
@@ -841,6 +928,10 @@ export class Little {
       iconButton('down') +
       '</div>' +
       guide +
+      button('retryGarden', glyph('M4 10A8 8 0 1 1 5 17M4 4V10H10'), 'pearl replayGarden') +
+      tasks
+        .map((_, i) => button('care' + i, '<span aria-hidden="true">✦</span>', 'orb captive cleanup'))
+        .join('') +
       [0, 1, 2].map((i) => button('fry' + i, '<span aria-hidden="true">✦</span>', 'orb captive')).join('')
     )
   }
@@ -875,7 +966,8 @@ export class Little {
     const home = this.swimming
       ? button('reef', glyph(icons.home), 'pearl') +
         button('album', art('heart'), 'pearl') +
-        button('map', art('map'), 'pearl')
+        button('map', art('map'), 'pearl') +
+        button('guard', crest, 'pearl')
       : iconButton('home')
     const sound = iconButton(this.muted ? 'silent' : 'repeat')
     const menu = play
@@ -897,8 +989,10 @@ export class Little {
     if (this.swimming) {
       this.get('album')!.setAttribute('aria-label', this.heartLabel())
       this.get('album')!.classList.toggle('complete', this.buddy.reef!.hearts.saved.size === stops.length)
-      this.rings = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.captive'))
-      for (const b of this.rings) {
+      this.get('retryGarden')!.hidden = true
+      this.care = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.cleanup'))
+      this.rings = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.captive:not(.cleanup)'))
+      for (const b of [...this.rings, ...this.care]) {
         b.hidden = true
         b.onpointerdown = (e) => b.setPointerCapture(e.pointerId)
       }
@@ -930,6 +1024,29 @@ export class Little {
   private press(id: string) {
     if (!this.active) return
     if (id === 'silent' || (!this.muted && id !== 'mute')) startAudio(0.27)
+    if (this.swimming && id === 'guard') {
+      const b = this.buddy
+      if (b.headingToGarden) b.cancelRoute()
+      else if (b.guardian!.active) this.say(b.guardian!.finished ? 'friends' : 'popHint', false)
+      else {
+        this.stop()
+        b.visitGarden()
+      }
+      return
+    }
+    if (this.swimming && /^care[0-8]$/.test(id)) {
+      this.helpGarden(Number(id.slice(4)))
+      return
+    }
+    if (this.swimming && id === 'retryGarden') {
+      if (this.buddy.guardian!.replay(this.buddy.time)) this.say('popHint', false)
+      return
+    }
+    if (this.swimming && this.buddy.guardian?.active && id === 'pip') {
+      this.buddy.pip.react('wink')
+      this.respond(this.buddy.guardian.finished ? 'learnCoral' : 'popHint')
+      return
+    }
     if ((this.swimming && id === 'lens') || (this.watching && id === 'choices')) {
       this.invited = true
       if (this.swimming) this.likedOnly = false
@@ -1220,6 +1337,16 @@ export class Little {
       return
     }
     if (this.swimming) {
+      if (code === 'KeyB') {
+        this.press('guard')
+        return
+      }
+      if (code === 'Enter' && this.buddy.guardian?.active) {
+        const i = this.care.findIndex((n) => !n.hidden)
+        if (i >= 0) this.press('care' + i)
+        else if (!this.get('retryGarden')!.hidden) this.press('retryGarden')
+        return
+      }
       if (code === 'Enter' && this.buddy.school?.ready(this.buddy.time)) {
         this.press('fry' + this.rings.findIndex((b) => !b.hidden))
         return
@@ -1271,6 +1398,7 @@ export class Little {
     const live = this.mode === 'play' || this.watching
     if (
       this.swimming &&
+      !this.buddy.guardian?.active &&
       !this.invited &&
       this.buddy.time > 3.7 &&
       !this.speaking &&
@@ -1311,21 +1439,23 @@ export class Little {
             ? this.swimming
               ? 'Enter'
               : 'Space'
-            : this.swimming && pad.buttons[5]?.pressed
-              ? 'KeyM'
-              : this.swimming && pad.buttons[4]?.pressed
-                ? 'KeyF'
-                : this.swimming && pad.buttons[3]?.pressed
-                  ? 'KeyG'
-                  : pad.buttons[1]?.pressed
-                    ? 'KeyR'
-                    : pad.buttons[9]?.pressed
-                      ? 'KeyP'
-                      : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
-                        ? 'ArrowLeft'
-                        : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
-                          ? 'ArrowRight'
-                          : '')
+            : this.swimming && pad.buttons[12]?.pressed
+              ? 'KeyB'
+              : this.swimming && pad.buttons[5]?.pressed
+                ? 'KeyM'
+                : this.swimming && pad.buttons[4]?.pressed
+                  ? 'KeyF'
+                  : this.swimming && pad.buttons[3]?.pressed
+                    ? 'KeyG'
+                    : pad.buttons[1]?.pressed
+                      ? 'KeyR'
+                      : pad.buttons[9]?.pressed
+                        ? 'KeyP'
+                        : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
+                          ? 'ArrowLeft'
+                          : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
+                            ? 'ArrowRight'
+                            : '')
       if (key && !this.padDown) this.key(key)
       this.padDown = !!key
     } catch {}

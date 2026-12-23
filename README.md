@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.8.0
+# Abyssal Explorer 9.9.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -64,6 +64,14 @@ In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or
 | Coral | Watch a polyp draw in drifting food | [NOAA Ocean Service](https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html) |
 
 The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
+
+### Ocean Guardian
+
+Tap the **heart shield** beside the map or press **B** (D-pad up) and let Pip lead you to the cove. Tap the bubbles to collect drifting litter, lift three pieces of net out of the turtle’s path and grow a coral garden. Enter or the bottom gamepad button helps with one bubble at a time. Tap the returning fish or turtle to say hello.
+
+Steer away at any time. Each step saves in this browser, separately from the expedition. Return with the shield to finish or visit the restored reef. The circular arrow replays the rescue. Leaving a replay brings back the finished garden.
+
+The garden grows in time-lapse. In real life, leave wildlife and fishing gear alone and ask an adult to contact trained rescuers.
 
 ### Living ecosystems
 
