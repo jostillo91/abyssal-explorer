@@ -1130,3 +1130,117 @@
     bottom: var(--edge);
   }
 }
+
+#little .cottage {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--edge) + clamp(105px, 18vmin, 140px) + 10px);
+  background: radial-gradient(at 40% 20%, #23849a, #082947);
+  border-color: #ffe2a8;
+}
+#little .cottage svg {
+  width: 90%;
+  height: 90%;
+}
+#little[data-scene='room'] {
+  background: radial-gradient(ellipse at 50% 40%, transparent 30%, #00163638 72%, #020b2f99);
+}
+#little .porthole,
+#little .invite {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+}
+#little .porthole {
+  background: none;
+  border: 0;
+}
+#little .porthole span {
+  position: absolute;
+  left: 1%;
+  bottom: 1%;
+  width: clamp(44px, 8vmin, 72px);
+  aspect-ratio: 1;
+  background: #054564eb;
+  border: 2px solid #fff6b7;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#little .porthole svg {
+  width: 85%;
+  height: 85%;
+}
+#little .invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(52px, 10vmin, 85px);
+  background: linear-gradient(#168491, #103262);
+  border-color: #ffe9b3;
+}
+#little .invite svg:first-child {
+  width: 74%;
+  height: 74%;
+}
+#little .invite svg:last-child {
+  width: 30%;
+  height: 42%;
+  margin-left: -12%;
+}
+#little .furnishing {
+  background: radial-gradient(transparent 55%, #76f7ff44 64%, #fff8f4);
+  border-color: #c2ffffcc;
+  box-shadow:
+    inset 0 -5px 10px #b2fcff38,
+    0 4px 18px #001c3977;
+}
+#little .furnishing span {
+  font-size: clamp(18px, 3.5vmin, 32px);
+}
+#little[data-scene='room'] output {
+  bottom: 1%;
+  top: auto;
+  pointer-events: none;
+}
+@media (max-height: 450px) {
+  #little .cottage {
+    width: 44px;
+  }
+  #little .invite {
+    width: 44px;
+  }
+}
+#little .porthole.cherished:after {
+  content: '♥';
+  position: absolute;
+  right: 5%;
+  top: 6%;
+  color: #ff5578;
+  font-size: clamp(25px, 6vmin, 60px);
+  filter: drop-shadow(0 0 5px #fff);
+  -webkit-text-stroke: 1.5px #ffefbe;
+}
+#little[data-scene='room'] .spark {
+  z-index: 4;
+}
+#little .newGift::after {
+  position: absolute;
+  right: -3%;
+  top: -9%;
+  content: '★';
+  display: grid;
+  place-items: center;
+  width: clamp(21px, 4vmin, 34px);
+  aspect-ratio: 1;
+  font-size: clamp(16px, 3.3vmin, 26px);
+  line-height: 1;
+  color: #fff9ad;
+  background: #f17b35;
+  border: 2px solid #fff5c1;
+  border-radius: 50%;
+  box-shadow: 0 0 11px #ffda57;
+}
+#little .newGift span {
+  visibility: hidden;
+}

@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.9.0
+# Abyssal Explorer 9.10.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -18,6 +18,25 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 - **Meet the turtle** by following Pip or tapping the turtle in the water. She swims over and you earn a heart. Keep exploring from there.
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
 - **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip and the top one for guidance.
+
+### Underwater home
+
+Tap the **pink shell house above the joystick** during a swim, press **N**, or use D-pad down. The plain house at the top still returns you to the starting reef. Tap **X** in the room to resume your previous swim.
+
+- Tap the lantern bubble to change the room color. The other two bubbles switch keepsakes and planters. A gold star on the house or a bubble means there's something new to try.
+- Tap the little picture beside the porthole to change visitors. All seven are available from the start. Favorites come first on the first visit and have a heart. After that, the game remembers the last visitor you picked.
+- Tap the window to open Pip’s narrated close-up. The **X** brings you back to your room. Each new completed observation adds a star above the window. Picking the habitat map from a lesson takes you out for a swim instead.
+- Use the arrow keys and Enter, or the left stick and bottom face button, to select a control. **Escape** closes the room. The speaker repeats Pip’s bubble hint.
+
+| Discovery | New decoration |
+| --- | --- |
+| Open the pearl shell or meet the starfish | Matching shelf miniature |
+| Earn a reef map star | Sailboat |
+| Visit an open-ocean shortcut location | Violet crystal |
+| Complete the coral observation | Gold coral planter |
+| Restore the Ocean Guardian garden | Turtle figurine and turquoise coral planter |
+
+Decorations are miniature models. The room uses existing discoveries and saves its own choices in this browser under `abyssal.pip.reefHome.v1`. Previous progress counts immediately, including on a first visit.
 
 ### Ocean map
 

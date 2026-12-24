@@ -135,7 +135,7 @@ const little = new Little(
   },
   !!gpu,
 )
-scene.add(little.buddy.sea, little.oceanLife.root)
+scene.add(little.buddy.sea, little.oceanLife.root, little.house.root)
 little.buddy.sea.visible = false
 function littleDive(direct: boolean) {
   if (little.active) return
@@ -1537,7 +1537,10 @@ function loop(now: number) {
     little.update(dt, elapsed)
     const buddy = little.buddy
     buddy.sea.visible = little.swimming
-    if (little.watching) {
+    if (little.atHome) {
+      bloom.value.w = 0
+      little.roomFrame(camera, dt)
+    } else if (little.watching) {
       bloom.value.w = 0
       little.observe(camera, Math.min(raw, 1))
     } else if (little.swimming) buddy.move(camera, dt)
@@ -1566,7 +1569,7 @@ function loop(now: number) {
     expedition.visitWithPip(elapsed)
     if (little.swimming) little.follow(camera, dt)
     // updateLife restores visibility on the next frame. Keep wild swimmers clear of the close-up.
-    if (little.watching)
+    if (little.watching || little.atHome)
       for (const obj of scene.children)
         if (obj.userData.species || (obj instanceof T.InstancedMesh && obj.material.name === 'FISH'))
           obj.visible = false
