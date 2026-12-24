@@ -1,3 +1,4 @@
+import { Storybook, clues, tales, titles, shellIcon } from './tales.ts'
 import { ReefHome, cottage, furniture } from './reefHome.ts'
 import { tasks } from './guardian.ts'
 import { crest } from './guardianArt.ts'
@@ -25,6 +26,11 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  stories: 'Ocean adventures with Pearl',
+  storyAction: 'Help your friend',
+  another: 'Choose another story',
+  again: 'Play this story again',
+  storySwim: 'Swim with Pip to the habitat',
   cottage: 'Visit your underwater home',
   window: 'Meet the visitor',
   visitor: 'Invite another ocean friend',
@@ -74,6 +80,7 @@ const names: Record<string, string> = {
   pip: 'Pip',
   turtle: 'Sea turtle',
 }
+for (const id of tales) names['tale-' + id] = titles[id]
 for (const [i, task] of tasks.entries()) names['care' + i] = task
 for (const port of ports) names[port.key] = port.title
 for (const id of friends) names['learn-' + id] = lessons[id][0]
@@ -334,7 +341,24 @@ export class Little {
   }
   private voice = voiceChannel()
   private root = document.createElement('div')
-  private mode: 'room' | 'watch' | 'choices' | 'map' | 'album' | 'ready' | 'play' | 'pause' | 'exit' = 'ready'
+  book = new Storybook()
+  get inStory() {
+    return this.active && this.mode === 'tale'
+  }
+  private storyOrigin: 'room' | 'play' = 'play'
+  private resumeBook?: 'tales' | 'tale'
+  private mode:
+    | 'tales'
+    | 'tale'
+    | 'room'
+    | 'watch'
+    | 'choices'
+    | 'map'
+    | 'album'
+    | 'ready'
+    | 'play'
+    | 'pause'
+    | 'exit' = 'ready'
   private caption = false
   private muted = false
   private failed = false
@@ -373,6 +397,7 @@ export class Little {
     document.addEventListener('visibilitychange', () => {
       if (!this.active || !document.hidden) return
       this.stop()
+      if (this.mode === 'tales' || this.mode === 'tale') this.resumeBook = this.mode
       if (this.watching) this.resumeStudy = true
       if (this.atHome) this.resumeHome = true
       if (this.mode !== 'ready') this.mode = 'pause'
@@ -382,6 +407,7 @@ export class Little {
   }
   start(direct = false) {
     this.recommended = undefined
+    this.resumeBook = undefined
     this.resumeStudy = this.resumeHome = this.returnHome = false
     this.page = 0
     this.likedOnly = false
@@ -457,7 +483,10 @@ export class Little {
     return this.oceanLife.list(this.likedOnly)
   }
   private get options() {
-    if (this.atHome) return ['window', 'visitor', ...furniture, 'back']
+    if (this.mode === 'tales') return [...tales.map((k) => 'tale-' + k), 'back']
+    if (this.inStory)
+      return this.book.done ? ['another', 'storySwim', 'again', 'back'] : ['storyAction', 'back']
+    if (this.atHome) return ['window', 'visitor', ...furniture, 'stories', 'back']
     if (this.mode === 'choices')
       return [
         ...this.entries.map((id) => 'learn-' + id),
@@ -949,7 +978,139 @@ export class Little {
       garden: b.guardian!.finished || b.guardian!.replaying,
       charted: !!b.islands!.visited.size,
       deep: !!this.passport.visited.size,
+      stories: this.book.finished,
     }
+  }
+  private storyScreen() {
+    const book = this.book
+    const back = button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl')
+    const bar =
+      '<div class="shore">' +
+      back +
+      iconButton(this.muted ? 'silent' : 'repeat') +
+      iconButton('pause') +
+      '</div>'
+    this.root.innerHTML =
+      bar +
+      (this.inStory
+        ? '<div class="trail" aria-hidden="true">' +
+          [0, 1, 2].map((i) => '<i class="' + (book.step > i ? 'earned' : '') + '"></i>').join('') +
+          '</div>' +
+          button('storyAction', '<span aria-hidden="true">✦</span>', 'captive seek') +
+          '<div class="endTale">' +
+          button('again', glyph('M4 10A8 8 0 1 1 5 17M4 4V10H10'), 'pearl') +
+          button('another', shellIcon, 'pearl pearlStory') +
+          button('storySwim', art('map'), 'pearl') +
+          '</div>'
+        : '<div class="storyList">' +
+          tales
+            .map((id) =>
+              button(
+                'tale-' + id,
+                picture(id) + (book.finished.has(id) ? '<i>' + art('badge') + '</i>' : ''),
+                'orb chapter ' + (book.recommended === id ? 'shine' : ''),
+              ),
+            )
+            .join('') +
+          '</div>') +
+      '<output hidden></output>'
+    this.get('back')!.setAttribute(
+      'aria-label',
+      this.inStory
+        ? 'Back to ocean adventures'
+        : this.storyOrigin === 'room'
+          ? 'Back to your underwater home'
+          : 'Back to swimming',
+    )
+    this.get(this.muted ? 'silent' : 'repeat')!.setAttribute(
+      'aria-label',
+      this.muted ? 'Turn on sound' : 'Hear the story again',
+    )
+    if (this.inStory) {
+      const b = this.get('storyAction')!
+      b.hidden = true
+      b.onpointerdown = (e) => b.setPointerCapture(e.pointerId)
+      b.setAttribute('aria-label', clues[book.id][book.step] ?? 'Story complete')
+      this.root.querySelector<HTMLElement>('.endTale')!.hidden = !book.done
+    } else
+      for (const id of book.finished)
+        this.get('tale-' + id)!.setAttribute('aria-label', titles[id] + ', finished')
+  }
+  storyFrame(cam: T.PerspectiveCamera, dt: number) {
+    const book = this.book,
+      p = book.frame(cam, dt, this.muted, this.buddy.reduced)
+    if (book.done) return
+    const b = this.get('storyAction')!
+    b.hidden = book.age < 0.48 || !!this.pending
+    b.style.left = p.x * 100 + '%'
+    b.style.top = p.y * 100 + '%'
+    b.classList.toggle('hint', this.muted || this.failed || !this.speaking || book.age > 3.4)
+  }
+  private readStory() {
+    this.say(this.inStory ? this.book.line : 'story0', false)
+  }
+  private storyPress(id: string) {
+    const book = this.book
+    if (id === 'stories' && (this.atHome || this.swimming)) {
+      this.storyOrigin = this.atHome ? 'room' : 'play'
+      this.mode = 'tales'
+    } else if (this.resumeBook && (id === 'play' || (this.mode === 'exit' && id === 'pip'))) {
+      this.mode = this.resumeBook
+      this.resumeBook = undefined
+    } else if (this.mode === 'tales' || this.mode === 'tale') {
+      if (id === 'pause') {
+        this.resumeBook = this.mode
+        this.mode = 'pause'
+        this.render()
+        this.say('paused')
+        return true
+      }
+      if (id === 'back' || id === 'another') {
+        this.stop()
+        this.mode = this.inStory ? 'tales' : this.storyOrigin
+        this.render()
+        if (this.mode === 'tales') this.readStory()
+        return true
+      }
+      if (id === 'repeat' || id === 'silent') {
+        if (id === 'silent') {
+          this.muted = false
+          this.render()
+        }
+        this.readStory()
+        return true
+      }
+      if (id === 'storySwim' && book.done) {
+        this.stop()
+        this.mode = 'play'
+        this.render()
+        this.buddy.fieldTrip(book.id)
+        return true
+      }
+      if (this.mode === 'tales') {
+        const key = tales.find((k) => id === 'tale-' + k)
+        if (!key) return true
+        book.begin(key)
+        this.mode = 'tale'
+      } else if (id === 'again' && book.done) book.begin(book.id, true)
+      else if (id === 'storyAction') {
+        const b = this.get(id)!
+        if (b.hidden || !book.advance()) return true
+        const r = b.getBoundingClientRect()
+        this.render()
+        if (!this.buddy.reduced)
+          this.burst(
+            ((r.x + r.width / 2) * 100) / innerWidth,
+            ((r.y + r.height / 2) * 100) / innerHeight,
+            book.done ? 20 : 7,
+          )
+        this.respond(book.line)
+        return true
+      } else return true
+    } else return false
+    this.render()
+    this.readStory()
+    return true
   }
   private room() {
     this.house.open(this.discoveries())
@@ -957,6 +1118,7 @@ export class Little {
     this.root.innerHTML =
       '<div class="shore">' +
       button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
+      button('stories', shellIcon, 'pearl pearlStory') +
       iconButton(this.muted ? 'silent' : 'repeat') +
       iconButton('pause') +
       '</div>' +
@@ -1009,6 +1171,7 @@ export class Little {
       '</div>' +
       guide +
       button('cottage', cottage, 'pearl cottage') +
+      button('stories', shellIcon, 'pearl pearlStory swimStory' + (this.book.finished.size ? '' : ' shine')) +
       button('retryGarden', glyph('M4 10A8 8 0 1 1 5 17M4 4V10H10'), 'pearl replayGarden') +
       tasks
         .map((_, i) => button('care' + i, '<span aria-hidden="true">✦</span>', 'orb captive cleanup'))
@@ -1025,6 +1188,11 @@ export class Little {
     this.oceanLife.root.visible = this.watching
     this.house.root.visible = this.atHome
     this.root.dataset.scene = this.mode
+    this.book.root.visible = this.inStory
+    if (this.inStory || this.mode === 'tales') {
+      this.storyScreen()
+      return
+    }
     if (this.atHome) {
       this.room()
       return
@@ -1113,6 +1281,7 @@ export class Little {
   private press(id: string) {
     if (!this.active) return
     if (id === 'silent' || (!this.muted && id !== 'mute')) startAudio(0.27)
+    if (this.storyPress(id)) return
     if (
       (this.swimming && id === 'cottage') ||
       (this.resumeHome && (id === 'play' || (this.mode === 'exit' && id === 'pip')))
@@ -1419,6 +1588,28 @@ export class Little {
     if (id === 'repeat') this.respond('hello')
   }
   key(code: string) {
+    if ((this.swimming || this.atHome) && code === 'KeyJ') {
+      this.press('stories')
+      return
+    }
+    if (this.mode === 'tales' || this.inStory) {
+      if (['KeyJ', 'Escape', 'KeyH'].includes(code)) {
+        this.press('back')
+        return
+      }
+      if (code === 'KeyP') {
+        this.press('pause')
+        return
+      }
+      if (code === 'KeyR') {
+        this.press(this.muted ? 'silent' : 'repeat')
+        return
+      }
+      if (this.mode === 'tales' && this.focus < 0 && (code === 'Enter' || code === 'Space')) {
+        this.press('tale-' + this.book.recommended)
+        return
+      }
+    }
     if (this.swimming && code === 'KeyN') {
       this.press('cottage')
       return
@@ -1555,7 +1746,7 @@ export class Little {
     this.get(this.options[this.focus])?.classList.add('picked')
   }
   update(dt: number, t: number) {
-    const live = this.mode === 'play' || this.watching || this.atHome
+    const live = this.mode === 'play' || this.watching || this.atHome || this.inStory || this.mode === 'tales'
     if (
       this.swimming &&
       !this.buddy.guardian?.active &&
@@ -1593,31 +1784,33 @@ export class Little {
       }
       const key =
         pad &&
-        ((this.swimming || this.atHome) && pad.buttons[13]?.pressed
-          ? 'KeyN'
-          : (this.swimming || this.watching || this.mode === 'choices') && pad.buttons[2]?.pressed
-            ? 'KeyE'
-            : pad.buttons[0]?.pressed
-              ? this.swimming
-                ? 'Enter'
-                : 'Space'
-              : this.swimming && pad.buttons[12]?.pressed
-                ? 'KeyB'
-                : this.swimming && pad.buttons[5]?.pressed
-                  ? 'KeyM'
-                  : this.swimming && pad.buttons[4]?.pressed
-                    ? 'KeyF'
-                    : this.swimming && pad.buttons[3]?.pressed
-                      ? 'KeyG'
-                      : pad.buttons[1]?.pressed
-                        ? 'KeyR'
-                        : pad.buttons[9]?.pressed
-                          ? 'KeyP'
-                          : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
-                            ? 'ArrowLeft'
-                            : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
-                              ? 'ArrowRight'
-                              : '')
+        ((this.swimming || this.atHome || this.inStory || this.mode === 'tales') && pad.buttons[8]?.pressed
+          ? 'KeyJ'
+          : (this.swimming || this.atHome) && pad.buttons[13]?.pressed
+            ? 'KeyN'
+            : (this.swimming || this.watching || this.mode === 'choices') && pad.buttons[2]?.pressed
+              ? 'KeyE'
+              : pad.buttons[0]?.pressed
+                ? this.swimming
+                  ? 'Enter'
+                  : 'Space'
+                : this.swimming && pad.buttons[12]?.pressed
+                  ? 'KeyB'
+                  : this.swimming && pad.buttons[5]?.pressed
+                    ? 'KeyM'
+                    : this.swimming && pad.buttons[4]?.pressed
+                      ? 'KeyF'
+                      : this.swimming && pad.buttons[3]?.pressed
+                        ? 'KeyG'
+                        : pad.buttons[1]?.pressed
+                          ? 'KeyR'
+                          : pad.buttons[9]?.pressed
+                            ? 'KeyP'
+                            : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
+                              ? 'ArrowLeft'
+                              : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
+                                ? 'ArrowRight'
+                                : '')
       if (key && !this.padDown) this.key(key)
       this.padDown = !!key
     } catch {}

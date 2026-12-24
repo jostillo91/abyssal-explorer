@@ -1244,3 +1244,129 @@
 #little .newGift span {
   visibility: hidden;
 }
+
+#little .pearlStory {
+  background: radial-gradient(at 30% 20%, #5c6db3, #391460);
+  border-color: #ffe4ba;
+}
+#little .pearlStory svg {
+  width: 88%;
+  height: 88%;
+}
+#little .swimStory {
+  position: absolute;
+  bottom: calc(var(--edge) + clamp(105px, 18vmin, 140px) + 10px);
+  left: calc(var(--edge) + clamp(46px, 8vmin, 62px) + 9px);
+}
+#little[data-scene='tales'] {
+  background: radial-gradient(ellipse at 45% 40%, #097d9552, #001535de);
+}
+#little .storyList {
+  position: absolute;
+  inset: 14% 4% 12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vmin;
+}
+#little .chapter {
+  width: min(27vw, 42vh, 245px);
+  aspect-ratio: 1;
+  background: radial-gradient(at 42% 32%, #52e7ffcf, #096f98b8 54%, #8bebff 70%, #ffe9d1);
+}
+#little .chapter:nth-child(2) {
+  background: radial-gradient(at 42% 32%, #bcffe0cf, #009781cd 54%, #9fffcc 70%, #ffe9d1);
+}
+#little .chapter:nth-child(3) {
+  background: radial-gradient(at 42% 32%, #ced8ffd9, #6341b7cd 54%, #c49fff 70%, #ffe9d1);
+}
+#little .chapter i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 33%;
+}
+#little .chapter i svg {
+  width: 100%;
+  height: auto;
+}
+#little[data-scene='tale'] {
+  background: radial-gradient(ellipse, transparent 36%, #00183b77);
+}
+#little .seek {
+  width: clamp(65px, 24vmin, 210px);
+  opacity: 0.09;
+  transition: opacity 0.45s;
+}
+#little .seek.hint,
+#little .seek.picked,
+#little .seek:focus-visible {
+  opacity: 1;
+}
+#little .trail {
+  position: absolute;
+  display: flex;
+  gap: 9px;
+  left: 50%;
+  top: calc(max(env(safe-area-inset-top), var(--edge)) + 17px);
+  transform: translateX(-50%);
+}
+#little .trail i {
+  width: clamp(13px, 3vmin, 24px);
+  aspect-ratio: 1;
+  border: 2px solid #ffefc5;
+  border-radius: 50%;
+  background: #04537799;
+}
+#little .trail i.earned {
+  background: #ffbd42;
+  box-shadow: 0 0 14px #ffcd47;
+}
+#little .endTale:not([hidden]) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+}
+#little .endTale .pearlStory {
+  width: clamp(52px, 10vmin, 82px);
+}
+#little .endTale [data-pip='storySwim'] svg {
+  width: 84%;
+  height: 84%;
+}
+#little[data-scene='tale'] output,
+#little[data-scene='tales'] output {
+  bottom: 1%;
+  width: 90%;
+  font-size: clamp(13px, 2.2vmin, 19px);
+}
+#little .endTale:not([hidden]) + output {
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + clamp(52px, 10vmin, 82px) + 5px);
+}
+#little[data-scene='tale'] .spark {
+  z-index: 5;
+}
+@media (max-aspect-ratio: 3/4) {
+  #little .storyList {
+    flex-direction: column;
+    inset: 11% 0 12%;
+  }
+  #little .chapter {
+    width: min(42vw, 22vh);
+  }
+  #little .chapter:nth-child(odd) {
+    translate: -8vw;
+  }
+  #little .chapter:nth-child(even) {
+    translate: 8vw;
+  }
+}
+@media (max-height: 450px) {
+  #little .swimStory {
+    width: 44px;
+  }
+}

@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.10.0
+# Abyssal Explorer 9.11.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -19,6 +19,18 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
 - **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip and the top one for guidance.
 
+### Ocean adventures
+
+Tap the **pink shell with the play triangle** beside the underwater home button during a swim or in the room. Keyboard players can press **J**, and gamepad players can use View. Pick a picture to hear a story. Pearl introduces the stories, which have their own recorded narration. Pip keeps her usual voice.
+
+- Find Dot the clownfish and help her hide in her sea anemone.
+- Spot Sunny’s curled tail, help him grip the kelp and catch a shrimp.
+- Send Poppy’s dolphin clicks toward a rock and watch the echoes return. Then listen for the little fish.
+
+Each story waits for three taps. Look for a glowing bubble if you need a hint. The speaker repeats the current line. Use the arrow keys and Enter to choose, or just press Enter for the suggested story or action. **X** or **Escape** goes back one screen.
+
+At the end, choose the curved arrow to replay, the shell for more stories or the map for a guided visit to that habitat. Each finished story earns a miniature for the shelf at home. Unfinished steps and completed stories are saved in this browser under `abyssal.pip.stories.v1`.
+
 ### Underwater home
 
 Tap the **pink shell house above the joystick** during a swim, press **N**, or use D-pad down. The plain house at the top still returns you to the starting reef. Tap **X** in the room to resume your previous swim.
@@ -34,6 +46,7 @@ Tap the **pink shell house above the joystick** during a swim, press **N**, or u
 | Earn a reef map star | Sailboat |
 | Visit an open-ocean shortcut location | Violet crystal |
 | Complete the coral observation | Gold coral planter |
+| Finish an ocean adventure | Dot, Sunny or Poppy figurine |
 | Restore the Ocean Guardian garden | Turtle figurine and turquoise coral planter |
 
 Decorations are miniature models. The room uses existing discoveries and saves its own choices in this browser under `abyssal.pip.reefHome.v1`. Previous progress counts immediately, including on a first visit.

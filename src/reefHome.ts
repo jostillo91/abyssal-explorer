@@ -21,6 +21,7 @@ type Discoveries = {
   garden: boolean
   charted: boolean
   deep: boolean
+  stories?: ReadonlySet<string>
 }
 export const furniture = ['lamp', 'souvenir', 'planter'] as const
 type Item = (typeof furniture)[number]
@@ -218,7 +219,19 @@ function jewel(g: T.Group, i: number) {
 }
 function treasure(id: string) {
   const g = new T.Group()
-  if (id === 'pearl') {
+  if (id === 'Dot' || id === 'Sunny' || id === 'Poppy') {
+    const a = id === 'Dot' ? clownfish() : id === 'Sunny' ? seahorse(g) : dolphin()
+    if (!a.parent) g.add(a)
+    a.scale.setScalar(id === 'Dot' ? 1.24 : id === 'Sunny' ? 0.74 : 0.58)
+    a.rotation.y = -0.44
+    a.position.y = 0.08
+    const s = new Skin()
+    s.ell([0, -0.56, 0], [0.61, 0.14, 0.42], 0x694388)
+    s.ell([0, -0.48, 0], [0.56, 0.078, 0.42], 0xffcb63)
+    for (let i = -2; i <= 2; i++)
+      s.ell([0.172 * i, -0.531, 0.419 - 0.029 * i * i], [0.048, 0.048, 0.048], 0xfffae9)
+    model(g, s)
+  } else if (id === 'pearl') {
     const o = oyster()
     o.lid.rotation.x = -1.03
     o.pearl.position.y = 0.48
@@ -373,6 +386,9 @@ export class ReefHome {
     if (d.charted) souvenir.push('voyager')
     if (d.deep) souvenir.push('deep')
     if (d.garden) souvenir.push('guardian')
+    if (d.stories?.has('clown')) souvenir.push('Dot')
+    if (d.stories?.has('horse')) souvenir.push('Sunny')
+    if (d.stories?.has('dolphin')) souvenir.push('Poppy')
     const planter: string[] = []
     if (d.seen.has('coral')) planter.push('gold')
     if (d.garden) planter.push('aqua')
