@@ -84,7 +84,11 @@ export const clock = { value: 0 },
   aspect = { value: 1 }
 export const bloom = { value: new T.Vector4(0, 0, 0, 0) }
 export const daylight = { value: 1 }
+// Four local silhouettes, projected in the direction of the underwater sun.
+// Each pair stores a position/opacity and heading/inverse radii.
+export const shadows = Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0))
 export const shared = {
+  swimmers: { value: shadows },
   bloom,
   day: daylight,
   tm: clock,
@@ -108,11 +112,15 @@ vec3 water(vec3 rd,float d){
  col+=vec3(.12,.31,.24)*pow(sun,5.)+vec3(.70,.69,.51)*pow(sun,28.);
  // Project moving light sheets along the sun axis
  vec2 uv=rd.xz-rd.y*L.xz/L.y;
- float ang=atan(uv.y,uv.x)/6.2831853;
+ float ang=atan(uv.y,uv.x+.00001)/6.2831853;
  vec2 q=vec2(ang*4.,.4+tm*.014+rd.y*.014);
  float ray=texture2D(waves,q).r*.7+texture2D(waves,q*vec2(2.,1.)-tm*.008).r*.3;
  float shaft=smoothstep(.47,.82,ray)*(.36+.65*sun)*smoothstep(0.,17.,d);
- col+=vec3(.41,.68,.64)*shaft;
+ // Break the broad light cones into smaller drifting strands.
+ float threads=texture2D(waves,vec2(ang*13.+tm*.006,rd.y*.036-tm*.012)).r;
+ shaft*=.45+.78*smoothstep(.28,.7,threads);
+ col+=vec3(.34,.59,.55)*shaft;
+ col+=vec3(.18,.36,.24)*pow(sun,12.)*threads*smoothstep(.0,14.,d);
  col=mix(col,vec3(.014,.035,.108)+h*vec3(.01,.085,.18),dark*.99);
  float abyss=smoothstep(34.,78.,-cameraPosition.y);
  float zone=-cameraPosition.z;
@@ -147,7 +155,10 @@ uniform float tm;uniform vec3 tint;
 void main(){
  vec3 pos=position;
  #ifdef FISH
- pos.z+=sin(tm*7.+position.x*7.+instanceMatrix[3].x*.61)*.12*max(0.,.22-position.x);
+ float tail=max(0.,.23-position.x);
+ float phase=tm*7.2+instanceMatrix[3].x*.47+dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz)*5.;
+ pos.z+=sin(phase+position.x*6.4)*tail*tail*.32;
+ pos.y+=sin(phase*.5)*tail*.019;
  #endif
  vec3 norm=normal;
  #ifdef USE_INSTANCING
@@ -172,6 +183,24 @@ export const frag =
   `
 varying vec3 p,n,c;
 uniform float alpha;
+#if defined(SAND) || defined(STONE) || defined(REEF)
+uniform vec4 swimmers[8];
+float canopy(vec3 pt){
+ float shade=0.;
+ for(int i=0;i<8;i+=2){
+   vec4 caster=swimmers[i];
+   float gap=caster.y-pt.y;
+   vec4 rim=swimmers[i+1];
+   // Elliptic penumbra widens as the animal rises away from the bottom.
+   vec2 q=pt.xz-caster.xz+vec2(.39,-.73)*gap;
+   vec2 uv=vec2(dot(q,rim.xy),dot(q,rim.yx*vec2(-1.,1.)))*rim.zw;
+   float edge=1.+.19*max(0.,gap);
+   float body=1.-smoothstep(.09,edge*edge,dot(uv,uv));
+   shade=max(shade,caster.w*body*smoothstep(.0,.32,gap)*(1.-smoothstep(1.,7.,gap)));
+ }
+ return 1.-shade;
+}
+#endif
 uniform vec4 bloom;
 void main(){
  vec3 dir=p-cameraPosition;float d=length(dir);vec3 rd=dir/d;
@@ -210,8 +239,14 @@ void main(){
    base+=vec3(.014,.24,.33)*smoothstep(.67,.76,val)*cliff;
    normal=normalize(normal+cliff*(mask.baa-.5)*.7);
  }
- normal.z+=ripple*.18;
+ float fleck=texture2D(waves,tc*5.31).r;
+ base*=.91+.17*fleck;
+ base+=vec3(.18,.14,.07)*smoothstep(.66,.77,fleck);
+ normal=normalize(normal+vec3(.08*(fleck-.5),0.,ripple*.18));
  #endif
+ #endif
+ #if defined(SAND) || defined(STONE) || defined(REEF)
+ if(d<18. && p.y>-27.)occ=mix(canopy(p),1.,smoothstep(13.,18.,d));
  #endif
  float lit=max(0.,dot(normal,L));
  float sky=sat(.46+.54*normal.y);
@@ -220,7 +255,8 @@ void main(){
  vec3 illum=(vec3(.11,.26,.37)+vec3(.23,.32,.34)*sky)*mix(1.,.54,deep);
  illum+=cave*vec3(.085,.27,.65)*(.64+.33*sin(1.5*p.x+tm*.33));
  float stripe=deep>.999?0.:caustic(p);
- illum+=(vec3(.79,.74,.57)+stripe*vec3(1.,1.17,.97))*lit*(1.-deep*.98);
+ illum*=mix(vec3(.57,.69,.83),vec3(1.),occ);
+ illum+=(vec3(.79,.74,.57)+stripe*vec3(1.18,1.27,1.05))*lit*(1.-deep*.98)*occ;
  illum*=mix(vec3(.17,.26,.42),vec3(1.),max(day,deep));
  float lamp=beam*smoothstep(.897,.993,dot(look,rd))/(1.+.025*d*d);
  illum+=lamp*vec3(1.32,1.22,1.04)*(.4-.8*dot(rd,normal));
@@ -238,7 +274,9 @@ void main(){
  illum+=vec3(.16,.16,.19);
  #endif
  #ifdef ANIMAL
- illum+=vec3(.23,.21,.22)*(1.-deep*.48);
+ // Warm bounce off the sand and a cool highlight from the surface.
+ illum+=mix(vec3(.34,.21,.15),vec3(.18,.23,.25),sky)*(1.-deep*.48);
+ illum+=vec3(.12,.19,.21)*sky*sky*(1.-deep);
  #endif
  #ifdef SWAY
  illum+=vec3(.30,.48,.22);
@@ -265,6 +303,10 @@ void main(){
  #endif
  #ifdef GLOW
  col+=base*(1.25+.19*sin(tm*2.+p.y));
+ if(alpha<.65){
+   float fresnel=pow(1.-sat(dot(normal,-rd)),2.);
+   col=mix(col,base*vec3(.8,1.15,1.46)+vec3(.41,.82,1.)*fresnel,.77);
+ }
  #endif
  col*=exp(-max(d-2.,0.)*vec3(.034,.009,.002)*mix(1.,.48,smoothstep(661.,735.,-p.z)));
  #ifdef GLOW
@@ -315,7 +357,9 @@ void main(){
   vec3 wn=normalize(vec3((a.b+b.a-1.)*1.8,1.,(a.a+b.b-1.)*1.8));
   float f=dot(wn,rd);
   float shine=pow(max(0.,dot(reflect(-rd,wn),L)),19.);
-  vec3 sea=mix(vec3(.0,.29,.49),vec3(.60,.99,1.),smoothstep(.2,.87,f));
+  float windowEdge=smoothstep(.55,.78,f);
+  vec3 sea=mix(vec3(.014,.22,.36)+vec3(.0,.24,.23)*a.r,vec3(.44,.91,.98),windowEdge);
+  sea+=vec3(.22,.34,.37)*smoothstep(.36,.71,b.r)*windowEdge;
   sea+=vec3(1.,.99,.88)*(shine+.34*(a.g+b.g)+pow(max(dot(rd,L),0.),32.)*.54);
   col=mix(col,sea*mix(vec3(.10,.16,.30),vec3(1.),day),exp(.052*cameraPosition.y/rd.y)*smoothstep(.05,.32,rd.y)*(1.-smoothstep(9.,28.,-cameraPosition.y)));
  }

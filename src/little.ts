@@ -1,3 +1,4 @@
+import { preferences, comfortKey, turn, paddlePower } from './comfort.ts'
 import { Storybook, clues, tales, titles, shellIcon } from './tales.ts'
 import { ReefHome, cottage, furniture } from './reefHome.ts'
 import { tasks } from './guardian.ts'
@@ -10,12 +11,13 @@ import { stops, collectible, type Visit } from './reef.ts'
 import { places, isPlace, type Place } from './routes.ts'
 import { fishBadge } from './shoal.ts'
 import { Companion } from './companion.ts'
-import { ambient, note, startAudio, releaseAudio, voiceChannel } from './audio.ts'
+import { ambient, note, startAudio, releaseAudio, voiceChannel, warmVoice } from './audio.ts'
 import { art, drawings, glyph, portArt } from './pipArt.ts'
 import { clips, lines, segments, type Line } from './reefVoice.ts'
-import './little.css'
 
 const icons = {
+  simple: 'M2 12Q12 -2 22 12Q12 26 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12M4 21L20 3',
+  show: 'M2 12Q12 -2 22 12Q12 26 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12',
   up: 'M5 15L12 8L19 15',
   down: 'M5 9L12 16L19 9',
   home: 'M3 11L12 3L21 11V21H15V14H9V21H3Z',
@@ -26,6 +28,9 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  simple: 'Hide extra swimming controls',
+  show: 'Show all swimming controls',
+  gentle: 'Gentle swim and reduced motion',
   stories: 'Ocean adventures with Pearl',
   storyAction: 'Help your friend',
   another: 'Choose another story',
@@ -118,6 +123,16 @@ export class Little {
   get watching() {
     return this.active && this.mode === 'watch'
   }
+  // Picture menus, pause and the map only need one still frame behind their DOM.
+  get still() {
+    return (
+      this.mode === 'pause' ||
+      this.mode === 'map' ||
+      this.mode === 'choices' ||
+      this.mode === 'album' ||
+      this.mode === 'tales'
+    )
+  }
   private ocean = false
   private camera?: T.PerspectiveCamera
   private lastSwimLine?: Line
@@ -130,36 +145,87 @@ export class Little {
   get swimming() {
     return this.active && this.ocean && this.mode === 'play'
   }
+  private simple = false
+  private hold = 0
+  private savePreferences() {
+    try {
+      localStorage.setItem(
+        comfortKey,
+        JSON.stringify({
+          gentle: this.buddy.reduced,
+          caption: this.caption,
+          muted: this.muted,
+          simple: this.simple,
+        }),
+      )
+    } catch {}
+  }
+  private releaseTouch() {
+    clearTimeout(this.hold)
+    this.pointer = -1
+    this.buddy.cruising = false
+    this.buddy.steer.set(0, 0)
+    this.root.classList.remove('cruise')
+  }
   private pointer = -1
   private mx = 0
   private my = 0
-  private moved = 0
+  private dragging = false
   private input() {
     const buddy = this.buddy
     this.root.onpointerdown = (e) => {
       if (!this.swimming || (e.target as Element).closest('button,.paddle')) return
+      if (this.pointer !== -1) return
       this.pointer = e.pointerId
       this.mx = e.clientX
       this.my = e.clientY
-      this.moved = 0
+      this.dragging = false
       this.root.setPointerCapture(e.pointerId)
+      // Hold still to glide. A quick drag keeps the familiar look gesture.
+      this.hold = window.setTimeout(() => {
+        if (
+          this.pointer !== e.pointerId ||
+          !this.swimming ||
+          this.dragging ||
+          buddy.guardian?.active ||
+          buddy.school?.ready(buddy.time) ||
+          buddy.stick.lengthSq()
+        )
+          return
+        buddy.cancelRoute()
+        buddy.cruising = true
+        this.root.classList.add('cruise')
+        const mark = this.root.querySelector<HTMLElement>('.wake')!
+        mark.style.left = this.mx + 'px'
+        mark.style.top = this.my + 'px'
+      }, 460)
     }
     this.root.onpointermove = (e) => {
       buddy.look.set((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight)
       if (!this.swimming || e.pointerId !== this.pointer) return
       const dx = e.clientX - this.mx,
         dy = e.clientY - this.my
-      this.moved += Math.hypot(dx, dy)
-      if (this.moved > 9) buddy.cancelRoute()
-      buddy.yaw -= dx * 0.005
-      buddy.pitch -= dy * 0.005
+      if (buddy.cruising) {
+        const reach = Math.min(112, Math.min(innerHeight, innerWidth) * 0.23)
+        buddy.steer.set(turn(dx, reach), turn(dy, reach))
+        return
+      }
+      // Ignore small oscillations around the original contact. Summing every
+      // movement would turn a steady but imperfect hold into an accidental look.
+      if (!this.dragging && Math.hypot(dx, dy) <= 9) return
+      if (!this.dragging) buddy.cancelRoute()
+      this.dragging = true
+      const factor = buddy.reduced ? 0.003 : 0.005
+      buddy.yaw -= dx * factor
+      buddy.pitch -= dy * factor
       this.mx = e.clientX
       this.my = e.clientY
     }
     this.root.onpointerup = (e) => {
       if (e.pointerId !== this.pointer) return
-      this.pointer = -1
-      if (!this.swimming || this.moved > 9 || !this.camera) return
+      const held = buddy.cruising
+      this.releaseTouch()
+      if (held || !this.swimming || this.dragging || !this.camera) return
       const x = (2 * e.clientX) / innerWidth - 1,
         y = 1 - (2 * e.clientY) / innerHeight
       this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 4)
@@ -188,10 +254,15 @@ export class Little {
       }
       buddy.point(this.camera, x, y)
     }
-    this.root.onpointercancel = () => (this.pointer = -1)
+    this.root.onpointercancel = this.root.onlostpointercapture = (e: PointerEvent) => {
+      if (e.pointerId === this.pointer) this.releaseTouch()
+    }
     window.addEventListener('keyup', (e) => buddy.keys.delete(e.code))
     window.addEventListener('resize', () => (this.portrait = undefined))
-    window.addEventListener('blur', () => buddy.stop())
+    window.addEventListener('blur', () => {
+      this.releaseTouch()
+      buddy.stop()
+    })
   }
   private controls() {
     const paddle = this.root.querySelector<HTMLElement>('.paddle')
@@ -200,6 +271,8 @@ export class Little {
     pip.onpointerdown = (e) => pip.setPointerCapture(e.pointerId)
     const buddy = this.buddy
     paddle.onpointerdown = (e) => {
+      if (paddle.onpointermove) return
+      if (buddy.cruising) this.releaseTouch()
       paddle.setPointerCapture(e.pointerId)
       const rect = paddle.getBoundingClientRect()
       const move = (q: PointerEvent) => {
@@ -209,6 +282,7 @@ export class Little {
           .divideScalar(rect.width * 0.36)
           .clampLength(0, 1)
         const v = buddy.stick
+        v.setLength(paddlePower(v.length()))
         paddle.firstElementChild!.setAttribute(
           'style',
           'transform:translate(' + v.x * 68 + '%,' + v.y * 68 + '%)',
@@ -381,6 +455,11 @@ export class Little {
       if (isFriend(id)) this.suggest(id)
       if (id === 'manta' && !this.speaking && !this.buddy.school?.remaining) this.say('learnManta', false)
     }
+    const saved = preferences(this.buddy.reduced)
+    this.caption = saved.caption
+    this.muted = saved.muted
+    this.simple = saved.simple
+    this.buddy.reduced = saved.gentle
     this.root.id = 'little'
     this.root.classList.toggle('model', this.model)
     this.root.hidden = true
@@ -457,8 +536,8 @@ export class Little {
         return
       }
       this.root.style.removeProperty('--talk')
+      this.failed = !ok
       if (!ok) {
-        this.failed = true
         text.hidden = false
       }
       if (hint && this.mode === 'play' && !this.ocean) this.hintAt = performance.now() + 8500
@@ -475,7 +554,11 @@ export class Little {
       return
     }
     this.get('repeat')?.classList.toggle('shine', line === 'help')
-    const delay = 0.095
+    if (line === 'story0') for (const k of ['story1', 'story5', 'story9'] as const) warmVoice(clips[k])
+    if (this.inStory && !this.book.done && line === this.book.line)
+      warmVoice(clips[('story' + (Number(line.slice(5)) + 1)) as Line])
+    if (line === 'friends') warmVoice(clips.findTurtle)
+    const delay = 0.075
     this.speaking = line
     void this.voice.play(line, clips[line], end, delay, segments[line])
   }
@@ -514,7 +597,8 @@ export class Little {
       ]
     if (this.mode === 'album') return [...stops, 'back']
     if (this.mode === 'ready') return ['pip']
-    if (this.mode === 'pause') return ['play', 'home']
+    if (this.mode === 'pause')
+      return ['play', 'gentle', 'simple', this.muted ? 'silent' : 'mute', 'captions', 'home']
     if (this.mode === 'exit') return ['pip', 'home']
     return ['pip']
   }
@@ -704,7 +788,7 @@ export class Little {
     const x = ((rect.left + rect.width / 2) * 100) / innerWidth,
       y = ((rect.top + rect.height / 2) * 100) / innerHeight
     this.burst(x, y, left ? 10 : 22)
-    if (!this.muted) note(410, 1260 + 220 * (2 - left), 0.13, 0.27)
+    if (!this.muted) note(410, 1260 + 220 * (2 - left), 0.13, 0.27, 0, x / 50 - 1)
     pip.react(left ? 'delight' : 'twirl')
     if (left) {
       this.respond(left === 2 ? 'two' : 'one')
@@ -1073,10 +1157,7 @@ export class Little {
         return true
       }
       if (id === 'repeat' || id === 'silent') {
-        if (id === 'silent') {
-          this.muted = false
-          this.render()
-        }
+        if (id === 'silent') this.render()
         this.readStory()
         return true
       }
@@ -1104,6 +1185,7 @@ export class Little {
             ((r.y + r.height / 2) * 100) / innerHeight,
             book.done ? 20 : 7,
           )
+        if (!this.muted) note(480, 980, 0.14, 0.1, 0, ((r.x + r.width * 0.5) / innerWidth) * 2 - 1)
         this.respond(book.line)
         return true
       } else return true
@@ -1164,7 +1246,7 @@ export class Little {
   private swimControls() {
     const guide = button('follow', art('pip') + '<i aria-hidden="true"></i>', 'orb guide')
     return (
-      '<div class="paddle"><i></i></div><div class="climb">' +
+      '<span aria-hidden="true" class="wake"></span><div class="paddle"><i></i></div><div class="climb">' +
       button('lens', art('lens'), 'pearl' + (!this.oceanLife.saved.size ? ' shine' : '')) +
       iconButton('up') +
       iconButton('down') +
@@ -1183,7 +1265,9 @@ export class Little {
     this.focus = -1
     this.portrait = undefined
     this.buddy.stop()
-    this.pointer = -1
+    this.releaseTouch()
+    this.root.classList.toggle('gentle', this.buddy.reduced)
+    this.root.classList.toggle('simple', this.simple)
     this.sightings.clearFocus()
     this.oceanLife.root.visible = this.watching
     this.house.root.visible = this.atHome
@@ -1220,7 +1304,8 @@ export class Little {
     const play = this.mode === 'play'
     this.root.dataset.scene = this.swimming ? 'swim' : play ? 'hello' : this.mode
     const home = this.swimming
-      ? button('reef', glyph(icons.home), 'pearl') +
+      ? (this.simple ? iconButton('show') : '') +
+        button('reef', glyph(icons.home), 'pearl') +
         button('album', art('heart'), 'pearl') +
         button('map', art('map'), 'pearl') +
         button('guard', crest, 'pearl')
@@ -1229,7 +1314,7 @@ export class Little {
     const menu = play
       ? (this.swimming ? sound : '') + iconButton('pause')
       : this.mode === 'pause'
-        ? sound + iconButton('captions')
+        ? button('gentle', picture('turtle'), 'pearl') + iconButton('simple') + sound + iconButton('captions')
         : ''
     const portrait = (this.model ? '' : art('pip')) + (this.mode === 'ready' ? glyph(icons.play) : '')
     const field = this.swimming
@@ -1257,6 +1342,8 @@ export class Little {
       if (this.recommended) this.suggest(this.recommended)
       return
     }
+    this.get('gentle')?.setAttribute('aria-pressed', String(this.buddy.reduced))
+    this.get('simple')?.setAttribute('aria-pressed', String(this.simple))
     const cap = this.get('captions')
     cap?.setAttribute('aria-pressed', String(this.caption))
     const volume = this.root.querySelector<HTMLButtonElement>('.shore [data-pip="repeat"]')
@@ -1270,6 +1357,7 @@ export class Little {
     return this.root.querySelector<HTMLButtonElement>(`[data-pip="${id}"]`)
   }
   private burst(x: number, y: number, count: number) {
+    if (this.buddy.reduced) return
     for (let i = 0; i < count; i++) {
       const b = document.createElement('i')
       b.className = 'spark'
@@ -1281,6 +1369,21 @@ export class Little {
   private press(id: string) {
     if (!this.active) return
     if (id === 'silent' || (!this.muted && id !== 'mute')) startAudio(0.27)
+    if ((this.mode === 'pause' && (id === 'gentle' || id === 'simple')) || (this.swimming && id === 'show')) {
+      if (id === 'gentle') this.buddy.reduced = !this.buddy.reduced
+      else this.simple = id === 'simple' && !this.simple
+      this.savePreferences()
+      if (id === 'show') this.render()
+      else {
+        this.root.classList.toggle('gentle', this.buddy.reduced)
+        this.get(id)?.setAttribute('aria-pressed', String(id === 'gentle' ? this.buddy.reduced : this.simple))
+      }
+      return
+    }
+    if (id === 'silent') {
+      this.muted = false
+      this.savePreferences()
+    }
     if (this.storyPress(id)) return
     if (
       (this.swimming && id === 'cottage') ||
@@ -1309,10 +1412,7 @@ export class Little {
         this.likedOnly = false
         this.study(h.friend)
       } else if (id === 'repeat' || id === 'silent') {
-        if (id === 'silent') {
-          this.muted = false
-          this.render()
-        }
+        if (id === 'silent') this.render()
         this.say('popHint', false)
       } else if (id === 'visitor' || furniture.some((k) => id === k)) {
         if (id === 'visitor') h.next()
@@ -1425,7 +1525,6 @@ export class Little {
         ) {
           this.say(({ turtle: 'turtleFact', clown: 'fishFact', jelly: 'jellyFact' } as const)[life.id], false)
         } else if (['silent', 'repeat', 'pip'].includes(id)) {
-          if (id === 'silent') this.muted = false
           this.study(life.id)
         }
       }
@@ -1561,12 +1660,14 @@ export class Little {
     }
     if (id === 'captions') {
       this.caption = !this.caption
+      this.savePreferences()
       this.get(id)!.setAttribute('aria-pressed', String(this.caption))
       this.root.querySelector('output')!.hidden = !(this.failed || this.muted || this.caption)
       return
     }
     if (id === 'mute' || id === 'silent') {
       this.muted = id === 'mute'
+      this.savePreferences()
       if (this.muted) releaseAudio()
       this.render()
       this.say(this.swimming ? (this.lastSwimLine ?? 'friends') : this.prompt)
@@ -1609,6 +1710,10 @@ export class Little {
         this.press('tale-' + this.book.recommended)
         return
       }
+    }
+    if (this.swimming && this.simple && code === 'KeyV') {
+      this.press('show')
+      return
     }
     if (this.swimming && code === 'KeyN') {
       this.press('cottage')
@@ -1750,6 +1855,7 @@ export class Little {
     if (
       this.swimming &&
       !this.buddy.guardian?.active &&
+      !this.simple &&
       !this.invited &&
       this.buddy.time > 3.7 &&
       !this.speaking &&
@@ -1765,7 +1871,13 @@ export class Little {
     if (this.hintAt && performance.now() > this.hintAt) {
       this.say('helloHint', false)
     }
-    ambient(t, 0, live && !this.muted ? (this.speaking ? 0.16 : 0.27) : 0)
+    ambient(
+      t,
+      this.swimming ? this.buddy.velocity.length() : 0,
+      live && !this.muted ? (this.speaking ? 0.16 : 0.27) : 0,
+      false,
+      this.swimming ? -this.buddy.position.y : 0,
+    )
     try {
       const pad = navigator.getGamepads?.().find((p) => p?.connected)
       if (this.swimming && pad) {
@@ -1774,8 +1886,9 @@ export class Little {
           Math.abs(pad.axes[1]) > 0.15 ? pad.axes[1] : 0,
         )
         if (Math.abs(pad.axes[2]) > 0.15 || Math.abs(pad.axes[3]) > 0.15) this.buddy.cancelRoute()
-        if (Math.abs(pad.axes[2]) > 0.15) this.buddy.yaw -= dt * pad.axes[2] * 1.75
-        if (Math.abs(pad.axes[3]) > 0.15) this.buddy.pitch -= dt * pad.axes[3] * 1.1
+        const ease = this.buddy.reduced ? 0.64 : 1
+        if (Math.abs(pad.axes[2]) > 0.15) this.buddy.yaw -= dt * pad.axes[2] * 1.75 * ease
+        if (Math.abs(pad.axes[3]) > 0.15) this.buddy.pitch -= dt * pad.axes[3] * 1.1 * ease
       } else this.buddy.pad.set(0, 0)
       if (this.watching && pad) {
         const x = pad.axes[2] || 0,

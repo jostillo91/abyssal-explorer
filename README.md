@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.11.0
+# Abyssal Explorer 9.12.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -18,6 +18,16 @@ Tap open water to swim a short distance. Tap an animal to say hello or tap Pip f
 - **Meet the turtle** by following Pip or tapping the turtle in the water. She swims over and you earn a heart. Keep exploring from there.
 - **Return to the starting reef** with the house or **H**. To leave the outing, pause and tap the house twice.
 - **Steer yourself** with the joystick and up and down arrows. On desktop use WASD, arrow keys to look, Space to rise and C to descend. Gamepads use both sticks, the bottom face button for Pip and the top one for guidance.
+
+### Swimming with one finger
+
+Hold a finger still on open water for about half a second. When the ring appears, slide away from its center to turn or dive. Slide back to center to swim straight. Lift to coast to a stop. A quick tap still visits an animal or swims a short distance. A quick drag looks around. While rescue bubbles are waiting for a tap, the hold gesture stays off.
+
+Open **Pause** to adjust Play with Pip.
+
+- The turtle turns on **Gentle swim**. Swimming and turning slow down, and fewer animations play. The first visit follows your device’s reduced motion setting.
+- The crossed-out eye hides extra tools while swimming. Tap the open eye in the top left or press **V** to bring everything back. Pip, guidance, movement, sound and pause stay available.
+- The speaker and CC buttons control sound and captions. All four choices stay in this browser under `abyssal.pip.comfort.v1`.
 
 ### Ocean adventures
 
@@ -263,7 +273,7 @@ npm run build
 npm run preview
 ```
 
-Use `npm run dev -- --host` on a trusted local network to try a phone on the same Wi-Fi. Use the network address printed by Vite. The game has no server dependencies during play. Use `npm run release` to regenerate the offline HTML and source ZIP in dist.
+Use `npm run dev -- --host` on a trusted local network to try a phone on the same Wi-Fi. Use the network address printed by Vite. The hosted game loads longer voice clips from its own static assets as needed. Keep the entire assets directory with index.html. The standalone version includes all recordings. Use `npm run release` to regenerate the offline HTML and source ZIP in dist.
 
 ## Deploy to GitHub Pages
 
@@ -280,6 +290,8 @@ Vite uses a relative base so assets work in a project subdirectory. For other st
 - src/reach.ts manages the nursery, Oracle behavior and acoustic puzzles. src/oracle.ts and src/nocturne.ts model the animal, growing reef and pearls.
 - src/shelf.ts and src/voyage.ts manage the fleet, mining, crops and station campaign. src/systems.ts draws the consoles. src/albatross.ts, src/deck.ts, src/caldera.ts and src/derelict.ts construct the vessels and station.
 - src/main.ts handles input, momentum, scanning, local saves, pause state and the animation loop.
+- src/comfort.ts shapes thumb input and controls adaptive resolution. The WebGL path softens moving shadows as swimmers rise above the seabed. Menus reuse a still frame.
+- vite.config.mjs separates on-demand audio for the hosted build. The release script uses standalone mode to keep recordings embedded.
 - src/scene.ts sets up the Three.js scene, camera and distance culling.
 - src/ocean.ts generates a packed wave and caustic texture and supplies the WebGL shaders.
 - src/world.ts builds the terrain, reef, grotto and collision shapes.
@@ -296,4 +308,4 @@ Vite uses a relative base so assets work in a project subdirectory. For other st
 - src/console.ts draws the chart and gear screens. src/ui.ts and src/style.css contain the HUD and menus.
 - tests/world.mjs checks geometry, spawns, scan visibility, boundaries, grotto and observatory clearance, mission transitions, navigation, life support, predator behavior, crafting, construction, tile unloading, room interaction, cave clearance routes from all three entrances, every cabin style, corridor travel, power loss, docking the deep survey, docking, construction, repairs, the guardian, the nursery and the mother pearl. It does not measure browser GPU performance.
 
-The animals, structures, plants, terrain, textures, effects and sound are generated in code. Three.js is distributed under MIT terms in public/THREE-LICENSE.txt. No remote asset requests, analytics, API keys or paid services are needed.
+The animals, structures, plants, terrain, textures, effects and sound are generated in code. Three.js is distributed under MIT terms in public/THREE-LICENSE.txt. No third-party asset requests, analytics, API keys or paid services are needed.

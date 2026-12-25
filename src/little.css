@@ -1370,3 +1370,137 @@
     width: 44px;
   }
 }
+
+/* Comfortable reach in both orientations, including a landscape sensor cutout. */
+#little {
+  --port: max(var(--edge), env(safe-area-inset-left));
+  --starboard: max(var(--edge), env(safe-area-inset-right));
+  --keel: max(var(--edge), env(safe-area-inset-bottom));
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#little .shore {
+  left: var(--port);
+  right: var(--starboard);
+}
+#little .paddle {
+  left: var(--port);
+  bottom: var(--keel);
+}
+#little .climb {
+  right: var(--starboard);
+  bottom: var(--keel);
+}
+#little .cottage,
+#little .swimStory {
+  bottom: calc(var(--keel) + clamp(105px, 18vmin, 140px) + 10px);
+}
+#little .cottage {
+  left: var(--port);
+}
+#little .swimStory {
+  left: calc(var(--port) + clamp(46px, 8vmin, 62px) + 9px);
+}
+#little .swimmer {
+  min-width: 48px;
+  min-height: 48px;
+}
+#little .wake {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  width: 76px;
+  aspect-ratio: 1;
+  border: 2px solid #fffbc87a;
+  box-shadow:
+    0 0 17px #9cffff75,
+    inset 0 0 16px #96fff97a;
+  border-radius: 50%;
+}
+#little.cruise .wake {
+  display: block;
+}
+#little .wake:after {
+  content: '';
+  position: absolute;
+  left: 39%;
+  top: -10%;
+  width: 22%;
+  height: 22%;
+  border-left: 4px solid #fffcd4;
+  border-top: 4px solid #fffcd4;
+  rotate: 45deg;
+}
+#little[data-scene='pause'] .shore {
+  gap: clamp(4px, 2vw, 12px);
+}
+#little [data-pip='gentle'] svg {
+  width: 91%;
+  height: 91%;
+}
+#little[data-scene='pause'] [aria-pressed='true'] {
+  background: #067b86;
+  border-color: #ffe591;
+  box-shadow: 0 0 14px #ffa94288;
+}
+#little[data-scene='pause'] [aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  right: -6%;
+  bottom: -6%;
+  display: grid;
+  place-items: center;
+  background: #ffe59b;
+  color: #003f57;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: bold 14px system-ui;
+}
+#little.simple[data-scene='swim']
+  :is(
+    [data-pip='reef'],
+    [data-pip='album'],
+    [data-pip='map'],
+    [data-pip='guard'],
+    .swimStory,
+    .cottage,
+    [data-pip='lens']
+  ) {
+  visibility: hidden;
+}
+#little.simple[data-scene='swim']
+  .shore
+  :is([data-pip='reef'], [data-pip='album'], [data-pip='map'], [data-pip='guard']) {
+  position: absolute;
+}
+#little.simple[data-scene='swim'] .shore button:first-child {
+  margin-right: auto;
+}
+#little.gentle * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+#little.gentle .shine:after {
+  animation: none;
+}
+#little.gentle .shine {
+  border-color: #fff6a7;
+}
+#little.gentle .puppet {
+  animation: none !important;
+}
+#little[data-scene='swim'] output {
+  bottom: auto;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + clamp(46px, 8vmin, 62px) + 8px);
+  width: min(88%, 520px);
+}
+@media (max-height: 450px) {
+  #little[data-scene='swim'] output {
+    font-size: 13px;
+    max-width: 58%;
+  }
+}

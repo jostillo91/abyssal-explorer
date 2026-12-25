@@ -1,4 +1,4 @@
-let ctx: AudioContext, output: GainNode, flow: GainNode
+let ctx: AudioContext, output: GainNode, flow: GainNode, waterFilter: BiquadFilterNode
 // WebKit treats plain Web Audio as ambient on iPhone. Ask for the media
 // channel in the initiating gesture, before creating or waking the context.
 type MediaNavigator = Navigator & { audioSession?: { type: string } }
@@ -63,7 +63,7 @@ export function startAudio(volume: number) {
   const sea = ctx.createBufferSource()
   sea.buffer = buf
   sea.loop = true
-  const f = ctx.createBiquadFilter()
+  const f = (waterFilter = ctx.createBiquadFilter())
   f.frequency.value = 385
   flow = ctx.createGain()
   flow.gain.value = 0.63
@@ -84,12 +84,22 @@ export function startAudio(volume: number) {
     swell.start()
   }
 }
-export function note(hz: number, finish: number, dur: number, volume = 0.09, delay = 0) {
+// Keep spoken cues centered. Short effects follow screen space on stereo devices.
+function stereo(source: AudioNode, pan: number) {
+  if (!pan || !ctx.createStereoPanner) {
+    source.connect(output)
+    return
+  }
+  const speaker = ctx.createStereoPanner()
+  speaker.pan.value = Math.max(-0.84, Math.min(0.84, pan))
+  source.connect(speaker).connect(output)
+}
+export function note(hz: number, finish: number, dur: number, volume = 0.09, delay = 0, pan = 0) {
   if (!enabled || !ctx) return
   const o = ctx.createOscillator(),
     g = ctx.createGain(),
     t = ctx.currentTime + delay
-  o.connect(g).connect(output)
+  stereo(o.connect(g), pan)
   o.frequency.setValueAtTime(hz, t)
   o.frequency.exponentialRampToValueAtTime(finish, t + dur)
   g.gain.setValueAtTime(0, t)
@@ -99,15 +109,19 @@ export function note(hz: number, finish: number, dur: number, volume = 0.09, del
   o.stop(t + dur + 0.02)
 }
 let next = 0
-export function ambient(t: number, speed: number, volume: number, inside = false) {
+export function ambient(t: number, speed: number, volume: number, inside = false, depth = 0) {
   if (!enabled || !ctx) return
   output.gain.setTargetAtTime(volume, ctx.currentTime, 0.12)
-  flow.gain.setTargetAtTime(inside ? 0.12 : 0.58 + speed * 0.21, ctx.currentTime, 0.34)
-  if (!inside && t > next) {
+  const rush = Math.min(1, speed / 5)
+  const deep = Math.min(1, Math.max(0, depth / 45))
+  waterFilter.frequency.setTargetAtTime(inside ? 190 : 405 - 166 * deep + 345 * rush, ctx.currentTime, 0.23)
+  flow.gain.setTargetAtTime(inside ? 0.12 : 0.58 + Math.min(speed, 7) * 0.16, ctx.currentTime, 0.34)
+  if (volume > 0 && !inside && t > next) {
     next = t + 5 + Math.random() * 3
+    const pan = 0.68 * Math.sin(t * 0.71)
     for (let i = 0; i < 9; i++) {
       const h = range()
-      note(h, h * 1.6, 0.15, 0.012 + Math.random() * 0.021, Math.random() * 0.7)
+      note(h, h * 1.6, 0.15, 0.012 + Math.random() * 0.021, Math.random() * 0.7, pan + 0.025 * i)
     }
     if (Math.random() < 0.32) note(210, 138, 4, 0.032)
   }
@@ -126,6 +140,34 @@ export function chorus() {
     note(hz * 2, hz * 2.01, 1.9, 0.035, t + 2.86)
     note(hz, hz * 0.99, 2.7, 0.019, t + 3.17)
   }
+}
+
+// Bounded lookahead for the next likely cue. The offline HTML never fetches.
+const takes = new Map<string, Promise<ArrayBuffer>>()
+function remote(data: string) {
+  return data.startsWith('https:') || data.startsWith('http:') || data.startsWith('file:')
+}
+export function recording(data: string) {
+  if (!remote(data)) return Promise.resolve(Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)).buffer)
+  const known = takes.get(data)
+  if (known) return known
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 6500)
+  const request = fetch(data, { signal: controller.signal })
+    .then((r) => {
+      if (!r.ok) throw Error('Narration unavailable')
+      return r.arrayBuffer()
+    })
+    .finally(() => clearTimeout(timeout))
+  if (takes.size >= 6) takes.delete(takes.keys().next().value!)
+  takes.set(data, request)
+  request.catch(() => {
+    if (takes.get(data) === request) takes.delete(data)
+  })
+  return request
+}
+export function warmVoice(data: string) {
+  if (remote(data)) void recording(data).catch(() => {})
 }
 
 // Pre-rendered dialogue uses its own gain so the ocean never masks a direction.
@@ -174,11 +216,14 @@ export function voiceChannel() {
     try {
       if (!enabled || !ctx) throw Error()
       if (ctx.state !== 'running') await ctx.resume()
-      let audio = cache.get(id)
+      let audio = cache.get(data)
       if (!audio) {
-        const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))
-        audio = await ctx.decodeAudioData(bytes.buffer)
-        cache.set(id, audio)
+        const bytes = await recording(data)
+        if (ticket !== generation) return
+        // decodeAudioData detaches the input, keep shared downloads intact.
+        audio = await ctx.decodeAudioData(bytes.slice(0))
+        if (cache.size >= 9) cache.delete(cache.keys().next().value!)
+        cache.set(data, audio)
       }
       if (ticket !== generation) return
       const source = ctx.createBufferSource()
@@ -232,7 +277,7 @@ export function nextBreath(pcm: Float32Array, rate: number, offset: number) {
 
 // A short audible model of a dolphin's click train. The faint reply is
 // synchronized with the returning ring. This is an illustration, not a recording.
-export function echoClicks(returning: boolean) {
+export function echoClicks(returning: boolean, pan = returning ? 0.51 : -0.46) {
   if (!enabled || !ctx) return
   const rate = ctx.sampleRate
   const buffer = ctx.createBuffer(1, Math.ceil(rate * 0.26), rate)
@@ -251,6 +296,6 @@ export function echoClicks(returning: boolean) {
   }
   const source = ctx.createBufferSource()
   source.buffer = buffer
-  source.connect(output)
+  stereo(source, pan)
   source.start()
 }

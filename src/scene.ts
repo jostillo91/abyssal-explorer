@@ -17,7 +17,7 @@ export function setup() {
   camera.rotation.order = 'YXZ'
   camera.rotation.x = -0.11
 }
-export function update(t: number, s: number, dt: number, range: number, peaceful = false) {
+export function update(t: number, s: number, dt: number, range: number, peaceful = false, showcase = false) {
   clock.value = t
   stream(scene, camera.position)
   camera.updateMatrixWorld()
@@ -28,7 +28,9 @@ export function update(t: number, s: number, dt: number, range: number, peaceful
         b = m.geometry.boundingSphere!
       if (a.userData.far) {
         const distance = b.center.distanceTo(camera.position) - Math.min(b.radius * 0.42, 4)
-        const boundary = (range < 20 ? 4.8 : range < 36 ? 9 : 14) + (m.geometry === a.userData.near ? 1 : 0)
+        const boundary =
+          (range < 16 ? 2.4 : range < 20 ? 4.8 : range < 36 ? 9 : 14) +
+          (m.geometry === a.userData.near ? 1 : 0)
         m.geometry = distance > boundary ? a.userData.far : a.userData.near
       }
       a.visible =
@@ -36,5 +38,5 @@ export function update(t: number, s: number, dt: number, range: number, peaceful
         ((a as any).material?.name === 'SAND' ? (range < 20 ? 32 : 56) : range)
     } else if (a.userData.site) a.visible = camera.position.distanceTo(a.position) < 48
   }
-  updateLife(t, s, dt, camera.position, peaceful)
+  updateLife(t, s, dt, camera.position, peaceful, showcase, range < 20)
 }

@@ -1,3 +1,4 @@
+import { FrameBudget, pixelRatio } from './comfort.ts'
 import { bloom } from './ocean.ts'
 import { Little } from './little.ts'
 import { daylight } from './ocean.ts'
@@ -25,6 +26,7 @@ import {
   type Run,
 } from './progression.ts'
 import * as T from 'three'
+import './little.css'
 import './style.css'
 import { scene, camera, setup, update, soundings } from './scene.ts'
 import { V, clamp, pi, pulse, torch, eyeDir, sin, cos } from './ocean.ts'
@@ -175,10 +177,10 @@ function save() {
     dirty = true
   }
 }
-let adaptive = 1,
-  slow = 0,
-  fastFrames = 0
+let budget = new FrameBudget()
+let stillFrame = false
 function resize() {
+  stillFrame = false
   const w = innerWidth,
     h = innerHeight,
     q = settings.quality
@@ -186,17 +188,8 @@ function resize() {
   camera.fov = camera.aspect < 0.92 ? 78 : 65
   camera.updateProjectionMatrix()
   if (gpu) {
-    gpu.setPixelRatio(
-      Math.max(
-        0.32,
-        adaptive *
-          Math.min(
-            devicePixelRatio,
-            [0.69, 1.12, 1.7][q],
-            Math.sqrt([660000, 1900000, 3400000][q] / (w * h)),
-          ),
-      ),
-    )
+    const ratio = pixelRatio(w, h, devicePixelRatio, q, budget.scale)
+    if (ratio !== gpu.getPixelRatio()) gpu.setPixelRatio(ratio)
     gpu.setSize(w, h, false)
   } else cpu!.resize(w, h, q)
 }
@@ -1147,8 +1140,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-site]'))
 const quality = el('quality') as HTMLSelectElement
 quality.selectedIndex = settings.quality
 quality.onchange = () => {
-  adaptive = 1
-  slow = 0
+  budget = new FrameBudget()
   settings.quality = quality.selectedIndex
   resize()
   save()
@@ -1394,7 +1386,7 @@ function swim(dt: number) {
         notify('Recovered at the pod · Equipment retained', 4)
       }
     }
-    ambient(elapsed, vel.length(), settings.volume * 0.01)
+    ambient(elapsed, vel.length(), settings.volume * 0.01, false, -pos.y)
   }
 }
 function hud() {
@@ -1513,28 +1505,24 @@ function loop(now: number) {
     frames = 0
     return
   }
+  if (little.active && little.still && stillFrame) {
+    last = now
+    little.update(0, elapsed)
+    return
+  }
+  stillFrame = false
   const previousAge = run.age
   const raw = first ? 0 : Math.max(0, (now - last) * 0.001)
   const dt = Math.min(0.48, raw)
   // Avoid slowing down the expedition clock on slow GPU frames.
   if (playing && !little.active) run.age += Math.min(raw, 2) - dt
-  if (gpu && raw > 0) {
-    slow = raw > 0.055 ? slow + 1 : Math.max(0, slow - 1)
-    fastFrames = raw < 0.026 ? fastFrames + 1 : 0
-    if (slow >= 6 && adaptive > 0.43) {
-      adaptive = Math.max(0.42, adaptive * (raw > 0.15 ? 0.65 : 0.85))
-      slow = 0
-      resize()
-    } else if (fastFrames >= 180 && adaptive < 1) {
-      adaptive = Math.min(1, adaptive + 0.08)
-      fastFrames = 0
-      resize()
-    }
-  }
+  if (gpu && budget.sample(raw)) resize()
   last = now
   elapsed += dt
   if (little.active) {
     little.update(dt, elapsed)
+    if (!little.active) return
+    stillFrame = little.still
     const buddy = little.buddy
     buddy.sea.visible = little.swimming
     if (little.inStory) {
@@ -1557,7 +1545,14 @@ function loop(now: number) {
       camera.rotation.set(-0.11, 0, 0)
     }
     daylight.value = 1
-    update(elapsed, travel + buddy.time, Math.min(dt, 0.12), adaptive < 0.64 ? 18 : 27, true)
+    update(
+      elapsed,
+      travel + buddy.time,
+      Math.min(dt, 0.12),
+      budget.scale < 0.52 ? 14 : budget.scale < 0.64 ? 18 : 27,
+      true,
+      little.watching || little.atHome || little.inStory,
+    )
     // The first streamed frame after a map jump can add new rock colliders.
     if (little.swimming) {
       resolve(pos, 0.52)
@@ -1571,11 +1566,6 @@ function loop(now: number) {
     showVaults(scene, pos, elapsed, run)
     expedition.visitWithPip(elapsed)
     if (little.swimming) little.follow(camera, dt)
-    // updateLife restores visibility on the next frame. Keep wild swimmers clear of the close-up.
-    if (little.watching || little.atHome || little.inStory)
-      for (const obj of scene.children)
-        if (obj.userData.species || (obj instanceof T.InstancedMesh && obj.material.name === 'FISH'))
-          obj.visible = false
     if (gpu) {
       gpu.render(scene, camera)
       little.draw(gpu, dt, elapsed)
@@ -1594,7 +1584,7 @@ function loop(now: number) {
     elapsed,
     travel,
     playing ? Math.min(dt, 0.12) : 0,
-    adaptive < 0.64 ? 18 : [24, 34, 43][settings.quality],
+    budget.scale < 0.64 ? 18 : [24, 34, 43][settings.quality],
   )
   expedition.update(elapsed, playing ? dt : 0, yaw, settings.survival && !room.active)
   if (playing && Math.floor(previousAge) !== Math.floor(run.age)) {

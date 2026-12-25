@@ -17,7 +17,11 @@ const document = read('index.html')
     /<link rel="stylesheet" [^>]*href="([^"]+)"[^>]*>/,
     (_, file) => '<style>' + read(file) + '</style>',
   )
-if (!document.includes('WebGLRenderer') || document.includes('src="./assets'))
+if (
+  !document.includes('WebGLRenderer') ||
+  document.includes('src="./assets') ||
+  /assets\/[^\s/]+\.mp3/.test(document)
+)
   throw Error('Failed standalone validation')
 writeFileSync('dist/Abyssal-Explorer.html', document)
 const files = [
@@ -26,6 +30,7 @@ const files = [
   'package.json',
   'package-lock.json',
   'tsconfig.json',
+  'vite.config.mjs',
   'README.md',
   '.github/workflows/pages.yml',
 ]

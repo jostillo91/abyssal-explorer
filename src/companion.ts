@@ -30,6 +30,8 @@ export class Companion {
   moving = false
   quiet = false
   reduced = false
+  cruising = false
+  steer = new T.Vector2()
   private desired = new V()
   private current = new V()
   private gaze = new T.Object3D()
@@ -155,6 +157,8 @@ export class Companion {
     this.bubbles.forEach((b) => (b.visible = false))
   }
   stop() {
+    this.cruising = false
+    this.steer.set(0, 0)
     this.keys.clear()
     this.velocity.setScalar(0)
     this.stick.set(0, 0)
@@ -410,15 +414,22 @@ export class Companion {
   }
   move(cam: T.PerspectiveCamera, dt: number) {
     const k = (id: string) => +this.keys.has(id)
-    this.yaw += dt * 1.55 * (k('ArrowLeft') - k('ArrowRight'))
-    this.pitch = clamp(this.pitch + dt * 1.2 * (k('ArrowUp') - k('ArrowDown')), -1.12, 1.12)
+    const ease = this.reduced ? 0.64 : 1
+    this.yaw += dt * 1.55 * ease * (k('ArrowLeft') - k('ArrowRight') - this.steer.x)
+    this.pitch = clamp(
+      this.pitch + dt * 1.2 * ease * (k('ArrowUp') - k('ArrowDown') - this.steer.y),
+      -1.12,
+      1.12,
+    )
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
     const x = k('KeyD') - k('KeyA') + this.stick.x + this.pad.x,
-      z = k('KeyS') - k('KeyW') + this.stick.y + this.pad.y
+      z = k('KeyS') - k('KeyW') + this.stick.y + this.pad.y - (this.cruising ? 0.92 : 0)
     const v = this.desired.set(x, 0, z).applyQuaternion(cam.quaternion)
     const remote = !inReef(this.position)
     v.y += k('Space') - Math.max(k('KeyC'), k('ControlLeft'), k('ControlRight'))
-    v.clampLength(0, 1).multiplyScalar(remote ? (k('ShiftLeft') ? 9 : 5.6) : k('ShiftLeft') ? 4.9 : 3.15)
+    v.clampLength(0, 1).multiplyScalar(
+      ease * (remote ? (k('ShiftLeft') ? 9 : 5.6) : k('ShiftLeft') ? 4.9 : 3.15),
+    )
     if (v.lengthSq() > 0 || k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown'))
       this.cancelRoute()
     if (this.following || this.time < this.glide || this.time < this.focusUntil) {
@@ -426,13 +437,16 @@ export class Companion {
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
     }
     const before = this.position.distanceTo(this.route)
-    this.velocity.lerp(v, 1 - Math.exp(-5 * dt))
-    this.moving = this.velocity.length() > 0.4
+    const damping = v.lengthSq() === 0 ? 7 : 5
+    // Integrate drag at the collision rate, including when a phone drops frames.
     for (let h = dt; h > 0; h -= 0.033) {
-      const q = this.position.addScaledVector(this.velocity, Math.min(h, 0.033))
+      const step = Math.min(h, 0.033)
+      this.velocity.lerp(v, 1 - Math.exp(-damping * step))
+      const q = this.position.addScaledVector(this.velocity, step)
       resolve(q, 0.52)
       q.y = Math.min(-1, q.y)
     }
+    this.moving = this.velocity.length() > 0.4
     if ((this.following || this.time < this.glide) && v.length() > 0.6) {
       this.stalled = before - this.position.distanceTo(this.route) < dt * 0.24 ? this.stalled + dt : 0
       if (this.stalled > 0.5) {
@@ -478,8 +492,11 @@ export class Companion {
     this.greeted.add(a.id)
     this.pip.react(first ? 'delight' : 'look')
     if (!this.quiet && (manual || first)) {
-      note(first ? 526 : 410, 840, 0.38, 0.21)
-      if (first) note(872, 1054, 0.28, 0.14, 0.18)
+      const dx = a.point.x - this.position.x,
+        dz = a.point.z - this.position.z
+      const pan = (dx * cos(this.yaw) - dz * sin(this.yaw)) / Math.max(0.25, Math.hypot(dx, dz))
+      note(first ? 526 : 410, 840, 0.38, 0.21, 0, pan)
+      if (first) note(872, 1054, 0.28, 0.14, 0.18, pan)
     }
     if ((manual || first) && this.time - this.lastFact > 6 && ['turtle', 'jelly'].includes(a.id)) {
       this.lastFact = this.time
@@ -556,7 +573,7 @@ export class Companion {
       this.come = 0
       this.friend = undefined
       this.pip.react('look')
-      if (!this.quiet) note(422, 982, 0.18, 0.21)
+      if (!this.quiet) note(422, 982, 0.18, 0.21, 0, x)
     }
   }
   tick(cam: T.PerspectiveCamera, dt: number, mouth: number) {

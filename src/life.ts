@@ -3,7 +3,7 @@ import * as T from 'three'
 import { animal, animateAnimal } from './animals.ts'
 import { wreck, ruins } from './relics.ts'
 import { Batch, boxes, eyeRadius, floor, resolve, rocks } from './world.ts'
-import { smooth, pulse, V, rand, range, cos, sin, pi, tau, dress, surface, shared } from './ocean.ts'
+import { smooth, pulse, V, rand, range, cos, sin, pi, tau, dress, surface, shadows, shared } from './ocean.ts'
 export type Target = { id: string; point: T.Vector3; r: number; body?: T.Group }
 export const targets: Target[] = []
 function fish(kind: number) {
@@ -15,12 +15,16 @@ function fish(kind: number) {
   const body = kind === 0 ? gold : kind === 1 ? white : aqua,
     fin = kind === 2 ? gold : kind === 1 ? new T.Color('#ffe246') : new T.Color('#fc6520')
   const height = [0.151, 0.259, 0.18][kind]
-  b.grid(10, 16, (u, v, i, j) => {
+  b.grid(12, 20, (u, v, i, j) => {
     const h = Math.pow(sin(pi * v), 0.76) * (0.56 + 0.8 * v),
       t = u * tau
     let c = body
-    if (kind === 1 && [3, 4, 8, 9, 13, 14].includes(j)) c = dark
-    if (kind === 2 && cos(t) > 0.23) c = dark
+    if (kind === 1 && [3, 4, 9, 10, 15, 16].includes(j)) c = dark
+    if (kind === 2 && cos(t) > 0.19 + 0.23 * sin(8 * v)) c = dark
+    if (kind === 2 && v < 0.13) c = gold
+    if (kind === 0 && j > 4 && j < 16 && Math.abs(cos(t)) < 0.12) c = white
+    if (c !== dark && cos(t) < -0.48) c = body.clone().lerp(white, 0.55)
+    if (j === 13 && cos(t) < 0.45 && cos(t) > -0.6) c = dark.clone().lerp(c, 0.56)
     b.point(v * 0.86 - 0.36, cos(t) * h * height, sin(t) * 0.092 * h, c, 0.92 + 0.14 * cos(t))
   })
   for (let s of [-1, 1]) {
@@ -32,8 +36,27 @@ function fish(kind: number) {
         dark,
       ),
     )
-    b.grid(4, 1, (u, v) =>
-      b.point(-0.3 - v * (0.165 + 0.095 * u), s * (u * 0.06 + v * u * height * 0.92), 0, fin),
+    // A forked, ribbed caudal fin with a pale trailing edge.
+    b.grid(
+      6,
+      3,
+      (u, v, i, j) =>
+        b.point(
+          -0.285 - v * (0.135 + 0.168 * u * u),
+          s * u * (0.055 + v * height * 0.77),
+          0.008 * sin(u * 9) * v,
+          j === 3 ? white : fin,
+          i % 2 ? 0.74 : 1,
+        ),
+      false,
+    )
+    b.grid(6, 4, (u, v) =>
+      b.point(
+        0.348 + 0.012 * sin(pi * v) * cos(tau * u),
+        0.053 + 0.012 * cos(pi * v),
+        s * (0.085 + 0.008 * sin(pi * v) * sin(tau * u)),
+        white,
+      ),
     )
     b.grid(5, 1, (u, v) =>
       b.point(-0.26 + u * 0.49 - v * 0.099, s * height * (0.35 + 0.46 * u + 0.61 * v * sin(u * pi)), 0, fin),
@@ -44,13 +67,14 @@ function fish(kind: number) {
   }
   return b.mesh('FISH')
 }
+const fishShapes = new Map<number, ReturnType<typeof fish>>()
 const dummy = new T.Object3D(),
   tmp = new V(),
   force = new V(),
   delta = new V()
 class Shoal {
   mesh: T.InstancedMesh
-  members: { p: T.Vector3; v: T.Vector3; size: number }[] = []
+  members: { p: T.Vector3; v: T.Vector3; size: number; bank: number }[] = []
   center: T.Vector3
   constructor(
     scene: T.Scene,
@@ -62,7 +86,8 @@ class Shoal {
     r: number,
     public speed: number,
   ) {
-    const m = fish(kind)
+    if (!fishShapes.has(kind)) fishShapes.set(kind, fish(kind))
+    const m = fishShapes.get(kind)!
     this.mesh = new T.InstancedMesh(m.geometry, m.material, count)
     this.mesh.userData = m.userData
     scene.add(this.mesh)
@@ -71,15 +96,17 @@ class Shoal {
     for (let i = 0; i < count; i++) {
       const p = this.center.clone().add(new V(range(-r, r), range(-0.26, 0.26) * r, range(-0.54, 0.54) * r))
       const size = range(0.27, 0.58) * (kind === 1 ? 1.1 : 0.92)
-      this.members.push({ p, v: new V(speed, range(-0.1, 0.1), 0.08), size })
+      this.members.push({ p, bank: 0, v: new V(speed, range(-0.1, 0.1), 0.08), size })
       targets.push({ id: ['sun', 'banner', 'tang'][kind], point: p, r: size * 0.55 })
     }
   }
-  update(t: number, dt: number, cam: T.Vector3, peaceful: boolean) {
+  update(t: number, dt: number, cam: T.Vector3, peaceful: boolean, economical: boolean) {
     this.mesh.visible = cam.distanceTo(this.center) < 32
     if (!this.mesh.visible) return
     this.mesh.geometry =
-      cam.distanceToSquared(this.center) > 10 ** 2 ? this.mesh.userData.far : this.mesh.userData.near
+      cam.distanceToSquared(this.center) > (economical ? 5 : 10) ** 2
+        ? this.mesh.userData.far
+        : this.mesh.userData.near
     const anchor = tmp.copy(this.center)
     anchor.x += 4 * sin(t * 0.21 * this.speed)
     anchor.y += sin(t * 0.45) * 0.41
@@ -102,11 +129,14 @@ class Shoal {
           if (p.distanceToSquared(hunter) < 18) force.addScaledVector(delta.subVectors(p, hunter), 2.8)
       force.y += 0.23 * cos(i + t * 2) + 0.42 * (anchor.y - p.y)
       force.x += 0.41 * cos(t * 0.51 + i * 0.03)
+      const member = this.members[i]
+      const turn = (v.x * force.z - v.z * force.x) / (0.22 + v.lengthSq())
+      member.bank += (Math.max(-0.48, Math.min(0.48, turn * 0.32)) - member.bank) * (1 - Math.exp(-4.8 * dt))
       v.addScaledVector(force, dt).clampLength(Math.abs(this.speed) * 0.63, Math.abs(this.speed) * 1.6)
       p.addScaledVector(v, dt)
       resolve(p, 0.12)
       dummy.position.copy(p)
-      dummy.rotation.set(0, -Math.atan2(v.z, v.x), Math.atan2(v.y, Math.hypot(v.z, v.x)), 'YXZ')
+      dummy.rotation.set(member.bank, -Math.atan2(v.z, v.x), Math.atan2(v.y, Math.hypot(v.z, v.x)), 'YXZ')
       dummy.scale.setScalar(size)
       dummy.updateMatrix()
       this.mesh.setMatrixAt(i, dummy.matrix)
@@ -314,13 +344,47 @@ function glow() {
   ctx.fillRect(0, 0, 128, 128)
   return new T.CanvasTexture(c)
 }
-export function updateLife(t: number, travel: number, dt: number, cam: T.Vector3, peaceful = false) {
+// Fill a fixed-size uniform array, no second render pass or shadow map.
+function castShadows(cam: T.Vector3, enabled = true) {
+  for (const v of shadows) v.set(0, 0, 0, 0)
+  if (!enabled || cam.y < -28) return
+  let i = 0
+  for (const { g } of shapes) {
+    if (
+      !g.visible ||
+      g.userData.species === 'jelly' ||
+      g.scale.x < 0.1 ||
+      cam.distanceToSquared(g.position) > 22 * 22
+    )
+      continue
+    const { x, y, z } = g.position,
+      yaw = g.rotation.y
+    const [length, width] =
+      g.userData.species === 'manta'
+        ? [1.34, 2.5]
+        : g.userData.species === 'turtle'
+          ? [0.94, 0.76]
+          : [2.3, 0.76]
+    shadows[i++].set(x, y, z, 0.83 * smooth(22, 16, cam.distanceTo(g.position)))
+    shadows[i++].set(cos(yaw), -sin(yaw), 1 / (length * g.scale.x), 1 / (width * g.scale.z))
+    if (i === shadows.length) break
+  }
+}
+export function updateLife(
+  t: number,
+  travel: number,
+  dt: number,
+  cam: T.Vector3,
+  peaceful = false,
+  showcase = false,
+  economical = false,
+) {
   for (let { g, route, initial } of shapes) {
     let s = travel + initial
     const p = route(s),
       v = route(s + 0.03).sub(p)
     const id = g.userData.species
-    if (peaceful && id === 'shark') {
+    if (showcase || (peaceful && id === 'shark')) {
       g.visible = false
       continue
     }
@@ -351,9 +415,18 @@ export function updateLife(t: number, travel: number, dt: number, cam: T.Vector3
         Math.atan2(v.y, Math.hypot(v.x, v.z)),
         'YZX',
       )
-    animateAnimal(g, t + initial)
+    // Far silhouettes need fewer CPU skinning updates. Absolute phase keeps
+    // the same stroke when a swimmer comes back into the foreground.
+    if (cam.distanceToSquared(p) < 12 ** 2 || !(t - g.userData.lastPose < 0.085)) {
+      animateAnimal(g, t + initial)
+      g.userData.lastPose = t
+    }
   }
-  for (let a of shoals) a.update(travel, dt, cam, peaceful)
+  for (let a of shoals) {
+    if (showcase) a.mesh.visible = false
+    else a.update(travel, dt, cam, peaceful, economical)
+  }
+  castShadows(cam, !showcase)
   for (let m of beacons) {
     m.visible = !peaceful
     m.rotation.set(t * 0.43, t * 0.72, 0)
