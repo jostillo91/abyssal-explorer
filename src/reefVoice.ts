@@ -1,8 +1,10 @@
+import { coastClips, coastLines } from './coastVoice.ts'
 import { taleClips, taleLines } from './taleVoice.ts'
 import { biologyLines, biologyClips } from './biologyVoice.ts'
 // Complete phrases from the existing takes. Cut only in recorded silences.
 import { lines as story, clips as takes } from './voices.ts'
 export const lines = {
+  ...coastLines,
   ...story,
   ...taleLines,
   ...biologyLines,
@@ -15,6 +17,7 @@ export const lines = {
 }
 export type Line = keyof typeof lines
 export const clips = {
+  ...coastClips,
   ...takes,
   ...taleClips,
   ...biologyClips,

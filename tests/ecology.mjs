@@ -74,6 +74,7 @@ for (const [aspect, dt, offset] of [
         dolphin: b.islands.pursuit,
         manta: b.reef.filtering,
         clown: b.reef.hiding,
+        ...b.coast.active,
       }[id]
       if (p) views++
       if (book.watch(id, p, cam, dt)) awards++
@@ -89,5 +90,5 @@ b.reset()
 b.reef.feeding.update(new Vector3(-77, -698, -847), 0)
 assert.equal(b.reef.feeding.root.visible, false)
 console.log(
-  'Living ecosystems • 16 field trips, shelter response, camera checks, repeat visits and shell persistence passed',
+  'Living ecosystems • 28 field trips, shelter response, camera checks, repeat visits and shell persistence passed',
 )

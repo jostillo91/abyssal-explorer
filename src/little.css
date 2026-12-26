@@ -733,13 +733,13 @@
   background: radial-gradient(ellipse at 45% 38%, #045e7766, #00162ad9);
 }
 #little .specimens {
-  --bubble: min(20vw, 30vh, 156px);
+  --bubble: min(16vw, 29vh, 150px);
   display: flex;
   position: absolute;
   left: 50%;
   top: 54%;
   translate: -50% -50%;
-  width: calc(4.6 * var(--bubble));
+  width: calc(5.72 * var(--bubble));
   justify-content: center;
   align-items: center;
   gap: calc(0.17 * var(--bubble));
@@ -758,14 +758,14 @@
 }
 @media (max-aspect-ratio: 1/1) {
   #little .specimens {
-    --bubble: min(26vw, 22vh, 154px);
+    --bubble: min(26vw, 17vh, 154px);
     width: calc(3.4 * var(--bubble));
     top: 53%;
   }
 }
 @media (max-height: 435px) and (orientation: landscape) {
   #little .specimens {
-    --bubble: min(18vw, 28vh);
+    --bubble: min(16vw, 28vh);
     top: 57%;
   }
   #little .climb {

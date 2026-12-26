@@ -1,3 +1,4 @@
+import { Coast, isNewcomer } from './coast.ts'
 import * as T from 'three'
 import { inReef, route, landings, isPlace, type Place } from './routes.ts'
 import { Islands } from './islands.ts'
@@ -120,6 +121,7 @@ export class Companion {
   guardian?: Guardian
   school?: School
   islands?: Islands
+  coast?: Coast
   reef?: Reef
   enterReef(visit: Visit) {
     if (this.reef) return
@@ -129,12 +131,14 @@ export class Companion {
     this.school = new School()
     this.sea.add(this.school.root)
     this.islands = new Islands()
-    this.sea.add(this.reef.root, this.islands.root)
+    this.coast = new Coast()
+    this.sea.add(this.reef.root, this.islands.root, this.coast.root)
   }
   reset() {
     this.reef?.reset()
     this.school?.reset()
     this.islands?.reset()
+    this.coast?.reset()
     this.stop()
     this.emit = this.curiousUntil = 0
     this.lastCall = -8
@@ -224,7 +228,12 @@ export class Companion {
     this.pip.react('twirl')
   }
   fieldTrip(id: import('./biology.ts').AnimalID) {
-    if (id === 'manta') this.guideSwim(targets.find((a) => a.id === 'manta'))
+    if (isNewcomer(id)) {
+      const animal = this.coast!.spots.find((a) => a.id === id)!
+      this.guideSwim(animal)
+      this.berth = animal.view
+      this.course = route(this.position, this.berth)
+    } else if (id === 'manta') this.guideSwim(targets.find((a) => a.id === 'manta'))
     else if (id === 'clown') {
       // Frame the shelter from the sand channel even when the school is visiting the player.
       const home = this.reef!.nursery.root.position
@@ -328,6 +337,15 @@ export class Companion {
       }
     }
     const { yawStep, incline } = this.turn(d, dt)
+    if (guide && isNewcomer(guide.id)) {
+      if (Math.abs(yawStep) < 0.047 && Math.abs(incline - this.pitch) < 0.047) {
+        this.cancelRoute()
+        this.velocity.setScalar(0)
+        this.observe(guide)
+        this.pip.react('twirl')
+      }
+      return
+    }
     if (guide?.id === 'guard') {
       if (Math.abs(yawStep) < 0.048 && Math.abs(incline - this.pitch) < 0.048) {
         this.cancelRoute()
@@ -504,11 +522,21 @@ export class Companion {
       this.playLine(a.id === 'turtle' ? 'turtleFact' : 'jellyFact')
     }
   }
+  private observe(animal: Target) {
+    if (!isNewcomer(animal.id)) return
+    this.friend = animal
+    this.focusUntil = this.time + 10.6
+    this.come = this.curiousUntil = 0
+    this.coast?.trigger(animal.id, this.time)
+    this.onStudy(animal.id)
+  }
   point(cam: T.PerspectiveCamera, x: number, y: number) {
     const dir = new V(x, y, 0.5).unproject(cam).sub(cam.position).normalize()
     let best: Target | undefined,
       score = 2
-    for (const a of this.reef ? [...this.reef.spots, ...this.islands!.spots, ...targets] : targets) {
+    for (const a of this.reef
+      ? [...this.reef.spots, ...this.islands!.spots, ...this.coast!.spots, ...targets]
+      : targets) {
       if (a.id === 'rainbow' && a.point.distanceTo(cam.position) > 6) continue
       if (
         ['shark', 'siren', 'eel', 'squid', 'oracle', 'helm', 'dial', 'lens'].includes(a.id) ||
@@ -529,6 +557,11 @@ export class Companion {
     }
     this.cancelRoute()
     if (best) {
+      if (isNewcomer(best.id)) {
+        this.observe(best)
+        this.pip.react('wink')
+        return
+      }
       if (best.id === 'anemone') {
         this.reef?.touch(best, this.time, this.quiet)
         this.onStudy('clown')
@@ -588,6 +621,7 @@ export class Companion {
       size = 0.276 * s ** 0.78
     p.scale.setScalar(size)
     this.reef?.update(cam, t, dt, this.reduced)
+    this.coast?.update(eye, t, this.quiet)
     this.islands?.update(
       eye,
       t,
@@ -613,7 +647,7 @@ export class Companion {
       this.pip.react('wink')
       this.playLine('letsSwim')
     }
-    if (!rescue && !this.following && t > this.check) {
+    if (!rescue && !this.following && t > this.focusUntil && t > this.check) {
       this.check = t + 0.55
       if (t > this.come && t > this.curiousUntil + 4 && !this.moving) {
         const a = targets.find(
@@ -652,6 +686,9 @@ export class Companion {
       h * (rescue ? 0.028 + 0.044 * sin(t * 1.77) : 0.048 + 0.092 * sin(t * 1.77)),
       -z,
     )
+    // Give the flukes, clam and camouflaged eyes the middle of the screen.
+    if (t < this.focusUntil && this.friend && isNewcomer(this.friend.id))
+      goal.set(-0.53 * h * s, (this.friend.id === 'octopus' ? 0.42 : -0.4) * h, -z)
     if (guarding) goal.set(-0.63 * h * s, 0.46 * h, -z)
     goal.applyQuaternion(cam.quaternion).add(eye)
     if (this.following && eye.distanceTo(this.route) > 2.7) {

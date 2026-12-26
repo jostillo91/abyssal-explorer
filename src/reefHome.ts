@@ -1,3 +1,4 @@
+import { isNewcomer, coastal } from './coast.ts'
 import * as T from 'three'
 import { animal, animateAnimal, Skin } from './animals.ts'
 import { sin, cos, pi, tau, dress } from './ocean.ts'
@@ -301,7 +302,8 @@ function pot(id: string) {
 }
 function visitor(id: AnimalID) {
   const g = new T.Group()
-  if (id === 'horse') seahorse(g)
+  if (isNewcomer(id)) g.userData.animate = coastal(id, g)
+  else if (id === 'horse') seahorse(g)
   else if (id === 'coral') planting(g, 0).position.y = -0.55
   else if (id === 'clown' || id === 'dolphin') g.add(id === 'clown' ? clownfish() : dolphin())
   else {
@@ -357,8 +359,8 @@ export class ReefHome {
     this.light = lamp(this.objects[0])
     rail(this.shelf)
     this.bubbles = drift(this.port, 17, 0.018, 0xb9ffff)
-    for (let i = 0; i < 7; i++) {
-      const a = (i - 3) * 0.305,
+    for (let i = 0; i < friends.length; i++) {
+      const a = (i - (friends.length - 1) / 2) * 0.222,
         x = 1.29 * sin(a),
         y = 1.29 * cos(a)
       const star = new Skin()
@@ -507,6 +509,9 @@ export class ReefHome {
       horse: 0.93,
       manta: 0.32,
       coral: 0.92,
+      octopus: 0.59,
+      otter: 0.61,
+      whale: 0.56,
     }[id]
     a.position.set(
       -1.98 * enter + (reduced || id === 'coral' ? 0 : 0.14 * sin(t)),
@@ -521,7 +526,8 @@ export class ReefHome {
     )
     a.scale.setScalar(scale * (1 + 0.79 * l.radius * tangent))
     const body = a.children[0] as T.Group
-    if (id === 'clown' || id === 'dolphin') beat(body, t, id === 'dolphin')
+    if (isNewcomer(id)) a.userData.animate(t, 100, true)
+    else if (id === 'clown' || id === 'dolphin') beat(body, t, id === 'dolphin')
     else if (id !== 'horse' && id !== 'coral') animateAnimal(body, t)
     this.bubbles?.((i) => {
       const age = (i * 0.311 + t * 0.135) % 1

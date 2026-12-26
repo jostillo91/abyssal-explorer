@@ -1,4 +1,5 @@
 // Close-ups live in the reef scene, independently of either diver's saved pose.
+import { coastal, isNewcomer } from './coast.ts'
 import * as T from 'three'
 import { animal, animateAnimal, Skin } from './animals.ts'
 import { dress, pi, tau, cos, sin, smooth, clamp } from './ocean.ts'
@@ -15,6 +16,9 @@ export const lessons = {
   manta: ['Manta ray feeding', 'learnManta', 8.5],
   horse: ['Seahorse camouflage', 'learnHorse', 7.9],
   coral: ['Coral polyps', 'learnCoral', 7.0],
+  octopus: ['Octopus camouflage', 'learnOctopus', 10.05],
+  otter: ['Sea otter tools', 'learnOtter', 10.6],
+  whale: ['Humpback whale flukes', 'learnWhale', 10.5],
 } as const
 export type AnimalID = keyof typeof lessons
 export const friends = Object.keys(lessons) as AnimalID[]
@@ -369,8 +373,19 @@ const bearing: Record<AnimalID, number> = {
   clown: 0.99,
   horse: -1.62,
   coral: 1.55,
+  octopus: 0,
+  otter: -0.7,
+  whale: 1.12,
   jelly: 2.1,
   manta: -2.5,
+}
+function closeUp(id: Parameters<typeof coastal>[0]) {
+  return (g: T.Group): Shot => {
+    const play = coastal(id, g)
+    return (t, age, quiet) => {
+      play(t, age, quiet)
+    }
+  }
 }
 const shots: Record<AnimalID, (g: T.Group) => Shot> = {
   turtle,
@@ -380,6 +395,9 @@ const shots: Record<AnimalID, (g: T.Group) => Shot> = {
   manta,
   horse: weeds,
   coral: colony,
+  octopus: closeUp('octopus'),
+  otter: closeUp('otter'),
+  whale: closeUp('whale'),
 }
 export class LivingOcean {
   root = new T.Group()
@@ -474,7 +492,13 @@ export class LivingOcean {
     this.root.position.set(0, -depth, 9.35)
     const yaw = bearing[this.id]
     this.root.rotation.y = yaw + this.heading
-    const base = this.id === 'coral' ? -0.31 : this.id === 'turtle' ? 0.12 + 0.15 * rise : -0.04
+    const base = isNewcomer(this.id)
+      ? -0.2
+      : this.id === 'coral'
+        ? -0.31
+        : this.id === 'turtle'
+          ? 0.12 + 0.15 * rise
+          : -0.04
     const anchored = ['clown', 'horse', 'coral'].includes(this.id)
     // Keep the eye above the reef ledge and below the waterline.
     const minimum = Math.max(anchored ? -0.89 : -1.03, -Math.asin(clamp((depth - 0.14) / distance)))

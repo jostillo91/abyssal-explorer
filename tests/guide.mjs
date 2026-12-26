@@ -79,7 +79,8 @@ for (const start of [
   for (const id of friends) {
     b.reset()
     b.position.set(...start)
-    let here
+    let here, studied
+    b.onStudy = (animal) => (studied = animal)
     b.onLand = (k) => (here = k)
     const dt = 0.1
     let t = 0
@@ -93,8 +94,17 @@ for (const start of [
       cam.updateMatrixWorld()
       b.tick(cam, dt, 0)
     }
+    const visitor = b.coast.spots.find((a) => a.id === id)
+    if (visitor) {
+      assert.equal(studied, id)
+      const p = visitor.point.clone().project(cam)
+      assert(Math.abs(p.x) < 0.2 && Math.abs(p.y) < 0.2)
+      studied = undefined
+      b.point(cam, p.x, p.y)
+      assert.equal(studied, id)
+    }
     if (b.following || here !== habitat[id]) misses.push([start, id, b.position.toArray(), here])
   }
 }
 assert.deepEqual(misses, [])
-console.log('Field guide • favorites, 3D turns, feeding, waterline and 28 guided trips passed')
+console.log('Field guide • favorites, 3D turns, feeding, waterline and 40 guided trips passed')

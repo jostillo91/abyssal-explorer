@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.12.0
+# Abyssal Explorer 9.13.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -46,7 +46,7 @@ At the end, choose the curved arrow to replay, the shell for more stories or the
 Tap the **pink shell house above the joystick** during a swim, press **N**, or use D-pad down. The plain house at the top still returns you to the starting reef. Tap **X** in the room to resume your previous swim.
 
 - Tap the lantern bubble to change the room color. The other two bubbles switch keepsakes and planters. A gold star on the house or a bubble means there's something new to try.
-- Tap the little picture beside the porthole to change visitors. All seven are available from the start. Favorites come first on the first visit and have a heart. After that, the game remembers the last visitor you picked.
+- Tap the little picture beside the porthole to change visitors. All ten are available from the start. Favorites come first on the first visit and have a heart. After that, the game remembers the last visitor you picked.
 - Tap the window to open Pip’s narrated close-up. The **X** brings you back to your room. Each new completed observation adds a star above the window. Picking the habitat map from a lesson takes you out for a swim instead.
 - Use the arrow keys and Enter, or the left stick and bottom face button, to select a control. **Escape** closes the room. The speaker repeats Pip’s bubble hint.
 
@@ -88,7 +88,7 @@ Arrive with Pip or swim close to the landmark for a gold star. Visit again to re
 
 In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or use the left gamepad face button. Pick a picture. The pictures stay in the same places, and a ripple suggests a discovery. A visit to an animal or its habitat can change that suggestion.
 
-- Pick any picture, including a silhouette, to hear Pip. A full observation fills in the picture and earns a gold star. The suggested picture and favorites show their colors early.
+- Pick any picture, including a silhouette, to hear a narration. A full observation fills in the picture and earns a gold star. The suggested picture, favorites and three coastal visitors show their colors early.
 - Drag across the water, use **WASD** or move the right stick to turn the view. The circular arrow or **T** spins it once. With reduced motion, each press turns it a quarter turn.
 - Tap the water or press **Enter** to see the behavior. The speaker or **R** replays the original scene. After earning a star, tap Pip for a bonus recording about the turtle, jellyfish or clownfish.
 - Tap the heart or **F** to favorite an animal. In the picture collection, the heart filters favorites once you have at least one. Tap it again to see everyone. The next arrow respects this filter.
@@ -104,8 +104,11 @@ In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or
 | Manta ray | Send a cloud of plankton toward its mouth | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/giant-manta-ray) |
 | Seahorse | Spot the curled tail, then tap to watch it suck up a tiny shrimp | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/big-belly-seahorse) |
 | Coral | Watch a polyp draw in drifting food | [NOAA Ocean Service](https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html) |
+| Octopus | Make the skin match the rock, then look for the eyes | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus) |
+| Sea otter | Watch the otter crack a clam against a rock | [BC Wildlife Branch](https://www.env.gov.bc.ca/wld/documents/seaotter.pdf) |
+| Humpback whale | Tap the tail to see the flukes beat up and down | [NOAA](https://repository.library.noaa.gov/view/noaa/36049/noaa_36049_DS1.pdf) |
 
-The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
+Pearl narrates the three coastal discoveries. Tap again to repeat an action or use the speaker for the full recording. The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
 
 ### Ocean Guardian
 
@@ -125,8 +128,11 @@ Look for the pink shell in the marine encyclopedia. On an animal’s close-up, a
 | Dolphin | Dolphin Lagoon | Watch the silver fish scatter and regroup as two dolphins pursue them. Follow the colored rings out and back. |
 | Seahorse | Kelp Forest | Watch the snout closely for the short upward movement as a shrimp drifts by. |
 | Manta ray | Near a swimming ray | Look for a stream of golden plankton flowing toward its mouth. Tap the ray to make the stream easier to see. |
+| Octopus | Rocky channel behind the starting point | Watch the orange arms and mantle change color. |
+| Sea otter | Near the surface east of the kelp forest | Look for the two halves of the clam opening. |
+| Humpback whale | Open water southeast of the starting point | Look for a stronger tail stroke and a trail of bubbles. |
 
-A shell flies to the magnifying glass when you keep the behavior in view. Each of the four shells is awarded once and saved in this browser under `abyssal.pip.sightings.v1`. The stars for watching close-ups and the hearts for greeting animals are separate. Guided observation in the lagoon and forest gives the animals time on screen. Use the main ocean map for the usual baby fish rescues.
+A shell flies to the magnifying glass when you keep the behavior in view. Each of the seven shells is awarded once and saved in this browser under `abyssal.pip.sightings.v1`. The stars for watching close-ups and the hearts for greeting animals are separate. Guided observation in the lagoon and forest gives the animals time on screen. Use the main ocean map for the usual baby fish rescues.
 
 The game uses enlarged prey, slowed feeding and illustrative echo trails. The dolphin school escapes on every pass. Further reading includes [NOAA on bottlenose dolphins](https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/science) and the aquarium and fisheries references above.
 

@@ -1,3 +1,4 @@
+import { newcomers } from './coast.ts'
 import * as T from 'three'
 import { Skin, eye } from './animals.ts'
 import { drift, model, ring, tentacles, tinyShrimp } from './biologyArt.ts'
@@ -6,7 +7,7 @@ import { echoClicks, note } from './audio.ts'
 import { targets, visible } from './life.ts'
 import { floor } from './world.ts'
 
-export const behaviors = ['clown', 'horse', 'manta', 'dolphin'] as const
+export const behaviors = ['clown', 'horse', 'manta', 'dolphin', ...newcomers] as const
 export type Behavior = (typeof behaviors)[number]
 export const shellKey = 'abyssal.pip.sightings.v1'
 export class Sightings {

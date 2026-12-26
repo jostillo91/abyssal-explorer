@@ -45,7 +45,7 @@ reload.open(complete)
 assert.equal(reload.friend, 'dolphin')
 assert.deepEqual(reload.chosen, home.chosen)
 assert(reload.stars.every((s) => s.visible))
-assert.equal(reload.visitors.length, 7)
+assert.equal(reload.visitors.length, friends.length)
 const cycle = (k) => {
   const seen = new Set()
   for (let i = 0; i < 12; i++) {
@@ -64,7 +64,7 @@ assert.equal(r.friend, 'horse')
 assert.equal(r.chosen.souvenir, 'guardian')
 assert.equal(r.chosen.planter, 'aqua')
 const visitors = new Set()
-for (let i = 0; i < 7; i++) {
+for (let i = 0; i < friends.length; i++) {
   visitors.add(r.friend)
   for (const [w, h] of [
     [320, 742],
@@ -130,5 +130,5 @@ assert.equal(rewards.gift('planter'), 'aqua')
 rewards.swap('planter')
 assert(!rewards.hasGift(rescue))
 console.log(
-  'Reef home • 7 visitors, 8 layouts, 15 decorations, unlocks, favorites, reload, invalid saves and restricted storage passed',
+  'Reef home • 10 visitors, 8 layouts, 15 decorations, unlocks, favorites, reload, invalid saves and restricted storage passed',
 )

@@ -24,7 +24,7 @@ assert.equal(new LivingOcean().saved.size, 1)
 stored = '[]'
 const ocean = new LivingOcean()
 const cam = new PerspectiveCamera(78, 0.46, 0.055, 130)
-assert.equal(friends.length, 7)
+assert.equal(friends.length, 10)
 for (const id of friends) {
   const [, line, duration] = lessons[id]
   const audio = Buffer.from(clips[line], 'base64')
@@ -69,10 +69,37 @@ for (const id of friends) {
   cam.fov = 78
   cam.updateProjectionMatrix()
 }
-assert.equal(writes, 7)
+assert.equal(writes, friends.length)
 assert.deepEqual([...new LivingOcean().saved], friends)
 delete globalThis.localStorage
 const offline = new LivingOcean()
 offline.begin('turtle')
 assert.equal(offline.frame(cam, 9, true, false), true)
-console.log('7 living ocean encounters, narration, taps, surface crossing, replay, and local progress passed')
+console.log(
+  '10 living ocean encounters, narration, taps, surface crossing, replay, and local progress passed',
+)
+
+// The new encounters must respond to taps even before their automatic demonstration.
+for (const id of ['octopus', 'otter', 'whale']) {
+  ocean.begin(id)
+  const subject = ocean.root.children[0]
+  const read = () => {
+    if (id === 'otter') return [subject.children[0].children[1].children[2].rotation.z]
+    const mesh =
+      id === 'octopus' ? subject.children[1].children[0].children[0] : subject.children[0].children[0]
+    return mesh.geometry.attributes[id === 'octopus' ? 'color' : 'position'].array.slice()
+  }
+  ocean.frame(cam, 0.1, true, false)
+  const before = read()
+  assert(ocean.tap())
+  for (let j = 0; j < 15; j++) ocean.frame(cam, 0.1, true, false)
+  const after = read()
+  assert(
+    after.some((value, i) => Math.abs(value - before[i]) > 0.1),
+    id,
+  )
+  if (id !== 'whale') {
+    for (let j = 0; j < 35; j++) ocean.frame(cam, 0.1, true, false)
+    assert.deepEqual(read(), before)
+  }
+}

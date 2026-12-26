@@ -6,6 +6,8 @@ import { crest } from './guardianArt.ts'
 import { Sightings, behaviors, type Behavior } from './ecology.ts'
 import { pages, ports, Passport, tabIcons } from './openWater.ts'
 import { LivingOcean, lessons, friends, isFriend, type AnimalID } from './biology.ts'
+import { isNewcomer } from './coast.ts'
+import { coastPicture } from './coastPicture.ts'
 import type * as T from 'three'
 import { stops, collectible, type Visit } from './reef.ts'
 import { places, isPlace, type Place } from './routes.ts'
@@ -89,7 +91,8 @@ for (const id of tales) names['tale-' + id] = titles[id]
 for (const [i, task] of tasks.entries()) names['care' + i] = task
 for (const port of ports) names[port.key] = port.title
 for (const id of friends) names['learn-' + id] = lessons[id][0]
-const picture = (id: AnimalID) => art(id === 'horse' ? 'forest' : id === 'clown' ? 'fish' : id)
+const picture = (id: AnimalID) =>
+  isNewcomer(id) ? coastPicture(id) : art(id === 'horse' ? 'forest' : id === 'clown' ? 'fish' : id)
 function button(id: string, body: string, classes = '') {
   return `<button data-pip="${id}" aria-label="${names[id]}" class="${classes}">${body}</button>`
 }
@@ -380,6 +383,9 @@ export class Little {
       dolphin: b.islands?.pursuit,
       horse: b.islands?.feeding,
       manta: b.reef?.filtering,
+      octopus: b.coast?.active.octopus,
+      otter: b.coast?.active.otter,
+      whale: b.coast?.active.whale,
     }
     for (const id of behaviors) {
       const point = active[id]
@@ -453,6 +459,7 @@ export class Little {
     this.buddy.onLand = (id, watch) => this.arrive(id, watch)
     this.buddy.onStudy = (id) => {
       if (isFriend(id)) this.suggest(id)
+      if (isNewcomer(id)) this.respond(lessons[id][1])
       if (id === 'manta' && !this.speaking && !this.buddy.school?.remaining) this.say('learnManta', false)
     }
     const saved = preferences(this.buddy.reduced)
@@ -918,7 +925,11 @@ export class Little {
           (life.favorites.has(id) ? '<b>' + art('heart') + '</b>' : ''),
         'orb memory' +
           (met ? ' met' : '') +
-          (id === lead ? ' shine' : !met && !shell && !life.favorites.has(id) ? ' shadowFriend' : ''),
+          (id === lead
+            ? ' shine'
+            : !met && !shell && !isNewcomer(id) && !life.favorites.has(id)
+              ? ' shadowFriend'
+              : ''),
       )
     })
     this.root.innerHTML =
