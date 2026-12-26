@@ -5,7 +5,7 @@ import { Little } from '../src/little.ts'
 import { Companion } from '../src/companion.ts'
 import { LivingOcean } from '../src/biology.ts'
 import { ReefHome } from '../src/reefHome.ts'
-import { Gear } from '../src/equipment.ts'
+import { Gear, collectionKey } from '../src/equipment.ts'
 import { journeyClips, journeyLines } from '../src/journeyVoice.ts'
 const store = new Map()
 globalThis.localStorage = { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) }
@@ -38,6 +38,16 @@ for (let j = 0; j < 8; j++) gear.capture({ width: 1920, height: 1080 })
 assert.equal(gear.photos.length, 6)
 assert.deepEqual(new Gear().photos, gear.photos)
 assert(gear.photos[0].endsWith(Buffer.from('snap7').toString('base64')))
+gear.goal = gear.focus = 'turtle'
+gear.capture({ width: 1920, height: 1080 })
+const turtle = gear.photos[0]
+assert.equal(gear.goal, undefined)
+gear.focus = undefined
+for (let i = 0; i < 7; i++) gear.capture({ width: 1920, height: 1080 })
+assert.equal(new Gear().collection.turtle, turtle)
+assert(!gear.photos.includes(turtle))
+store.set(collectionKey, JSON.stringify({ whale: 'not an image', coral: turtle, other: turtle }))
+assert.deepEqual(new Gear().collection, { coral: turtle })
 delete globalThis.document
 const field = new FieldScene()
 const cam = new PerspectiveCamera(78, 0.46, 0.055, 130)

@@ -12,7 +12,7 @@ Tap the yellow fish on the dive screen or open the Dive menu and choose **Play w
 
 ### Guardians of the Living Reef
 
-In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pearl voices the six adventures. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or open the prize to try your gear. You can always leave and swim anywhere.
+In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pearl voices the six adventures. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or tap the prize to use your new gear right away. You can always leave and swim anywhere.
 
 | Adventure | What to do | Reward |
 | --- | --- | --- |
@@ -25,9 +25,15 @@ In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). P
 
 Tap the shell house at the top left (**L** or D-pad left) for the chapter ribbon, equipment, underwater room, stories, rescues and hearts. Choose any earned chapter to replay. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
 
+### Wildlife photography
+
+After the manta adventure, tap the camera prize or choose the camera in the shell house. Look for the corner marks around an animal. The small picture beside the shutter shows which animal will be added. Gold corners mean you have not photographed that animal yet.
+
+The album in the shell house tracks ten marine subjects. Tap an empty picture to take a guided trip with Pip and the camera. Tap the shutter when the camera button lights up. A saved portrait plays the animal’s recorded lesson when you open it. The latest portrait for each species stays in the album even after the six recent shots change. The album lives on this device and also works for the current session when browser storage is blocked.
+
 New coral and fish appear near the starting reef after each chapter. Coral grows over a day, even while the game is closed. The sky cycles in just under five minutes. The sun or moon in the equipment screen switches to a fixed time for that outing. On WebGL, look up for rain ripples. Gentle mode skips showers and Pip's occasional game of hide and seek. Look for a glowing ring around Pip and tap her to play.
 
-Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1` and `abyssal.pip.camera.v1`. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
+Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1`, `abyssal.pip.camera.v1` and `abyssal.pip.wildlife.v1`. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
 
 ### Free swim
 
@@ -297,6 +303,8 @@ npm test
 npm run build
 npm run preview
 ```
+
+For the touchscreen playtest, run `npm run build`, install `playwright-core@1.56.1` locally with `npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1`, and run `node tests/mobile.mjs` on a machine with Chrome installed. The test uses an isolated browser profile and stores screenshots under `test-results/`.
 
 Use `npm run dev -- --host` on a trusted local network to try a phone on the same Wi-Fi. Use the network address printed by Vite. The hosted game loads longer voice clips from its own static assets as needed. Keep the entire assets directory with index.html. The standalone version includes all recordings. Use `npm run release` to regenerate the offline HTML and source ZIP in dist.
 

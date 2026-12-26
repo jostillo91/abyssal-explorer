@@ -208,11 +208,11 @@ export class Little {
       'stories',
       'guard',
       'album',
-      'follow',
       'reef',
       'sky',
-      ...rewards.slice(0, Math.min(n, 4)),
+      ...rewards.slice(0, Math.min(n, 2)),
       ...(n >= 2 ? ['gallery'] : []),
+      ...rewards.slice(2, Math.min(n, 4)),
     ]
   }
   private deck() {
@@ -223,6 +223,7 @@ export class Little {
       this.root.innerHTML =
         '<div class="shore">' +
         back +
+        iconButton(this.muted ? 'silent' : 'repeat') +
         '</div><div class="snapshots">' +
         this.photoGrid() +
         '</div><output hidden></output>'
@@ -235,7 +236,6 @@ export class Little {
       stories: shellIcon,
       guard: crest,
       album: art('heart'),
-      follow: art('pip'),
       reef: glyph(icons.home),
       sky:
         (this.night ?? (this.sunTime % 290 > 72 && this.sunTime % 290 < 218))
@@ -289,6 +289,7 @@ export class Little {
     this.invited = true
     this.buddy.peekUntil = 0
     this.advertised = true
+    this.gear.goal = undefined
     this.wantGarden = id === 'garden'
     this.finalCue = false
     if (id === 'garden') {
@@ -416,6 +417,7 @@ export class Little {
   afterRender(canvas: HTMLCanvasElement) {
     if (!this.gear.pending) return
     this.gear.pending = false
+    this.buddy.pip.root.visible = true
     if (!this.swimming) return
     const id = this.gear.focus
     const first = id && !this.gear.collection[id]
@@ -430,6 +432,7 @@ export class Little {
         this.suggest(id)
         if (!this.buddy.reduced) this.burst(50, 41, 12)
         if (!this.muted) note(880, 1320, 0.28, 0.15, 0.15)
+        if (friends.every((friend) => this.gear.collection[friend])) this.respond('questFinal')
       }
       this.root.append(img)
       img.onanimationend = () => img.remove()
@@ -479,6 +482,10 @@ export class Little {
     }
     if (this.mode === 'photos') {
       this.stop()
+      if (id === 'repeat' || id === 'silent') {
+        this.say(typeof this.photo === 'string' ? lessons[this.photo][1] : 'questCamera', false)
+        return true
+      }
       if (id === 'back' && this.photo === -1) this.mode = 'deck'
       const subject = id.slice(6)
       if (id.startsWith('photo-') && isFriend(subject)) {
@@ -508,6 +515,7 @@ export class Little {
         this.photo = -1
         this.mode = 'photos'
         this.render()
+        this.say('questCamera', false)
       } else if (id === 'journey') this.startChapter(p.next)
       else if (id.startsWith('chapter')) {
         const i = Number(id.slice(7))
@@ -799,6 +807,8 @@ export class Little {
     this.sanctuary.update(this.progress, cam.position, this.sunTime, this.day)
     if (this.gear.tool === 'camera') {
       this.gear.aim(cam, buddy, this.root.querySelector('.photoMark')!)
+      // Omit Pip only for a wildlife exposure. Ordinary snapshots can still include Pip.
+      if (this.gear.focus && this.gear.pending) buddy.pip.root.visible = false
       const shutter = this.get('useTool')!
       const target = this.gear.goal ?? this.gear.focus
       if (shutter.dataset.subject !== (target ?? '')) {
@@ -837,12 +847,13 @@ export class Little {
     const mission = this.get('journey')!
     mission.classList.toggle(
       'busy',
-      !!(buddy.following || buddy.school?.remaining || (garden.active && !garden.finished)),
+      !!(this.gear.goal || buddy.following || buddy.school?.remaining || (garden.active && !garden.finished)),
     )
     if (
       buddy.time > this.nextNudge &&
       !this.speaking &&
       !buddy.moving &&
+      !this.gear.goal &&
       !buddy.following &&
       !garden.active &&
       !buddy.school?.remaining &&
@@ -1212,6 +1223,11 @@ export class Little {
       )
     const islands = this.buddy.islands!
     const school = this.buddy.school!
+    if (this.gear.tool === 'camera' && this.gear.goal && this.gear.goal === this.recommended) {
+      islands.play(id, this.buddy.time, true)
+      islands.celebrate(id, this.buddy.time)
+      return
+    }
     if (watch && (id === 'lagoon' || id === 'forest')) {
       // Let the animal finish its behavior without rescue bubbles covering it.
       islands.play(id, this.buddy.time, true)
@@ -1868,6 +1884,7 @@ export class Little {
     this.root.style.setProperty('--suit', colors[this.progress.color])
     this.root.classList.toggle('piloting', this.swimming && this.gear.tool === 'sub')
     this.buddy.cruisingSub = this.gear.tool === 'sub'
+    this.buddy.photographing = this.gear.tool === 'camera'
     if (this.onMission) {
       this.missionScreen()
       return
@@ -2163,6 +2180,7 @@ export class Little {
         this.stop()
         this.recommended = undefined
         this.mode = 'play'
+        this.gear.goal = undefined
         this.buddy.travelTo(destination)
         this.render()
         this.lastSwimLine = 'letsSwim'
@@ -2208,6 +2226,7 @@ export class Little {
       return
     }
     if (this.swimming && id === 'map') {
+      if (this.buddy.following) this.gear.goal = undefined
       this.buddy.cancelRoute(false)
       this.mode = 'map'
       this.render()
@@ -2222,6 +2241,7 @@ export class Little {
       return
     }
     if (this.swimming && id === 'reef') {
+      this.gear.goal = undefined
       this.stop()
       this.page = 0
       this.recommended = undefined
@@ -2295,7 +2315,8 @@ export class Little {
       this.buddy.pip.react(this.progress.games ? 'wink' : this.progress.visits > 1 ? 'twirl' : 'delight')
       this.render()
       if (!this.muted) note(460, 780, 0.36, 0.25)
-      this.respond('friends')
+      if (this.progress.finished || this.simple) this.respond('friends')
+      else this.showQuestHint()
       return
     }
     if (id === 'home' && this.mode === 'exit') {

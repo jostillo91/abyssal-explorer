@@ -48,6 +48,13 @@ export class Gear {
   // Read in the render callback while the WebGL drawing buffer is still valid.
   capture(source: HTMLCanvasElement) {
     this.pending = false
+    try {
+      return this.encode(source)
+    } catch {
+      return
+    }
+  }
+  private encode(source: HTMLCanvasElement) {
     const card = document.createElement('canvas'),
       scale = Math.min(1, 640 / Math.max(source.width, source.height))
     card.width = Math.round(source.width * scale)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
 import { LivingOcean, favoritesKey, friends, oceanKey } from '../src/biology.ts'
+import { Gear } from '../src/equipment.ts'
 import { Companion } from '../src/companion.ts'
 import { setup } from '../src/scene.ts'
 import { updateLife } from '../src/life.ts'
@@ -66,6 +67,8 @@ for (const aspect of [0.45, 1, 2.25]) {
 setup()
 const b = new Companion(() => {})
 b.enterReef(() => {})
+const gear = new Gear()
+const marker = { style: {}, classList: { toggle() {} } }
 const habitat = { horse: 'forest', dolphin: 'lagoon', jelly: 'cave', coral: 'rainbow' }
 const misses = []
 cam.aspect = 0.46
@@ -94,6 +97,23 @@ for (const start of [
       cam.updateMatrixWorld()
       b.tick(cam, dt, 0)
     }
+    gear.goal = id
+    gear.pending = true
+    let framed = false
+    for (let j = 0; j < 50; j++) {
+      gear.aim(cam, b, marker)
+      if (gear.focus === id) {
+        framed = true
+        assert(!marker.hidden)
+        break
+      }
+      t += dt
+      updateLife(t, t, dt, b.position, true)
+      b.move(cam, dt)
+      cam.updateMatrixWorld()
+      b.tick(cam, dt, 0)
+    }
+    assert(framed, 'Missing camera subject ' + id + ' from ' + start)
     const visitor = b.coast.spots.find((a) => a.id === id)
     if (visitor) {
       assert.equal(studied, id)
@@ -107,4 +127,4 @@ for (const start of [
   }
 }
 assert.deepEqual(misses, [])
-console.log('Field guide • favorites, 3D turns, feeding, waterline and 40 guided trips passed')
+console.log('Field guide • favorites, 3D turns, feeding, waterline and 40 guided photo trips passed')

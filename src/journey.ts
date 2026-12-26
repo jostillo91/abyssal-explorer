@@ -106,7 +106,64 @@ type Role =
   | 'manta'
   | 'whale'
   | 'turtle'
-function actor(role: Role): Actor {
+// A rocky shelf with overlapping encrusting corals under the anemone.
+// Keep the tallest branches low so they never hide a choice or Dot.
+function shelf(root: T.Group, seed: number, shelter: boolean) {
+  const rock = new Skin()
+  const dark = new T.Color(0x182957),
+    light = new T.Color(0x70aaa0)
+  const edge = (a: number, t: number) =>
+    0.58 +
+    Math.min(t, 3) * 0.22 +
+    0.086 * sin(3 * a + t * 5 + seed) +
+    0.075 * cos(7 * a - t * 3 + seed) +
+    0.04 * sin(11 * a + 17 * t)
+  rock.grid(
+    54,
+    36,
+    (u, v) => {
+      const t = 8.0 * u * u,
+        a = v * 2 * pi
+      const r = edge(a, t) * (shelter ? 1.14 : 1) * smooth(0, 0.08, t)
+      const grain = sin(24 * a + 32 * t + cos(8 * a)) * sin(14 * t + a * 5)
+      const x = r * cos(a) + 0.09 * sin(t * 5 + seed)
+      const y = (shelter ? -0.39 : -0.09) - t + 0.07 * sin(3 * a + seed) * r
+      const z = 0.81 * r * sin(a) - 0.11
+      const tint = 0.49 + 0.14 * grain + 0.16 * cos(a * 5 + sin(7 * t)) - 0.14 * t
+      return [x, y, z, dark.clone().lerp(light, Math.max(0.03, tint))]
+    },
+    true,
+    true,
+  )
+  for (let j = 0; j < 13; j++) {
+    const a = seed + j * 2.41,
+      t = 0.21 + (j % 5) * 0.225
+    const x = 0.68 * cos(a),
+      z = 0.54 * sin(a) - 0.07
+    const r = 0.135 + 0.085 * (1 + cos(17 * a))
+    const y = (shelter ? -0.49 : -0.15) - t
+    const rim = new T.Color(0xffc883),
+      body = new T.Color(j % 2 ? 0xac4b53 : 0xc2633b)
+    rock.grid(
+      5,
+      14,
+      (u, v) => {
+        const angle = 2 * pi * v
+        const w = r * sin(pi * u) * (1 + 0.13 * sin(4 * angle + j) + 0.11 * sin(7 * angle))
+        return [
+          x + w * cos(angle),
+          y + 0.05 * cos(pi * u) + w * (0.2 + 0.15 * sin(angle * 3)),
+          z + w * sin(angle),
+          body.clone().lerp(rim, 0.76 * Math.pow(sin(pi * u), 9)),
+        ]
+      },
+      true,
+      true,
+    )
+  }
+  model(root, rock)
+}
+function actor(role: Role, index: number): Actor {
   const root = new T.Group()
   let animate: Actor['animate'] = () => {}
   if (role === 'dot' || role === 'dolphin') {
@@ -120,9 +177,7 @@ function actor(role: Role): Actor {
     g.scale.setScalar(0.69)
     g.position.y = 0.34
     animate = tentacles(g)
-    const base = new Skin()
-    base.ell([0, -3.4, 0], [0.82, 3.05, 0.74], 0x56436a, 18, 12)
-    model(root, base)
+    shelf(root, 2.6, true)
   } else if (role === 'rock') {
     const s = new Skin()
     for (let i = 0; i < 4; i++) {
@@ -139,25 +194,7 @@ function actor(role: Role): Actor {
         19,
       )
     }
-    s.grid(
-      18,
-      32,
-      (u, v) => {
-        const a = 2 * pi * v,
-          r = 0.59 + 0.43 * u + 0.05 * sin(7 * a + 7 * u) + 0.07 * cos(5 * a - 3 * u)
-        return [
-          r * cos(a),
-          -0.27 - 7 * u,
-          0.86 * r * sin(a),
-          new T.Color(0x2c395d).lerp(
-            new T.Color(0x829a87),
-            0.42 + 0.22 * cos(a * 7 + u * 21) + 0.14 * sin(8 * a),
-          ),
-        ]
-      },
-      true,
-      true,
-    )
+    shelf(root, 0.75 + index * 2.1, false)
     model(root, s)
   } else if (role === 'star') {
     const a = starfish()
@@ -172,6 +209,10 @@ function actor(role: Role): Actor {
     root.add(g)
     g.scale.setScalar(role === 'octopus' ? 0.83 : 0.71)
     const play = coastal(role, g)
+    if (role === 'octopus') {
+      g.children[0].visible = false
+      shelf(root, 1.65, false)
+    }
     animate = (t, won) => {
       play(t, role === 'octopus' ? 1.8 + 3 * won : 100, true)
     }
@@ -259,7 +300,7 @@ export class FieldScene {
       counts.set(role, n + 1)
       const cache = this.cache.get(role) ?? []
       this.cache.set(role, cache)
-      const a = cache[n] ?? (cache[n] = actor(role))
+      const a = cache[n] ?? (cache[n] = actor(role, n))
       this.root.add(a.root)
       return a
     })
