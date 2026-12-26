@@ -109,7 +109,10 @@ const mats = new Map<string, T.ShaderMaterial>()
 export class Batch {
   // Distant scenery uses fewer rings with shared vertex data.
   coarse: number[] = []
-  constructor(private lod = false) {}
+  constructor(
+    private lod = false,
+    private textureCoords = true,
+  ) {}
   positions: number[] = []
   colors: number[] = []
   indices: number[] = []
@@ -117,7 +120,7 @@ export class Batch {
   point(x: number, y: number, z: number, c: T.Color, k = 1, s = 0) {
     this.positions.push(x, y, z)
     this.colors.push(c.r * k, c.g * k, c.b * k)
-    this.uv.push(s, 0)
+    if (this.textureCoords) this.uv.push(s, 0)
     return this.positions.length / 3 - 1
   }
   quad(a: number, b: number, c: number, d: number) {
@@ -161,7 +164,7 @@ export class Batch {
       ['color', this.colors, 3],
       ['uv', this.uv, 2],
     ] as const)
-      g.setAttribute(k, new T.Float32BufferAttribute(arr, size))
+      if (arr.length) g.setAttribute(k, new T.Float32BufferAttribute(arr, size))
     g.setIndex(this.indices)
     g.computeVertexNormals()
     g.computeBoundingSphere()
@@ -196,7 +199,7 @@ function batch(type: string, x: number, z: number) {
     flush(key, existing)
     batches.delete(key)
   }
-  if (!batches.has(key)) batches.set(key, new Batch(type !== 'SAND'))
+  if (!batches.has(key)) batches.set(key, new Batch(type !== 'SAND', type === 'SWAY'))
   return batches.get(key)!
 }
 const perches: P[] = []
@@ -462,6 +465,12 @@ export function world(scene: T.Scene) {
   terrain = scene
   landscape()
   sand()
+  // Release the large temporary sand arrays before growing any of the coral.
+  for (const [key, b] of batches)
+    if (key.startsWith('SAND:')) {
+      flush(key, b)
+      batches.delete(key)
+    }
   const warm = ['#f3784c', '#fa5354', '#e9516b', '#f38d29', '#c85587', '#ffbc55', '#df657a']
   for (let p of perches) {
     let deep = p.y < -17,
@@ -639,4 +648,5 @@ export function world(scene: T.Scene) {
     batches.delete(k)
   }
   batches.clear()
+  perches.length = 0
 }

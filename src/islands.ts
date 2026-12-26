@@ -34,7 +34,10 @@ function lagoon(g: T.Group) {
   finish(s, g, true)
   const pod = [dolphin(), dolphin()]
   const bait = new BaitSchool(g)
-  for (const body of pod) g.add(body)
+  for (const body of pod) {
+    body.userData.subject = 'dolphin'
+    g.add(body)
+  }
   pod[1].scale.setScalar(0.73)
   return (t: number, age: number, swimmer: T.Vector3, quiet: boolean) => {
     const pursuit = smooth(0, 1.5, age) * (1 - smooth(8.5, 11, age))
@@ -91,6 +94,7 @@ function forest(g: T.Group) {
   g.add(kelp.mesh('SWAY'))
   finish(s, g)
   const horse = seahorse(g)
+  horse.userData.subject = 'horse'
   const feed = forage(g, horse)
   return (t: number, age: number, _swimmer: T.Vector3, quiet: boolean) => {
     horse.position.set(
@@ -252,6 +256,7 @@ export class Islands {
   root = new T.Group()
   visited = new Set<Place>()
   spots: Target[] = []
+  wildlife: Target[] = []
   private times = new Map<Place, number>()
   pursuit?: T.Vector3
   feeding?: T.Vector3
@@ -272,6 +277,16 @@ export class Islands {
       const body = new T.Group()
       body.position.copy(landings[id].point)
       this.animations.set(id, build[id](body))
+      for (const animal of body.children) {
+        if (animal.userData.subject)
+          this.wildlife.push({
+            id: animal.userData.subject,
+            point: new T.Vector3(),
+            r: 0.6,
+            body: animal as T.Group,
+          })
+      }
+      if (id === 'rainbow') this.wildlife.push({ id: 'coral', point: body.position, r: 1, body })
       this.root.add(body)
       this.spots.push({ id, point: body.position, r: id === 'forest' ? 0.85 : 1.16, body })
     }
@@ -319,6 +334,8 @@ export class Islands {
       const sight = this.animations.get(id)!(t, t - (this.times.get(id) ?? -30), local, quiet || dist > 9)
       if (sight && id === 'lagoon') this.pursuit = this.chase.addVectors(spot.point, sight)
       if (sight && id === 'forest') this.feeding = this.meal.addVectors(spot.point, sight)
+      for (const a of this.wildlife)
+        if (a.body && a.body.parent === spot.body) a.point.addVectors(spot.point, a.body.position)
     }
   }
 }

@@ -10,7 +10,7 @@ import {
   wins,
   type Chapter,
 } from './journey.ts'
-import { Gear, gearIcons } from './equipment.ts'
+import { Gear, gearIcons, type Tool } from './equipment.ts'
 import { echoClicks } from './audio.ts'
 import { inReef } from './routes.ts'
 import { preferences, comfortKey, turn, paddlePower } from './comfort.ts'
@@ -118,7 +118,10 @@ for (let i = 0; i < 6; i++) names['shot' + i] = 'Underwater photo ' + (i + 1)
 for (const id of tales) names['tale-' + id] = titles[id]
 for (const [i, task] of tasks.entries()) names['care' + i] = task
 for (const port of ports) names[port.key] = port.title
-for (const id of friends) names['learn-' + id] = lessons[id][0]
+for (const id of friends) {
+  names['learn-' + id] = lessons[id][0]
+  names['photo-' + id] = 'Photo expedition, ' + lessons[id][0]
+}
 const picture = (id: AnimalID) =>
   isNewcomer(id) ? coastPicture(id) : art(id === 'horse' ? 'forest' : id === 'clown' ? 'fish' : id)
 function button(id: string, body: string, classes = '') {
@@ -133,7 +136,45 @@ export class Little {
   private resumeMission = false
   private wantGarden = false
   private finalCue = false
-  private photo = -1
+  private photo: number | AnimalID = -1
+  private get fullPhoto() {
+    return typeof this.photo === 'string' ? this.gear.collection[this.photo] : this.gear.photos[this.photo]
+  }
+  private photoGrid() {
+    const g = this.gear
+    if (this.fullPhoto)
+      return button('gallery', '<img alt="" src="' + this.fullPhoto + '">', 'snapshot fullSnap')
+    const recent = g.photos
+      .map((s, i) => button('shot' + i, '<img alt="" src="' + s + '">', 'snapshot'))
+      .join('')
+    const subjects = friends
+      .map((id) => {
+        const s = g.collection[id]
+        return button(
+          'photo-' + id,
+          s
+            ? '<img alt="" src="' + s + '"><i>' + picture(id) + '</i>'
+            : picture(id) + '<i>' + gearIcons.camera + '</i>',
+          'snapshot speciesPhoto' + (s ? ' collected' : ''),
+        )
+      })
+      .join('')
+    return (
+      '<div class="wildPhotos">' +
+      subjects +
+      '</div>' +
+      (recent ? '<div class="recentPhotos">' + recent + '</div>' : '')
+    )
+  }
+  private equip(tool: Tool) {
+    const g = this.gear
+    g.tool = tool
+    g.ping = -20
+    g.focus = g.goal = undefined
+    this.invited = true
+    this.goSwim()
+    this.say(tool === 'sub' ? 'questSub' : tool === 'camera' ? 'questCamera' : 'questSonar', false)
+  }
   private night?: boolean
   private sunTime = 0
   private hintTime = 0
@@ -171,7 +212,7 @@ export class Little {
       'reef',
       'sky',
       ...rewards.slice(0, Math.min(n, 4)),
-      ...(this.gear.photos.length ? ['gallery'] : []),
+      ...(n >= 2 ? ['gallery'] : []),
     ]
   }
   private deck() {
@@ -183,9 +224,7 @@ export class Little {
         '<div class="shore">' +
         back +
         '</div><div class="snapshots">' +
-        (this.photo < 0
-          ? g.photos.map((s, i) => button('shot' + i, '<img alt="" src="' + s + '">', 'snapshot')).join('')
-          : button('gallery', '<img alt="" src="' + g.photos[this.photo] + '">', 'snapshot fullSnap')) +
+        this.photoGrid() +
         '</div><output hidden></output>'
       return
     }
@@ -289,7 +328,7 @@ export class Little {
     if (field.done)
       this.get('deckReward')!.setAttribute(
         'aria-label',
-        ranks[steps.indexOf(field.chapter)] + ', open equipment',
+        ranks[steps.indexOf(field.chapter)] + ', ' + (prize === 'whale' ? names.cottage : names[prize]),
       )
     else
       for (const i of field.targets) {
@@ -327,7 +366,7 @@ export class Little {
       const b = this.get('answer' + i)!,
         p = points[i]
       b.style.left = p.x * 100 + '%'
-      b.style.top = p.y * 100 + '%'
+      b.style.top = (f.calling ? 0.37 : p.y) * 100 + '%'
       b.style.width = 'max(50px,' + p.size * 100 + 'vmin)'
       b.classList.toggle(
         'reveal',
@@ -378,12 +417,20 @@ export class Little {
     if (!this.gear.pending) return
     this.gear.pending = false
     if (!this.swimming) return
+    const id = this.gear.focus
+    const first = id && !this.gear.collection[id]
     const photo = this.gear.capture(canvas)
     if (photo) {
       const img = document.createElement('img')
       img.src = photo
       img.alt = ''
       img.className = 'instant'
+      if (id && first) {
+        img.classList.add('firstPortrait')
+        this.suggest(id)
+        if (!this.buddy.reduced) this.burst(50, 41, 12)
+        if (!this.muted) note(880, 1320, 0.28, 0.15, 0.15)
+      }
       this.root.append(img)
       img.onanimationend = () => img.remove()
       if (!this.muted) note(1000, 190, 0.12, 0.14)
@@ -400,7 +447,19 @@ export class Little {
       this.say(this.missionCue, false)
       return true
     }
-    if ((this.swimming || this.onMission) && (id === 'deck' || id === 'deckReward')) {
+    if (this.onMission && this.field.done && id === 'deckReward') {
+      const prize = rewards[steps.indexOf(this.field.chapter)]
+      if (prize === 'suit') {
+        p.paint()
+        this.goSwim()
+        if (!this.muted) note(450, 790, 0.2, 0.13)
+      } else if (prize === 'whale') {
+        this.goSwim()
+        this.press('cottage')
+      } else if (prize !== 'garden') this.equip(prize)
+      return true
+    }
+    if ((this.swimming || this.onMission) && id === 'deck') {
       this.stop()
       this.mode = 'deck'
       this.render()
@@ -419,7 +478,22 @@ export class Little {
       return true
     }
     if (this.mode === 'photos') {
-      if (id === 'back' && this.photo < 0) this.mode = 'deck'
+      this.stop()
+      if (id === 'back' && this.photo === -1) this.mode = 'deck'
+      const subject = id.slice(6)
+      if (id.startsWith('photo-') && isFriend(subject)) {
+        if (!g.collection[subject]) {
+          this.photo = -1
+          this.equip('camera')
+          g.goal = subject
+          this.buddy.fieldTrip(subject)
+          return true
+        }
+        this.photo = subject
+        this.render()
+        this.say(lessons[subject][1], false)
+        return true
+      }
       this.photo = id.startsWith('shot') ? Number(id.slice(4)) : -1
       this.render()
       return true
@@ -447,10 +521,12 @@ export class Little {
         this.goSwim()
       } else if (id === 'sub' || id === 'camera' || id === 'sonar') {
         if (!this.deckKeys().includes(id)) return true
-        g.tool = g.tool === id ? undefined : id
-        this.goSwim()
-        if (g.tool)
-          this.say(id === 'sub' ? 'questSub' : id === 'camera' ? 'questCamera' : 'questSonar', false)
+        if (g.tool !== id) this.equip(id)
+        else {
+          g.tool = undefined
+          g.goal = g.focus = undefined
+          this.goSwim()
+        }
       } else if (this.deckKeys().includes(id)) {
         this.goSwim()
         this.press(id)
@@ -721,6 +797,16 @@ export class Little {
     this.sunTime += dt
     buddy.tick(cam, dt, this.mouth)
     this.sanctuary.update(this.progress, cam.position, this.sunTime, this.day)
+    if (this.gear.tool === 'camera') {
+      this.gear.aim(cam, buddy, this.root.querySelector('.photoMark')!)
+      const shutter = this.get('useTool')!
+      const target = this.gear.goal ?? this.gear.focus
+      if (shutter.dataset.subject !== (target ?? '')) {
+        shutter.dataset.subject = target ?? ''
+        shutter.innerHTML = gearIcons.camera + (target ? '<i>' + picture(target) + '</i>' : '')
+      }
+      shutter.classList.toggle('readyShot', !!this.gear.focus && this.gear.focus === target)
+    }
     if (this.gear.tool === 'sonar') this.gear.scan(cam, buddy, this.root.querySelector('.sonarDots')!)
     const garden = buddy.guardian!
     if (this.wantGarden && garden.active) {
@@ -792,7 +878,10 @@ export class Little {
       guide.setAttribute('aria-pressed', String(buddy.following))
       guide.setAttribute('aria-label', buddy.following ? 'Stop following Pip' : names.follow)
     }
-    guide.classList.toggle('shine', buddy.offering && !buddy.found)
+    guide.classList.toggle(
+      'shine',
+      this.progress.finished && buddy.offering && !buddy.found && !this.gear.tool,
+    )
     const b = this.get('pip')!,
       p = buddy.pip.root
     b.classList.toggle('findPip', buddy.time < buddy.peekUntil)
@@ -942,6 +1031,7 @@ export class Little {
     this.recommended = undefined
     this.resumeMission = this.advertised = this.wantGarden = false
     this.gear.tool = undefined
+    this.gear.goal = this.gear.focus = undefined
     this.night = undefined
     this.sunTime = 0
     this.nextNudge = 35
@@ -1034,7 +1124,9 @@ export class Little {
         'back',
       ]
     if (this.mode === 'photos')
-      return this.photo >= 0 ? ['gallery', 'back'] : [...this.gear.photos.map((_, i) => 'shot' + i), 'back']
+      return this.photo !== -1
+        ? ['gallery', 'back']
+        : [...friends.map((id) => 'photo-' + id), ...this.gear.photos.map((_, i) => 'shot' + i), 'back']
     if (this.onMission)
       return this.field.done
         ? ['continue', 'deckReward', 'back']
@@ -1236,6 +1328,8 @@ export class Little {
       !this.buddy.guardian?.active &&
         !following &&
         !school.remaining &&
+        this.progress.finished &&
+        !this.gear.tool &&
         time > 3 &&
         school.saved.size < places.length,
     )
@@ -1376,7 +1470,7 @@ export class Little {
     this.recommended = id
     const lens = this.get('lens')
     if (!lens) return
-    lens.classList.add('shine')
+    lens.classList.toggle('shine', this.progress.finished && !this.gear.tool)
     lens.innerHTML = art('lens') + '<i>' + picture(id) + '</i>'
     lens.setAttribute('aria-label', 'Explore marine life, ' + lessons[id][0] + ' first')
   }
@@ -1736,13 +1830,18 @@ export class Little {
     const guide = button('follow', art('pip') + '<i aria-hidden="true"></i>', 'orb guide')
     return (
       '<span aria-hidden="true" class="wake"></span><div class="paddle"><i></i></div><div class="climb">' +
-      button('lens', art('lens'), 'pearl' + (!this.oceanLife.saved.size ? ' shine' : '')) +
+      button(
+        'lens',
+        art('lens'),
+        'pearl' + (this.progress.finished && !this.gear.tool && !this.oceanLife.saved.size ? ' shine' : ''),
+      ) +
       iconButton('up') +
       iconButton('down') +
       '</div>' +
       guide +
       button('journey', art('shell0'), 'pearl journey' + (!this.progress.finished ? ' shine' : '')) +
       (this.gear.tool ? button('useTool', gearIcons[this.gear.tool], 'pearl useTool') : '') +
+      (this.gear.tool === 'camera' ? '<div hidden class="photoMark" aria-hidden="true"></div>' : '') +
       '<div class="sonarDots"></div><div class="canopy" aria-hidden="true"></div>' +
       button('cottage', cottage, 'pearl cottage') +
       button('stories', shellIcon, 'pearl pearlStory swimStory' + (this.book.finished.size ? '' : ' shine')) +

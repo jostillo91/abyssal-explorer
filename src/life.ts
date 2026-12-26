@@ -101,7 +101,7 @@ class Shoal {
     }
   }
   update(t: number, dt: number, cam: T.Vector3, peaceful: boolean, economical: boolean) {
-    this.mesh.visible = cam.distanceTo(this.center) < 32
+    this.mesh.visible = cam.distanceToSquared(this.center) < (economical ? 23 : 32) ** 2
     if (!this.mesh.visible) return
     this.mesh.geometry =
       cam.distanceToSquared(this.center) > (economical ? 5 : 10) ** 2
@@ -149,10 +149,34 @@ let jellyGlow: T.SpriteMaterial | undefined
 const hunters: T.Vector3[] = []
 const shapes: { g: T.Group; route: (t: number) => T.Vector3; initial: number }[] = [],
   shoals: Shoal[] = []
+// Separate each animated pose, but share topology, color and the immutable
+// starting skin. In particular, the deep jellyfish used to rebuild it 30 times.
+function nextSwimmer(template: T.Group) {
+  const group = new T.Group()
+  group.userData.species = template.userData.species
+  for (const child of template.children) {
+    if (!(child instanceof T.Mesh)) continue
+    const source = child.geometry as T.BufferGeometry
+    const geo = new T.BufferGeometry()
+    geo.setIndex(source.index)
+    geo.setAttribute('color', source.attributes.color)
+    for (const k of ['position', 'normal']) geo.setAttribute(k, source.attributes[k].clone())
+    geo.boundingSphere = source.boundingSphere?.clone() ?? null
+    const part = new T.Mesh(geo, child.material)
+    part.userData = { rest: child.userData.rest, bindNormals: child.userData.bindNormals }
+    group.add(part)
+  }
+  return group
+}
 export function life(scene: T.Scene) {
+  const originals = new Map<string, T.Group>()
   const swim = (id: string, r: number, route: (t: number) => T.Vector3, initial = 0) => {
-    let g = animal(id)
-    dress(g, true, id === 'jelly')
+    const source = originals.get(id)
+    const g = source ? nextSwimmer(source) : animal(id)
+    if (!source) {
+      dress(g, true, id === 'jelly')
+      originals.set(id, g)
+    }
     scene.add(g)
     if (id === 'jelly' && typeof document !== 'undefined') {
       jellyGlow ??= new T.SpriteMaterial({
@@ -381,18 +405,18 @@ export function updateLife(
 ) {
   for (let { g, route, initial } of shapes) {
     let s = travel + initial
-    const p = route(s),
-      v = route(s + 0.03).sub(p)
     const id = g.userData.species
     if (showcase || (peaceful && id === 'shark')) {
       g.visible = false
       continue
     }
-    if (cam.distanceToSquared(p) > 44 ** 2) {
+    const p = route(s)
+    if (cam.distanceToSquared(p) > (economical && peaceful ? 30 : 44) ** 2) {
       g.visible = false
       g.position.copy(p)
       continue
     }
+    const direction = id === 'jelly' ? undefined : route(s + 0.03).sub(p)
     // Keep a clear central lane through the narrow crystal passage. The
     // expedition always uses the original path and full animal size.
     if (peaceful && id === 'jelly' && p.x < -18 && p.z > -7) {
@@ -408,13 +432,15 @@ export function updateLife(
     g.position.copy(p)
     g.visible = cam.distanceTo(p) < 39
     if (!g.visible) continue
-    if (id !== 'jelly')
+    if (direction) {
+      const v = direction
       g.rotation.set(
         id === 'manta' ? -0.31 + 0.24 * sin(0.37 * s) : 0.07 * sin(t),
         -Math.atan2(v.z, v.x),
         Math.atan2(v.y, Math.hypot(v.x, v.z)),
         'YZX',
       )
+    }
     // Far silhouettes need fewer CPU skinning updates. Absolute phase keeps
     // the same stroke when a swimmer comes back into the foreground.
     if (cam.distanceToSquared(p) < 12 ** 2 || !(t - g.userData.lastPose < 0.085)) {

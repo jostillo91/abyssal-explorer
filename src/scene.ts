@@ -36,7 +36,8 @@ export function update(t: number, s: number, dt: number, range: number, peaceful
       a.visible =
         b.distanceToPoint(camera.position) <
         ((a as any).material?.name === 'SAND' ? (range < 20 ? 32 : 56) : range)
-    } else if (a.userData.site) a.visible = camera.position.distanceTo(a.position) < 48
+    } else if (a.userData.site)
+      a.visible = camera.position.distanceToSquared(a.position) < (peaceful && range < 20 ? 34 : 48) ** 2
   }
   updateLife(t, s, dt, camera.position, peaceful, showcase, range < 20)
 }

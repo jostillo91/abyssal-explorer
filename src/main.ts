@@ -38,9 +38,10 @@ import { ambient, startAudio, releaseAudio, note, chorus } from './audio.ts'
 
 ui()
 const canvas = el('sea') as HTMLCanvasElement
+const touchDisplay = matchMedia('(pointer:coarse)').matches
 const context = canvas.getContext('webgl2', {
   alpha: false,
-  antialias: !matchMedia('(pointer:coarse)').matches,
+  antialias: !touchDisplay,
 })
 const gpu = context ? new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false }) : null
 const cpu = gpu ? null : new Software(canvas)
@@ -1555,7 +1556,7 @@ function loop(now: number) {
       elapsed,
       travel + buddy.time,
       Math.min(dt, 0.12),
-      budget.scale < 0.52 ? 14 : budget.scale < 0.64 ? 18 : 27,
+      budget.scale < 0.52 ? 14 : budget.scale < 0.64 || (touchDisplay && settings.quality < 2) ? 18 : 27,
       true,
       little.onMission || little.watching || little.atHome || little.inStory,
     )

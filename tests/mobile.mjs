@@ -27,7 +27,13 @@ try {
   })
   const btn = (id) => page.locator('[data-pip="' + id + '"]')
   const click = async (id) => {
-    await btn(id).tap()
+    if (id.startsWith('care')) {
+      // Rescue bubbles bob in the water. Tap their current rendered center.
+      await btn(id).waitFor()
+      const rect = await btn(id).boundingBox()
+      assert(rect)
+      await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    } else await btn(id).tap()
   }
   const snap = async (id) => {
     await page.screenshot({ type: 'jpeg', quality: 72, path: 'test-results/' + id + '.jpg' })
@@ -65,7 +71,7 @@ try {
   await click('play')
   await answer('Plankton')
   await click('deckReward')
-  if (await btn('camera').isVisible()) await click('camera')
+  await snap('camera')
   await click('useTool')
   await page.locator('.instant').waitFor({ state: 'attached' })
   await click('deck')
@@ -81,10 +87,12 @@ try {
   await click('journey')
   await answer('Camouflaged octopus')
   await click('continue')
+  await snap('dolphin')
   await answer('Send out clicks')
   await answer('School of fish')
   await click('continue')
   await btn('care0').waitFor({ timeout: 90000 })
+  await snap('rescue')
   await click('care0')
   await click('map')
   await click('back')

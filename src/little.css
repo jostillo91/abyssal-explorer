@@ -1876,3 +1876,124 @@
     gap: 5px;
   }
 }
+
+/* The photo frame follows the animal and leaves the center clear. */
+#little .photoMark {
+  position: absolute;
+  pointer-events: none;
+  width: clamp(52px, 15vmin, 110px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 2px solid white;
+  border-radius: 26%;
+  filter: drop-shadow(0 1px 3px #003557);
+  mask: conic-gradient(
+    at 50% 50%,
+    transparent 0 24deg,
+    black 24deg 66deg,
+    transparent 66deg 114deg,
+    black 114deg 156deg,
+    transparent 156deg 204deg,
+    black 204deg 246deg,
+    transparent 246deg 294deg,
+    black 294deg 336deg,
+    transparent 336deg
+  );
+}
+#little .photoMark.newSubject,
+#little .instant.firstPortrait {
+  border-color: #ffe37a;
+}
+#little .useTool.readyShot {
+  border-color: #fff7a0;
+  background: radial-gradient(at 42% 23%, #52e6d2, #007484 64%, #003152);
+  box-shadow: 0 0 16px #fce680;
+}
+#little .useTool i,
+#little .speciesPhoto i {
+  position: absolute;
+  right: -10%;
+  bottom: -8%;
+  width: 52%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #06405a;
+  border: 1px solid #afffff;
+  pointer-events: none;
+}
+#little .useTool i svg,
+#little .speciesPhoto i svg {
+  width: 90%;
+  height: 90%;
+}
+#little .snapshots {
+  --tile: min(16vw, 13.8vh, 108px);
+  inset: max(14%, calc(env(safe-area-inset-top) + 70px)) var(--starboard) var(--keel) var(--port);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: min(5vmin, 28px);
+  justify-content: center;
+  align-items: center;
+}
+#little .wildPhotos,
+#little .recentPhotos {
+  display: grid;
+  grid-template-columns: repeat(5, var(--tile));
+  gap: calc(var(--tile) * 0.12);
+}
+#little .recentPhotos {
+  grid-template-columns: repeat(3, var(--tile));
+  border-top: 1px solid #a8eef759;
+  padding-top: min(4vmin, 16px);
+}
+#little .snapshots .snapshot:not(.fullSnap) {
+  width: var(--tile);
+  height: var(--tile);
+  border-radius: 22%;
+  background: #082b40ad;
+  border: 2px solid #beeaf5c9;
+}
+#little .snapshots .snapshot.speciesPhoto {
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+#little .snapshots .speciesPhoto > svg {
+  width: 85%;
+  height: 85%;
+}
+#little .snapshots .speciesPhoto img {
+  border-radius: 21%;
+}
+#little .snapshots .speciesPhoto.collected {
+  border-color: #ffdd79;
+}
+#little .snapshots .speciesPhoto i {
+  width: 44%;
+  background: #096982;
+}
+#little .snapshots .speciesPhoto.collected i {
+  border-color: gold;
+}
+#little .fullSnap {
+  min-height: 0;
+}
+#little .swimmer {
+  min-width: 48px;
+  min-height: 48px;
+}
+#little .badges .chapter.sleeping {
+  border-radius: 50%;
+}
+@media (min-aspect-ratio: 6/5) {
+  #little .snapshots {
+    --tile: min(13vw, 18vh, 112px);
+    gap: min(4vh, 23px);
+  }
+  #little .recentPhotos {
+    grid-template-columns: repeat(6, var(--tile));
+    padding-top: 2vh;
+  }
+}
