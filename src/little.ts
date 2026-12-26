@@ -837,6 +837,7 @@ export class Little {
       !this.gear.goal &&
       !buddy.photographing
     const bloom = this.current.frame(cam, this.progress, dt, buddy.time, buddy.reduced, free)
+    buddy.visitors = this.current.visitors
     if (bloom) {
       buddy.pip.react('delight')
       const spot = gardens
@@ -848,7 +849,7 @@ export class Little {
         note(390, 810, 0.48, 0.22)
         note(750, 1460, 0.57, 0.16, 0.16)
       }
-      if (!this.speaking) this.say(this.progress.blooming ? 'questFinal' : 'friends', false)
+      this.respond(this.progress.blooming ? 'questFinal' : 'done')
     }
     if (this.gear.tool === 'camera') {
       this.gear.aim(cam, buddy, this.root.querySelector('.photoMark')!)
@@ -944,7 +945,8 @@ export class Little {
     }
     guide.classList.toggle(
       'shine',
-      this.progress.finished && buddy.offering && !buddy.found && !this.gear.tool,
+      (this.progress.finished && buddy.offering && !buddy.found && !this.gear.tool) ||
+        (!!local && this.progress.has(local) && !this.progress.blooming),
     )
     const b = this.get('pip')!,
       p = buddy.pip.root
@@ -2311,7 +2313,9 @@ export class Little {
       if (this.buddy.following) this.buddy.cancelRoute()
       else {
         this.page = 0
-        this.buddy.guideSwim()
+        const next = this.current?.onward(this.progress, this.buddy.yaw)
+        if (next) this.buddy.swimToPearl(next.point)
+        else this.buddy.guideSwim()
       }
       return
     }
@@ -2364,7 +2368,9 @@ export class Little {
       this.buddy.pip.react(this.progress.games ? 'wink' : this.progress.visits > 1 ? 'twirl' : 'delight')
       this.render()
       if (!this.muted) note(460, 780, 0.36, 0.25)
-      if (this.progress.finished || this.simple) this.respond('friends')
+      if (!this.progress.blooming && !this.simple && (this.progress.completed || this.progress.visits > 1))
+        this.respond('popHint')
+      else if (this.progress.finished || this.simple) this.respond('friends')
       else this.showQuestHint()
       return
     }

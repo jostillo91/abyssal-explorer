@@ -10,6 +10,14 @@ Trace a missing survey crew from the reefs to the trench. You can finish the res
 
 Tap the yellow fish on the dive screen or open the Dive menu and choose **Play with Pip**. Append `?pip` to the site URL to open directly on Pip’s play button. Tap once to enable sound. Tap Pip when she greets you to swim together. Browsers without WebGL 2 use a simpler software renderer for the same 3D swim.
 
+### The Pearl Current
+
+Look above the reef for two luminous pearls, one on each side of the starting view. Tap either one or swim up to it. Pip can lead you around the rocks. Drag or steer to take over at any time. Put the camera away to explore the gardens.
+
+Six sea gardens grow around the reef. Swimming close opens the fronds and brings a school of fish. Nearby, the adventure shell changes into a picture of the local animal or coral. Tap the picture or the pearl to play, or keep swimming. The Pip picture after a local adventure returns you to the same spot. The cove rescue takes place at the turtle's net.
+
+Follow the outgoing fish or tap a passing group to head toward another garden. At a garden, the Follow Pip button can also find an unopened garden, favouring the direction you're looking. Once all six gardens open, look above the starting reef for a group of manta rays. You can photograph them too.
+
 ### Guardians of the Living Reef
 
 In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pearl voices the six adventures. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or tap the prize to use your new gear right away. You can always leave and swim anywhere.
@@ -23,7 +31,7 @@ In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). P
 | Rescue cove | Clear litter, free the turtle and regrow coral | Restored garden |
 | Family reunion | Reunite a humpback calf with her mother | Whale pair for home and a nighttime manta visitor |
 
-Tap the shell house at the top left (**L** or D-pad left) for the chapter ribbon, equipment, underwater room, stories, rescues and hearts. Choose any earned chapter to replay. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
+Tap the shell house at the top left (**L** or D-pad left) for the chapter ribbon, equipment, underwater room, stories, rescues and hearts. All six animal pictures are available from the start. Play them in any order or tap a starred one to replay. The glowing shell outside a garden suggests the first unfinished adventure. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
 
 ### Wildlife photography
 
@@ -33,7 +41,7 @@ The album in the shell house tracks ten marine subjects. Tap an empty picture to
 
 New coral and fish appear near the starting reef after each chapter. Coral grows over a day, even while the game is closed. The sky cycles in just under five minutes. The sun or moon in the equipment screen switches to a fixed time for that outing. On WebGL, look up for rain ripples. Gentle mode skips showers and Pip's occasional game of hide and seek. Look for a glowing ring around Pip and tap her to play.
 
-Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1`, `abyssal.pip.camera.v1` and `abyssal.pip.wildlife.v1`. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
+Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1`, `abyssal.pip.camera.v1` and `abyssal.pip.wildlife.v1`. Version 11 reads previous chapter counts as completed adventures in their original order, then saves the animal names and open gardens. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
 
 ### Free swim
 

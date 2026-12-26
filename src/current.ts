@@ -9,8 +9,8 @@ import { model } from './biologyArt.ts'
 import type { Journey, Chapter } from './journey.ts'
 
 export const gardens = [
-  { id: 'clown', point: new V(-4, -4, -5), color: 0xff7044, links: [1, 4] },
-  { id: 'manta', point: new V(5, -4, -8), color: 0x46eeff, links: [0, 2, 3] },
+  { id: 'clown', point: new V(-3.514, -2.55, -2), color: 0xff7044, links: [1, 4] },
+  { id: 'manta', point: new V(5.481, -2.55, -9), color: 0x46eeff, links: [0, 2, 3] },
   { id: 'octopus', point: new V(-20, -5, -12), color: 0xd788ff, links: [1, 4] },
   { id: 'dolphin', point: new V(23, -4, 11), color: 0x4caaff, links: [1, 5] },
   { id: 'garden', point: new V(-6, -5, 19), color: 0x6bffb3, links: [0, 2, 5] },
@@ -19,6 +19,27 @@ export const gardens = [
 type Point = [number, number, number]
 type Site = (typeof gardens)[number]
 
+// A single translucent, depth-tested glint shared by the distant pearls.
+// It disappears up close so the pearl and the animal can be seen unlit.
+function gleam() {
+  const n = 96,
+    pixels = new Uint8Array(n * n * 4)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = Math.abs(((i + 0.5) * 2) / n - 1),
+        y = Math.abs(((j + 0.5) * 2) / n - 1),
+        r = Math.hypot(x, y)
+      const star = Math.exp(-23 * Math.sqrt(x * y)) * (1 - smooth(0.12, 0.89, r))
+      const ring = 0.68 * Math.exp(-((r - 0.54) ** 2) * 1800)
+      const a = Math.min(1, star + ring + 0.78 * Math.exp(-6 * r * r))
+      pixels.set([255, 255, 255, Math.round(255 * a)], (j * n + i) * 4)
+    }
+  const map = new T.DataTexture(pixels, n, n)
+  map.magFilter = map.minFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+const spark = gleam()
 // Helical fronds form a vase around the pearl. The curled ends unfurl
 // independently of the stone and lower leaves as a swimmer approaches.
 function create(site: Site, index: number) {
@@ -72,10 +93,10 @@ function create(site: Site, index: number) {
       inner = j % 2 === 0
     const path = (u: number): Point => {
       const angle = a + u * 0.61
-      const r = 0.16 + (inner ? 0.8 : 1.65) * sin(u * 1.87) + u * 0.13 * sin(j)
+      const r = 0.16 + (inner ? 1.0 : 1.63) * sin(u * 1.87) + u * 0.13 * sin(j)
       return [
         r * cos(angle),
-        -0.96 + (inner ? 1.7 : 1.06) * u + 0.21 * u * cos(j * 7) + 0.18 * sin(4 * u),
+        -0.96 + (inner ? 1.14 : 0.82) * u + 0.21 * u * cos(j * 7) + 0.18 * sin(4 * u),
         r * sin(angle),
       ]
     }
@@ -85,14 +106,14 @@ function create(site: Site, index: number) {
       (u, v) => {
         const [x, y, z] = path(u),
           w = a + u * 0.61,
-          h = 0.038 + 0.28 * sin(pi * u) ** 0.62
-        const arc = h * 0.44 * sin(v * tau),
+          h = 0.019 + 0.22 * sin(pi * u) ** 0.76
+        const arc = h * 0.29 * sin(v * tau),
           side = h * cos(v * tau)
         return [
           x + arc * cos(w) - side * sin(w),
           y + h * 0.34 * sin(v * tau),
           z + arc * sin(w) + side * cos(w),
-          shade((0.14 + 0.71 * u) * (0.7 + 0.27 * sin(v * tau))).lerp(rim, 0.5 * u ** 5),
+          shade((0.05 + 0.52 * u * u) * (0.7 + 0.27 * sin(v * tau))).lerp(rim, 0.28 * u ** 5),
         ]
       },
       false,
@@ -108,7 +129,7 @@ function create(site: Site, index: number) {
     gems.ell(path(1), [0.064, 0.096, 0.064], tint.clone().lerp(rim, 0.78), 4, 5)
   }
   model(group, stalk)
-  const petals = model(group, crown),
+  const petals = model(group, crown, true),
     lights = model(group, gems, true)
   const orb = new Skin()
   orb.ell(
@@ -119,16 +140,20 @@ function create(site: Site, index: number) {
     18,
   )
   const pearl = model(group, orb, true)
+  const flare = new T.Sprite(
+    new T.SpriteMaterial({ map: spark, color: site.color, transparent: true, depthWrite: false }),
+  )
+  group.add(flare)
   const halo = new Skin()
   for (let i = 0; i < 34; i++) {
     const a = i * 2.4,
       r = 0.57 + 0.56 * sin(i * 7) ** 2,
-      y = (i % 11) * 0.24 - 0.58
-    const w = 0.017 + 0.026 * cos(i * 1.7) ** 2
+      y = (i % 11) * 0.17 - 0.55
+    const w = 0.009 + 0.015 * cos(i * 1.7) ** 2
     halo.ell([cos(a) * r, y, sin(a) * r], [w, w * 1.6, w], i % 2 ? tint : rim, 3, 4)
   }
   const motes = model(group, halo, true)
-  return { site, index, group, pearl, petals, lights, motes, open: 0 }
+  return { site, index, group, pearl, flare, petals, lights, motes, open: 0 }
 }
 
 // Small, fork-tailed fish, batched into a single mesh per shoal.
@@ -170,9 +195,32 @@ export class PearlCurrent {
   private rays?: T.Group[]
   private spot = new V()
   private mid = new V()
+  private lastEye = new V()
   private nextSight = 0
   private unobstructed = new Set<number>()
-  private links = new Map<number, number>()
+  private links = new Set<number>()
+  visitors: { id: string; point: T.Vector3; r: number; body: T.Group }[] = []
+  // Offer a fork without setting a destination until the player asks for help.
+  // Prefer a new neighbour in the direction they're looking.
+  onward(progress: Journey, yaw: number) {
+    const start = gardens.find((g) => g.id === this.close)
+    if (!start || progress.blooming) return
+    let best = Infinity,
+      choice: Site | undefined
+    for (const [i, site] of gardens.entries()) {
+      if (progress.awake(site.id)) continue
+      const delta = this.mid.subVectors(site.point, start.point)
+      const score =
+        (start.links.some((j) => j === i) ? 0 : 4) +
+        delta.length() * 0.012 +
+        sin(yaw + Math.atan2(delta.z, delta.x))
+      if (score < best) {
+        best = score
+        choice = site
+      }
+    }
+    return choice
+  }
   close?: Chapter
   constructor() {
     this.root.add(...this.beds.map((b) => b.group), ...this.schools, ...this.streamers)
@@ -195,7 +243,16 @@ export class PearlCurrent {
       }
     }
     for (const site of gardens) test(site.point, site, 1.12)
-    for (const [i, to] of this.links) test(this.streamers[i].position, gardens[to], 0.72)
+    for (const i of this.links) {
+      const fish = this.streamers[i]
+      for (const u of [0, -0.94, -1.86]) {
+        this.mid
+          .set(u * fish.scale.x, 0, 0)
+          .applyQuaternion(fish.quaternion)
+          .add(fish.position)
+        test(this.mid, gardens[i], 0.64)
+      }
+    }
     return found
   }
   frame(
@@ -210,9 +267,14 @@ export class PearlCurrent {
     this.close = undefined
     this.links.clear()
     const near = (this.root.visible = eye.y > -45 && Math.abs(eye.x) < 68 && Math.abs(eye.z) < 70)
-    if (!near) return
-    const refresh = time >= this.nextSight || time < this.nextSight - 0.17
+    if (!near) {
+      this.rays?.forEach((r) => (r.visible = false))
+      return
+    }
+    const refresh =
+      eye.distanceToSquared(this.lastEye) > 1 || time >= this.nextSight || time < this.nextSight - 0.17
     if (refresh) {
+      this.lastEye.copy(eye)
       this.unobstructed.clear()
       this.nextSight = time + 0.15
     }
@@ -220,7 +282,7 @@ export class PearlCurrent {
     let active: Site | undefined,
       best = 7,
       just: Chapter | undefined
-    for (const { site, index, group, pearl, petals, lights, motes } of this.beds) {
+    for (const { site, index, group, pearl, flare, petals, lights, motes } of this.beds) {
       const p = site.point,
         d = p.distanceTo(eye),
         b = this.beds[index],
@@ -239,13 +301,19 @@ export class PearlCurrent {
       const awake = progress.awake(site.id)
       if (awake) b.open = gentle || d > 8 ? 1 : Math.min(1, b.open + dt * 0.68)
       const k = smooth(0, 1, b.open)
-      const spread = 0.51 + 0.62 * k + 0.033 * sin(1.7 * t + index)
+      const spread = 0.63 + 0.45 * k + 0.033 * sin(1.7 * t + index)
       for (const fan of [petals, lights]) {
-        fan.scale.set(spread, 1 - 0.34 * k, spread)
-        fan.position.y = -0.34 * k
+        fan.scale.set(spread, 1 - 0.24 * k, spread)
+        fan.position.y = -0.24 * k
         fan.rotation.y = index + 0.09 * cos(t + index)
       }
-      pearl.position.y = 0.12 * sin(t * 1.87 + index)
+      pearl.position.y = 0.08 + 0.12 * sin(t * 1.87 + index)
+      flare.visible = d > 5 && !awake && !progress.blooming
+      if (flare.visible) {
+        flare.position.y = pearl.position.y
+        flare.scale.setScalar((gentle ? 3.1 : 3.1 + 0.35 * sin(2.85 * t + index)) * Math.max(1, d / 19))
+        flare.material.opacity = smooth(5, 10, d) * (1 - smooth(29, 39, d))
+      }
       pearl.scale.setScalar(0.95 + 0.1 * cos(2.4 * t + index) - 0.38 * k)
       motes.rotation.y = t * 0.42
       motes.position.y = 0.26 * sin(t * 0.96) + 0.32
@@ -277,15 +345,21 @@ export class PearlCurrent {
         (gentle ? 1 : smooth(0, 0.14, u) * smooth(1, 0.81, u)) * (progress.awake(to.id) ? 0.61 : 1.12),
       )
       fish.visible = fish.scale.x > 0.05
-      if (fish.visible) this.links.set(i, i)
+      if (fish.visible) this.links.add(i)
     }
     // The home reef becomes a migration route once every fan has opened.
     const parade = progress.blooming && eye.distanceToSquared(this.mid.set(0, -4, 4)) < 26 * 26
     if (parade && !this.rays) {
       const ray = animal('manta')
       dress(ray, true)
-      this.rays = [ray, ray.clone(), ray.clone()]
+      const companion = () => {
+        const group = new T.Group()
+        for (const mesh of ray.children as T.Mesh[]) group.add(new T.Mesh(mesh.geometry, mesh.material))
+        return group
+      }
+      this.rays = [ray, companion(), companion()]
       this.root.add(...this.rays)
+      this.visitors = this.rays.map((body) => ({ id: 'manta', point: body.position, r: 1, body }))
     }
     if (this.rays) {
       if (parade) animateAnimal(this.rays[0], t * 0.85)

@@ -103,3 +103,27 @@ console.log(
   n,
   'swims passed',
 )
+// After one tap on a distant pearl, the Follow Pip control should be enough
+// to find all gardens without any backtracking, whichever side we choose.
+for (const side of [0, 1]) {
+  store.clear()
+  const save = new Journey()
+  b.reset()
+  let destination = gardens[side]
+  for (let i = 0; i < 6; i++) {
+    assert(destination && !save.awake(destination.id))
+    b.swimToPearl(destination.point)
+    for (let j = 0; j < 370 && b.following; j++) {
+      b.move(cam, 0.1)
+      b.time += 0.1
+    }
+    cam.updateMatrixWorld()
+    assert.equal(tide.frame(cam, save, 0.1, b.time, false, true), destination.id)
+    assert.equal(tide.frame(cam, save, 0.1, b.time + 0.2, false, true), undefined)
+    destination = tide.onward(save, b.yaw)
+  }
+  assert.equal(destination, undefined)
+  assert(new Journey().blooming)
+  assert.equal(tide.visitors.length, 3)
+}
+console.log('Both branches reach the full migration using Follow Pip')

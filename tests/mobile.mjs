@@ -125,7 +125,7 @@ try {
   await click('pip')
   await btn('journey').waitFor()
   // A real touch in the water, without opening a map or a chapter menu.
-  await page.touchscreen.tap(327, 315)
+  await page.touchscreen.tap(334, 280)
   const local = page.locator('[data-pip="journey"][data-garden="manta"]')
   await local.waitFor({ timeout: 90000 })
   await snap('pearl')

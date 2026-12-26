@@ -121,6 +121,7 @@ export class Companion {
       this.sea.add(b)
     }
   }
+  visitors: Target[] = []
   guardian?: Guardian
   school?: School
   islands?: Islands
@@ -208,7 +209,7 @@ export class Companion {
     this.berth = point.clone()
     for (const delta of [0, 0.55, -0.55, 1.2, -1.2, pi]) {
       const a = angle + delta
-      this.berth.set(point.x + 3.38 * sin(a), point.y + 0.08, point.z + 3.38 * cos(a))
+      this.berth.set(point.x + 3.86 * sin(a), point.y + 1.05, point.z + 3.86 * cos(a))
       const test = this.berth.clone()
       resolve(test, 0.69)
       if (test.distanceToSquared(this.berth) < 0.0001 && visible(this.berth, point)) break
@@ -608,7 +609,13 @@ export class Companion {
     let best: Target | undefined,
       score = 2
     for (const a of this.reef
-      ? [...this.reef.spots, ...this.islands!.spots, ...this.coast!.spots, ...targets]
+      ? [
+          ...this.reef.spots,
+          ...this.islands!.spots,
+          ...this.coast!.spots,
+          ...this.visitors.filter((a) => a.body?.visible),
+          ...targets,
+        ]
       : targets) {
       if (a.id === 'rainbow' && a.point.distanceTo(cam.position) > 6) continue
       if (

@@ -77,7 +77,13 @@ export class Gear {
   }
 
   private candidates(b: Companion) {
-    return [...(b.coast?.spots ?? []), ...(b.reef?.spots ?? []), ...(b.islands?.wildlife ?? []), ...targets]
+    return [
+      ...(b.coast?.spots ?? []),
+      ...(b.reef?.spots ?? []),
+      ...(b.islands?.wildlife ?? []),
+      ...(b.visitors ?? []),
+      ...targets,
+    ]
   }
   private frame(a: Target, cam: PerspectiveCamera, limit: number) {
     if (a.body && (!a.body.visible || a.body.parent?.visible === false || a.body.scale.x < 0.08)) return
