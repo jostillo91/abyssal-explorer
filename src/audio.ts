@@ -233,6 +233,11 @@ export function voiceChannel() {
       source.connect(level).connect(ctx.destination)
       const offset = segment?.[0] ?? 0
       const duration = segment ? Math.min(audio.duration, segment[1]) - offset : audio.duration
+      if (duration <= 0) {
+        current = undefined
+        finished(true)
+        return
+      }
       samples = audio
         .getChannelData(0)
         .slice(Math.floor(offset * audio.sampleRate), Math.ceil((offset + duration) * audio.sampleRate))
@@ -261,7 +266,13 @@ export function voiceChannel() {
     const boundary = nextBreath(samples, rate, Math.floor((at + 0.025) * rate))
     if (boundary !== undefined) current.stop(start + boundary / rate)
   }
-  return { stop, play, mouth, finishPhrase }
+  return {
+    stop,
+    play,
+    mouth,
+    finishPhrase,
+    elapsed: () => (current ? Math.max(0, ctx.currentTime - start) : 0),
+  }
 }
 
 // Require sustained silence, skipping brief gaps between syllables.

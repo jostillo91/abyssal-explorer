@@ -1,3 +1,18 @@
+import {
+  Journey,
+  FieldScene,
+  Sanctuary,
+  colors,
+  instructions,
+  ranks,
+  rewards,
+  steps,
+  wins,
+  type Chapter,
+} from './journey.ts'
+import { Gear, gearIcons } from './equipment.ts'
+import { echoClicks } from './audio.ts'
+import { inReef } from './routes.ts'
 import { preferences, comfortKey, turn, paddlePower } from './comfort.ts'
 import { Storybook, clues, tales, titles, shellIcon } from './tales.ts'
 import { ReefHome, cottage, furniture } from './reefHome.ts'
@@ -30,6 +45,17 @@ const icons = {
   captions: 'M10 10Q6 7 6 12T10 14M18 10Q14 7 14 12T18 14M2 5H22V19H2Z',
 }
 const names: Record<string, string> = {
+  deck: 'Home and equipment',
+  journey: 'Guardians of the Living Reef',
+  sky: 'Change time of day',
+  suit: 'Change diving colors',
+  camera: 'Underwater camera',
+  sonar: 'Wildlife sonar',
+  sub: 'Pilot the submarine',
+  gallery: 'Photo album',
+  useTool: 'Use equipment',
+  deckReward: 'Open reward',
+  continue: 'Continue adventure',
   simple: 'Hide extra swimming controls',
   show: 'Show all swimming controls',
   gentle: 'Gentle swim and reduced motion',
@@ -87,6 +113,8 @@ const names: Record<string, string> = {
   pip: 'Pip',
   turtle: 'Sea turtle',
 }
+steps.forEach((k, i) => (names['chapter' + i] = 'Guardian adventure, ' + k))
+for (let i = 0; i < 6; i++) names['shot' + i] = 'Underwater photo ' + (i + 1)
 for (const id of tales) names['tale-' + id] = titles[id]
 for (const [i, task] of tasks.entries()) names['care' + i] = task
 for (const port of ports) names[port.key] = port.title
@@ -98,13 +126,365 @@ function button(id: string, body: string, classes = '') {
 }
 const iconButton = (id: keyof typeof icons) => button(id, glyph(icons[id]), 'pearl')
 export class Little {
+  progress = new Journey()
+  field = new FieldScene()
+  sanctuary = new Sanctuary()
+  private gear = new Gear()
+  private resumeMission = false
+  private wantGarden = false
+  private finalCue = false
+  private photo = -1
+  private night?: boolean
+  private sunTime = 0
+  private hintTime = 0
+  private showClue = false
+  private missionClosing = false
+  private advertised = false
+  private nextNudge = 35
+  get onMission() {
+    return this.active && this.mode === 'mission'
+  }
+  get rain() {
+    return this.swimming && !this.buddy.reduced ? Math.max(0, Math.sin(this.sunTime * 0.045 - 1.2)) ** 4 : 0
+  }
+  get day() {
+    if (!this.swimming) return 1
+    return this.night === undefined
+      ? 0.755 + 0.245 * Math.cos((this.sunTime * Math.PI) / 145)
+      : this.night
+        ? 0.51
+        : 1
+  }
+  private get missionCue(): Line {
+    if (this.field.done) return this.finalCue ? 'questFinal' : wins[this.field.chapter]
+    return this.field.line
+  }
+  private deckKeys() {
+    const n = this.progress.completed
+    return [
+      'journey',
+      'cottage',
+      'stories',
+      'guard',
+      'album',
+      'follow',
+      'reef',
+      'sky',
+      ...rewards.slice(0, Math.min(n, 4)),
+      ...(this.gear.photos.length ? ['gallery'] : []),
+    ]
+  }
+  private deck() {
+    const p = this.progress,
+      g = this.gear
+    const back = button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl')
+    if (this.mode === 'photos') {
+      this.root.innerHTML =
+        '<div class="shore">' +
+        back +
+        '</div><div class="snapshots">' +
+        (this.photo < 0
+          ? g.photos.map((s, i) => button('shot' + i, '<img alt="" src="' + s + '">', 'snapshot')).join('')
+          : button('gallery', '<img alt="" src="' + g.photos[this.photo] + '">', 'snapshot fullSnap')) +
+        '</div><output hidden></output>'
+      return
+    }
+    const images: Record<string, string> = {
+      ...gearIcons,
+      journey: art('shell0'),
+      cottage,
+      stories: shellIcon,
+      guard: crest,
+      album: art('heart'),
+      follow: art('pip'),
+      reef: glyph(icons.home),
+      sky:
+        (this.night ?? (this.sunTime % 290 > 72 && this.sunTime % 290 < 218))
+          ? gearIcons.daytime
+          : gearIcons.night,
+    }
+    const options = this.deckKeys()
+    const path = steps
+      .map((k, i) => {
+        const graphic = k === 'garden' ? art('coral') : picture(k)
+        return i <= p.completed
+          ? button(
+              'chapter' + i,
+              graphic + (i < p.completed ? '<i>' + art('badge') + '</i>' : ''),
+              'pearl chapter' + (i === p.completed ? ' shine' : ''),
+            )
+          : '<span class="chapter sleeping">' + graphic + '</span>'
+      })
+      .join('')
+    this.root.innerHTML =
+      '<div class="shore">' +
+      back +
+      iconButton(this.muted ? 'silent' : 'repeat') +
+      '</div><div class="locker"><div class="badges" role="group" aria-label="' +
+      (p.completed ? p.rank : 'Guardians of the Living Reef') +
+      '">' +
+      path +
+      '</div><div class="deckTools">' +
+      options
+        .map((id) =>
+          button(
+            id,
+            images[id],
+            'pearl deckTool gear-' + id + (id === 'journey' && !p.finished ? ' shine' : ''),
+          ),
+        )
+        .join('') +
+      '</div></div><output hidden></output>'
+    for (const id of ['camera', 'sub', 'sonar'])
+      this.get(id)?.setAttribute('aria-pressed', String(g.tool === id))
+  }
+  private goSwim() {
+    this.stop()
+    this.mode = 'play'
+    this.render()
+  }
+  private startChapter(id: Chapter) {
+    this.stop()
+    this.buddy.cancelRoute()
+    this.buddy.school?.leave()
+    this.invited = true
+    this.buddy.peekUntil = 0
+    this.advertised = true
+    this.wantGarden = id === 'garden'
+    this.finalCue = false
+    if (id === 'garden') {
+      this.goSwim()
+      this.buddy.visitGarden()
+      return
+    }
+    if (!this.muted) warmVoice(clips[wins[id]])
+    this.field.begin(id)
+    this.showClue = this.missionClosing = false
+    this.hintTime = 7
+    this.mode = 'mission'
+    this.render()
+    this.say(this.field.line, false)
+  }
+  private missionScreen() {
+    const field = this.field
+    const targets = field.done
+      ? ''
+      : field.targets.map((i) => button('answer' + i, '<span aria-hidden="true">✦</span>', 'answer')).join('')
+    const prize = rewards[steps.indexOf(field.chapter)]
+    this.root.innerHTML =
+      '<div class="shore">' +
+      button('back', glyph('M6 6L18 18M18 6L6 18'), 'pearl') +
+      button('deck', cottage, 'pearl base') +
+      iconButton(this.muted ? 'silent' : 'repeat') +
+      iconButton('pause') +
+      '</div>' +
+      targets +
+      (field.done
+        ? '<div class="won">' +
+          button('deckReward', gearIcons[prize] + '<i>' + art('badge') + '</i>', 'pearl rewardGear') +
+          button('continue', this.finalCue ? art('pip') : art('shell0'), 'pearl shine') +
+          '</div>'
+        : '') +
+      '<output hidden></output>'
+    if (field.done)
+      this.get('deckReward')!.setAttribute(
+        'aria-label',
+        ranks[steps.indexOf(field.chapter)] + ', open equipment',
+      )
+    else
+      for (const i of field.targets) {
+        const correct = field.calling || i === field.correct
+        this.get('answer' + i)!.setAttribute(
+          'aria-label',
+          field.calling
+            ? 'Send out clicks'
+            : correct
+              ? {
+                  clown: 'Sea anemone',
+                  octopus: 'Camouflaged octopus',
+                  dolphin: 'School of fish',
+                  manta: 'Plankton',
+                  whale: 'Mother humpback',
+                }[field.chapter]
+              : { clown: 'Rock', manta: 'Starfish', dolphin: 'Rock', whale: 'Sea turtle', octopus: 'Rock' }[
+                  field.chapter
+                ],
+        )
+      }
+  }
+  missionFrame(cam: T.PerspectiveCamera, dt: number) {
+    const f = this.field
+    const points = f.frame(cam, dt, this.muted, this.buddy.reduced)
+    if (f.done) {
+      if (this.finalCue && !this.missionClosing && f.elapsed - f.solved > 5.8 && !this.speaking) {
+        this.missionClosing = true
+        this.say('questFinal', false)
+      }
+      return
+    }
+    if (f.elapsed >= this.hintTime) this.showClue = true
+    for (const i of f.targets) {
+      const b = this.get('answer' + i)!,
+        p = points[i]
+      b.style.left = p.x * 100 + '%'
+      b.style.top = p.y * 100 + '%'
+      b.style.width = 'max(50px,' + p.size * 100 + 'vmin)'
+      b.classList.toggle(
+        'reveal',
+        (this.showClue || this.muted || this.failed) && (f.calling || f.correct === i),
+      )
+    }
+  }
+  private solve(index: number) {
+    const f = this.field,
+      result = f.choose(index, this.muted)
+    if (!result) return
+    if (result === 'try') {
+      this.showClue = true
+      if (this.speaking !== 'questTry') this.respond('questTry')
+      this.buddy.pip.react('look')
+      return
+    }
+    this.showClue = false
+    this.hintTime = f.elapsed + 6
+    if (result === 'echo') {
+      this.render()
+      this.respond('questEcho')
+      return
+    }
+    this.finalCue = this.progress.earn(f.chapter) && this.progress.finished
+    this.render()
+    this.buddy.pip.react('twirl')
+    this.burst(50, 52, 18)
+    if (!this.muted) note(560, 1180, 0.38, 0.23)
+    this.respond(wins[f.chapter])
+  }
+  private useTool() {
+    const g = this.gear
+    if (g.tool === 'camera') g.pending = true
+    else if (g.tool === 'sonar') {
+      g.ping = this.buddy.time
+      if (!this.muted) echoClicks(false)
+      const pulse = this.get('useTool')!
+      pulse.classList.remove('pinging')
+      void pulse.offsetWidth
+      pulse.classList.add('pinging')
+    } else if (g.tool === 'sub') {
+      g.tool = undefined
+      this.render()
+    }
+  }
+  afterRender(canvas: HTMLCanvasElement) {
+    if (!this.gear.pending) return
+    this.gear.pending = false
+    if (!this.swimming) return
+    const photo = this.gear.capture(canvas)
+    if (photo) {
+      const img = document.createElement('img')
+      img.src = photo
+      img.alt = ''
+      img.className = 'instant'
+      this.root.append(img)
+      img.onanimationend = () => img.remove()
+      if (!this.muted) note(1000, 190, 0.12, 0.14)
+      this.buddy.pip.react('wink')
+    }
+  }
+  private adventurePress(id: string) {
+    const g = this.gear,
+      p = this.progress
+    if (this.resumeMission && (id === 'play' || (this.mode === 'exit' && id === 'pip'))) {
+      this.resumeMission = false
+      this.mode = 'mission'
+      this.render()
+      this.say(this.missionCue, false)
+      return true
+    }
+    if ((this.swimming || this.onMission) && (id === 'deck' || id === 'deckReward')) {
+      this.stop()
+      this.mode = 'deck'
+      this.render()
+      this.say(p.completed ? 'questTools' : 'questIntro', false)
+      return true
+    }
+    if (this.swimming && id === 'useTool') {
+      this.useTool()
+      return true
+    }
+    if (this.swimming && id === 'journey') {
+      if (this.buddy.guardian?.active && !this.buddy.guardian.finished) this.say(this.gardenCue(), false)
+      else if (this.buddy.headingToGarden) this.buddy.cancelRoute()
+      else if (p.finished) this.press('deck')
+      else this.startChapter(p.next)
+      return true
+    }
+    if (this.mode === 'photos') {
+      if (id === 'back' && this.photo < 0) this.mode = 'deck'
+      this.photo = id.startsWith('shot') ? Number(id.slice(4)) : -1
+      this.render()
+      return true
+    }
+    if (this.mode === 'deck') {
+      if (id === 'repeat' || id === 'silent') {
+        this.render()
+        this.say(p.completed ? 'questTools' : 'questIntro', false)
+      } else if (id === 'back') this.goSwim()
+      else if (id === 'gallery') {
+        this.stop()
+        this.photo = -1
+        this.mode = 'photos'
+        this.render()
+      } else if (id === 'journey') this.startChapter(p.next)
+      else if (id.startsWith('chapter')) {
+        const i = Number(id.slice(7))
+        if (steps[i] && i <= p.completed) this.startChapter(steps[i])
+      } else if (id === 'suit') {
+        p.paint()
+        this.render()
+        if (!this.muted) note(450, 790, 0.2, 0.13)
+      } else if (id === 'sky') {
+        this.night = !(this.night ?? Math.cos((this.sunTime * Math.PI) / 145) < 0)
+        this.goSwim()
+      } else if (id === 'sub' || id === 'camera' || id === 'sonar') {
+        if (!this.deckKeys().includes(id)) return true
+        g.tool = g.tool === id ? undefined : id
+        this.goSwim()
+        if (g.tool)
+          this.say(id === 'sub' ? 'questSub' : id === 'camera' ? 'questCamera' : 'questSonar', false)
+      } else if (this.deckKeys().includes(id)) {
+        this.goSwim()
+        this.press(id)
+      }
+      return true
+    }
+    if (!this.onMission) return false
+    if (id === 'pause') {
+      this.resumeMission = true
+      this.mode = 'pause'
+      this.render()
+      this.say('paused')
+    } else if (id === 'back' || (id === 'continue' && this.progress.finished)) {
+      this.goSwim()
+      if (id === 'continue' && this.finalCue && !this.missionClosing) this.say('questFinal', false)
+    } else if (id === 'continue') this.startChapter(p.next)
+    else if (id === 'repeat' || id === 'silent') {
+      this.render()
+      this.say(this.missionCue, false)
+    } else if (id.startsWith('answer')) this.solve(Number(id.slice(6)))
+    return true
+  }
   active = false
   buddy = new Companion((line) => {
+    if (line === 'questReturn') {
+      this.get('reef')?.classList.add('returnNow')
+      this.respond(line)
+      return
+    }
     if (line === 'foundTurtle') {
       this.suggest('turtle')
       this.burst(50, 50, 15)
       this.respond(line)
-    } else if (line === 'findTurtle') this.respond(line)
+    } else if (line === 'findTurtle' || line.startsWith('quest')) this.respond(line)
     else if (!this.speaking) this.say(line, false)
   })
   private page = 0
@@ -123,12 +503,21 @@ export class Little {
   private likedOnly = false
   private invited = this.oceanLife.saved.size > 0
   private resumeStudy = false
+  private resumeOffset = 0
+  private bookmark() {
+    if (!this.watching) return
+    this.resumeStudy = true
+    if (this.speaking === lessons[this.oceanLife.id][1]) this.resumeOffset += this.voice.elapsed()
+    else this.resumeOffset = Infinity
+  }
   get watching() {
     return this.active && this.mode === 'watch'
   }
   // Picture menus, pause and the map only need one still frame behind their DOM.
   get still() {
     return (
+      this.mode === 'deck' ||
+      this.mode === 'photos' ||
       this.mode === 'pause' ||
       this.mode === 'map' ||
       this.mode === 'choices' ||
@@ -245,7 +634,7 @@ export class Little {
       }
       // A near miss shouldn't steer a small swimmer away from the rescue.
       if (buddy.guardian?.active && !buddy.guardian.finished) {
-        if (buddy.guardian.ready(buddy.time) && !this.speaking) this.say('popHint', false)
+        if (buddy.guardian.ready(buddy.time) && !this.speaking) this.say(this.gardenCue(), false)
         return
       }
       const id = buddy.school?.pick(this.camera, x, y)
@@ -329,7 +718,58 @@ export class Little {
     this.camera = cam
     const buddy = this.buddy
     buddy.quiet = this.muted
+    this.sunTime += dt
     buddy.tick(cam, dt, this.mouth)
+    this.sanctuary.update(this.progress, cam.position, this.sunTime, this.day)
+    if (this.gear.tool === 'sonar') this.gear.scan(cam, buddy, this.root.querySelector('.sonarDots')!)
+    const garden = buddy.guardian!
+    if (this.wantGarden && garden.active) {
+      this.wantGarden = false
+      if (garden.finished) {
+        if (this.progress.next === 'garden' && !this.progress.finished) {
+          this.progress.earn('garden')
+          this.nextNudge = buddy.time + 9
+          this.respond('winGarden')
+          buddy.pip.react('twirl')
+        } else {
+          garden.replay(buddy.time + 0.5)
+          this.say('questGarden', false)
+        }
+      }
+    }
+    if (
+      garden.active &&
+      garden.finished &&
+      this.progress.next === 'whale' &&
+      buddy.time > this.nextNudge &&
+      !this.speaking &&
+      !this.simple
+    ) {
+      this.showQuestHint()
+      this.nextNudge = buddy.time + 120
+    }
+    const mission = this.get('journey')!
+    mission.classList.toggle(
+      'busy',
+      !!(buddy.following || buddy.school?.remaining || (garden.active && !garden.finished)),
+    )
+    if (
+      buddy.time > this.nextNudge &&
+      !this.speaking &&
+      !buddy.moving &&
+      !buddy.following &&
+      !garden.active &&
+      !buddy.school?.remaining &&
+      !this.simple
+    ) {
+      this.nextNudge = buddy.time + 75
+      buddy.pip.react('look')
+      if (!this.advertised && !this.progress.finished) this.showQuestHint()
+      else if (this.progress.completed && !buddy.reduced) {
+        buddy.peekUntil = buddy.time + 11
+        this.say('helloHint', false)
+      }
+    }
     const arrived = this.passport.check(cam.position)
     if (arrived) {
       this.page = pages.findIndex((list) => list.includes(arrived.id)) + 1
@@ -344,7 +784,7 @@ export class Little {
     this.gardenControls(cam)
     if (buddy.time >= this.giftCheck) {
       this.giftCheck = buddy.time + 0.65
-      this.get('cottage')!.classList.toggle('newGift', this.house.hasGift(this.discoveries()))
+      this.get('deck')!.classList.toggle('newGift', this.house.hasGift(this.discoveries()))
     }
     this.spotLife(cam, dt)
     const guide = this.get('follow')!
@@ -355,6 +795,7 @@ export class Little {
     guide.classList.toggle('shine', buddy.offering && !buddy.found)
     const b = this.get('pip')!,
       p = buddy.pip.root
+    b.classList.toggle('findPip', buddy.time < buddy.peekUntil)
     const spot = p.position.clone().project(cam)
     const width =
       (innerHeight * cam.projectionMatrix.elements[5] * p.scale.x * 1.27) /
@@ -428,6 +869,9 @@ export class Little {
   private storyOrigin: 'room' | 'play' = 'play'
   private resumeBook?: 'tales' | 'tale'
   private mode:
+    | 'deck'
+    | 'photos'
+    | 'mission'
     | 'tales'
     | 'tale'
     | 'room'
@@ -455,6 +899,8 @@ export class Little {
     private model: boolean,
   ) {
     document.body.insertAdjacentHTML('beforeend', drawings)
+    this.buddy.sea.add(this.sanctuary.root)
+    this.field.root.visible = false
     this.input()
     this.buddy.onLand = (id, watch) => this.arrive(id, watch)
     this.buddy.onStudy = (id) => {
@@ -482,9 +928,10 @@ export class Little {
     }
     document.addEventListener('visibilitychange', () => {
       if (!this.active || !document.hidden) return
+      if (this.onMission) this.resumeMission = true
+      this.bookmark()
       this.stop()
       if (this.mode === 'tales' || this.mode === 'tale') this.resumeBook = this.mode
-      if (this.watching) this.resumeStudy = true
       if (this.atHome) this.resumeHome = true
       if (this.mode !== 'ready') this.mode = 'pause'
       this.render()
@@ -493,6 +940,11 @@ export class Little {
   }
   start(direct = false) {
     this.recommended = undefined
+    this.resumeMission = this.advertised = this.wantGarden = false
+    this.gear.tool = undefined
+    this.night = undefined
+    this.sunTime = 0
+    this.nextNudge = 35
     this.resumeBook = undefined
     this.resumeStudy = this.resumeHome = this.returnHome = false
     this.page = 0
@@ -530,7 +982,7 @@ export class Little {
     if (!this.pending) this.voice.finishPhrase()
     this.pending = line
   }
-  private say(line: Line, hint = true) {
+  private say(line: Line, hint = true, offset = 0) {
     this.stop()
     const text = this.root.querySelector('output')!
     if (this.swimming) this.lastSwimLine = line
@@ -565,14 +1017,28 @@ export class Little {
     if (this.inStory && !this.book.done && line === this.book.line)
       warmVoice(clips[('story' + (Number(line.slice(5)) + 1)) as Line])
     if (line === 'friends') warmVoice(clips.findTurtle)
+    if (line === 'questIntro' || line === 'questAgain' || line.startsWith('win'))
+      warmVoice(clips[instructions[this.progress.next]])
     const delay = 0.075
     this.speaking = line
-    void this.voice.play(line, clips[line], end, delay, segments[line])
+    void this.voice.play(line, clips[line], end, delay, offset ? [offset, Infinity] : segments[line])
   }
   private get entries() {
     return this.oceanLife.list(this.likedOnly)
   }
   private get options() {
+    if (this.mode === 'deck')
+      return [
+        ...this.deckKeys(),
+        ...steps.slice(0, this.progress.completed).map((_, i) => 'chapter' + i),
+        'back',
+      ]
+    if (this.mode === 'photos')
+      return this.photo >= 0 ? ['gallery', 'back'] : [...this.gear.photos.map((_, i) => 'shot' + i), 'back']
+    if (this.onMission)
+      return this.field.done
+        ? ['continue', 'deckReward', 'back']
+        : [...this.field.targets.map((i) => 'answer' + i), 'back']
     if (this.mode === 'tales') return [...tales.map((k) => 'tale-' + k), 'back']
     if (this.inStory)
       return this.book.done ? ['another', 'storySwim', 'again', 'back'] : ['storyAction', 'back']
@@ -684,6 +1150,9 @@ export class Little {
     this.root.append(token)
     token.onanimationend = () => token.remove()
   }
+  private gardenCue(): Line {
+    return (['questGarden', 'questNet', 'questPlant', 'winGarden'] as const)[this.buddy.guardian!.stage]
+  }
   private care: HTMLButtonElement[] = []
   private gardenControls(cam: T.PerspectiveCamera) {
     const { guardian: g, time, headingToGarden, following, school } = this.buddy
@@ -736,14 +1205,15 @@ export class Little {
           note(f, f * 1.001, 0.68, 0.18, j * 0.15)
     }
     if (result.advanced) {
-      if (result.stage === 1) this.respond('foundTurtle')
-      if (result.stage === 2) this.respond('turtleFact')
+      if (result.stage === 1) this.respond('questNet')
+      if (result.stage === 2) this.respond('questPlant')
       if (result.stage === 3) {
-        this.respond('done')
+        if (this.progress.earn('garden')) this.nextNudge = b.time + 10
+        this.respond('winGarden')
         this.suggest('coral')
         if (!b.reduced) this.burst(50, 40, 25)
       }
-    } else if (index < 3 && !this.speaking) this.say('other', false)
+    }
   }
   private rings: HTMLButtonElement[] = []
   private rescue(cam: T.PerspectiveCamera, dt: number) {
@@ -989,6 +1459,7 @@ export class Little {
     this.stop()
     this.mode = 'watch'
     this.recommended = undefined
+    this.resumeOffset = 0
     this.oceanLife.begin(id)
     this.render()
     this.say(lessons[id][1], false)
@@ -1050,6 +1521,12 @@ export class Little {
   observe(camera: T.PerspectiveCamera, dt: number) {
     const life = this.oceanLife
     const wasDone = life.done
+    if (!life.interacted && !life.saved.has(life.id) && life.age >= lessons[life.id][2])
+      this.get('action')!.classList.remove('tried')
+    this.get('action')!.classList.toggle(
+      'askTap',
+      !life.interacted && !life.saved.has(life.id) && life.age >= lessons[life.id][2],
+    )
     const fresh = life.frame(camera, dt, this.muted, this.buddy.reduced)
     if (!wasDone && life.done && behaviors.some((k) => k === life.id) && !this.witnessed(life.id))
       this.get('habitat')!.classList.add('shine')
@@ -1067,6 +1544,7 @@ export class Little {
   private discoveries() {
     const b = this.buddy
     return {
+      guardians: this.progress.completed,
       seen: this.oceanLife.saved,
       favorites: this.oceanLife.favorites,
       hearts: b.reef!.hearts.saved,
@@ -1263,6 +1741,9 @@ export class Little {
       iconButton('down') +
       '</div>' +
       guide +
+      button('journey', art('shell0'), 'pearl journey' + (!this.progress.finished ? ' shine' : '')) +
+      (this.gear.tool ? button('useTool', gearIcons[this.gear.tool], 'pearl useTool') : '') +
+      '<div class="sonarDots"></div><div class="canopy" aria-hidden="true"></div>' +
       button('cottage', cottage, 'pearl cottage') +
       button('stories', shellIcon, 'pearl pearlStory swimStory' + (this.book.finished.size ? '' : ' shine')) +
       button('retryGarden', glyph('M4 10A8 8 0 1 1 5 17M4 4V10H10'), 'pearl replayGarden') +
@@ -1284,6 +1765,18 @@ export class Little {
     this.house.root.visible = this.atHome
     this.root.dataset.scene = this.mode
     this.book.root.visible = this.inStory
+    this.field.root.visible = this.onMission
+    this.root.style.setProperty('--suit', colors[this.progress.color])
+    this.root.classList.toggle('piloting', this.swimming && this.gear.tool === 'sub')
+    this.buddy.cruisingSub = this.gear.tool === 'sub'
+    if (this.onMission) {
+      this.missionScreen()
+      return
+    }
+    if (this.mode === 'deck' || this.mode === 'photos') {
+      this.deck()
+      return
+    }
     if (this.inStory || this.mode === 'tales') {
       this.storyScreen()
       return
@@ -1316,6 +1809,7 @@ export class Little {
     this.root.dataset.scene = this.swimming ? 'swim' : play ? 'hello' : this.mode
     const home = this.swimming
       ? (this.simple ? iconButton('show') : '') +
+        button('deck', cottage, 'pearl base') +
         button('reef', glyph(icons.home), 'pearl') +
         button('album', art('heart'), 'pearl') +
         button('map', art('map'), 'pearl') +
@@ -1340,6 +1834,12 @@ export class Little {
       <output hidden></output>`
     if (this.swimming) {
       this.giftCheck = 0
+      if (this.gear.tool)
+        this.get('useTool')!.setAttribute(
+          'aria-label',
+          { camera: 'Take a photo', sonar: 'Find wildlife', sub: 'Exit submarine' }[this.gear.tool],
+        )
+      if (!inReef(this.buddy.position)) this.get('reef')!.classList.add('returnNow')
       this.get('album')!.setAttribute('aria-label', this.heartLabel())
       this.get('album')!.classList.toggle('complete', this.buddy.reef!.hearts.saved.size === stops.length)
       this.get('retryGarden')!.hidden = true
@@ -1395,6 +1895,7 @@ export class Little {
       this.muted = false
       this.savePreferences()
     }
+    if (this.adventurePress(id)) return
     if (this.storyPress(id)) return
     if (
       (this.swimming && id === 'cottage') ||
@@ -1404,7 +1905,7 @@ export class Little {
       this.resumeHome = false
       this.mode = 'room'
       this.render()
-      this.say('popHint', false)
+      this.say('questHome', false)
       return
     }
     if (this.atHome) {
@@ -1424,7 +1925,7 @@ export class Little {
         this.study(h.friend)
       } else if (id === 'repeat' || id === 'silent') {
         if (id === 'silent') this.render()
-        this.say('popHint', false)
+        this.say('questHome', false)
       } else if (id === 'visitor' || furniture.some((k) => id === k)) {
         if (id === 'visitor') h.next()
         else h.swap(furniture.find((k) => id === k)!)
@@ -1443,7 +1944,7 @@ export class Little {
     if (this.swimming && id === 'guard') {
       const b = this.buddy
       if (b.headingToGarden) b.cancelRoute()
-      else if (b.guardian!.active) this.say(b.guardian!.finished ? 'friends' : 'popHint', false)
+      else if (b.guardian!.active) this.say(b.guardian!.finished ? 'friends' : this.gardenCue(), false)
       else {
         this.stop()
         b.visitGarden()
@@ -1455,18 +1956,18 @@ export class Little {
       return
     }
     if (this.swimming && id === 'retryGarden') {
-      if (this.buddy.guardian!.replay(this.buddy.time)) this.say('popHint', false)
+      if (this.buddy.guardian!.replay(this.buddy.time)) this.say('questGarden', false)
       return
     }
     if (this.swimming && this.buddy.guardian?.active && id === 'pip') {
       this.buddy.pip.react('wink')
-      this.respond(this.buddy.guardian.finished ? 'learnCoral' : 'popHint')
+      this.respond(this.buddy.guardian.finished ? 'learnCoral' : this.gardenCue())
       return
     }
     if ((this.swimming && id === 'lens') || (this.watching && id === 'choices')) {
       this.invited = true
       if (this.swimming) this.likedOnly = false
-      this.buddy.cancelRoute()
+      this.buddy.cancelRoute(false)
       this.stop()
       this.mode = 'choices'
       this.render()
@@ -1514,7 +2015,7 @@ export class Little {
           this.get('spin')!.setAttribute('aria-pressed', String(life.spinning))
           this.get('action')!.classList.add('tried')
         } else if (id === 'pause') {
-          this.resumeStudy = true
+          this.bookmark()
           this.mode = 'pause'
           this.render()
           this.say('paused')
@@ -1543,7 +2044,11 @@ export class Little {
     }
     if (this.resumeStudy && (id === 'play' || (this.mode === 'exit' && id === 'pip'))) {
       this.resumeStudy = false
-      this.study(this.oceanLife.id)
+      this.stop()
+      this.mode = 'watch'
+      this.render()
+      if (Number.isFinite(this.resumeOffset))
+        this.say(lessons[this.oceanLife.id][1], false, this.resumeOffset)
       return
     }
     if (this.mode === 'map') {
@@ -1584,20 +2089,34 @@ export class Little {
       this.free(Number(id[3]))
       return
     }
+    if (this.swimming && id === 'pip' && this.buddy.time < this.buddy.peekUntil) {
+      this.buddy.peekUntil = 0
+      this.buddy.pip.react('twirl')
+      this.progress.games++
+      this.progress.save()
+      const rect = this.get('pip')!.getBoundingClientRect()
+      this.burst(
+        ((rect.x + rect.width / 2) * 100) / innerWidth,
+        ((rect.y + rect.height / 2) * 100) / innerHeight,
+        14,
+      )
+      if (!this.muted) note(520, 1040, 0.32, 0.21)
+      return
+    }
     if (this.swimming && id === 'pip' && this.buddy.school?.ready(this.buddy.time)) {
       this.respond('popHint')
       this.buddy.pip.react('wink')
       return
     }
     if (this.swimming && id === 'map') {
-      this.buddy.cancelRoute()
+      this.buddy.cancelRoute(false)
       this.mode = 'map'
       this.render()
-      this.say('letsSwim', false)
+      this.say('questMap', false)
       return
     }
     if (this.swimming && id === 'album') {
-      this.buddy.cancelRoute()
+      this.buddy.cancelRoute(false)
       this.mode = 'album'
       this.render()
       this.say('friends', false)
@@ -1615,12 +2134,29 @@ export class Little {
       this.say('letsSwim', false)
       return
     }
+    if (this.swimming && id === 'follow' && !inReef(this.buddy.position)) {
+      this.get('reef')!.classList.add('returnNow')
+      this.respond('questReturn')
+      return
+    }
     if (this.swimming && id === 'follow') {
       if (this.buddy.following) this.buddy.cancelRoute()
       else {
         this.page = 0
         this.buddy.guideSwim()
       }
+      return
+    }
+    if (
+      this.swimming &&
+      id === 'pip' &&
+      !this.buddy.following &&
+      this.buddy.time >= this.nextNudge - 4 &&
+      !this.progress.finished
+    ) {
+      this.buddy.pip.react('wink')
+      this.showQuestHint()
+      this.nextNudge = this.buddy.time + 50
       return
     }
     if (this.swimming && id === 'pip') {
@@ -1655,7 +2191,9 @@ export class Little {
       clearTimeout(this.timer)
       this.hintAt = 0
       this.ocean = true
-      this.buddy.pip.react('delight')
+      this.progress.visit()
+      this.invited = false
+      this.buddy.pip.react(this.progress.games ? 'wink' : this.progress.visits > 1 ? 'twirl' : 'delight')
       this.render()
       if (!this.muted) note(460, 780, 0.36, 0.25)
       this.respond('friends')
@@ -1700,6 +2238,24 @@ export class Little {
     if (id === 'repeat') this.respond('hello')
   }
   key(code: string) {
+    if (this.onMission || this.mode === 'deck' || this.mode === 'photos') {
+      if (code === 'Escape' || code === 'KeyH') {
+        this.press('back')
+        return
+      }
+      if (code === 'KeyP') {
+        this.press(this.onMission ? 'pause' : 'back')
+        return
+      }
+      if (code === 'KeyR') {
+        this.press(this.muted ? 'silent' : 'repeat')
+        return
+      }
+    }
+    if (this.swimming && ['KeyQ', 'KeyL', 'KeyX'].includes(code)) {
+      this.press(code === 'KeyQ' ? 'journey' : code === 'KeyL' ? 'deck' : 'useTool')
+      return
+    }
     if ((this.swimming || this.atHome) && code === 'KeyJ') {
       this.press('stories')
       return
@@ -1861,8 +2417,27 @@ export class Little {
           this.options.length
     this.get(this.options[this.focus])?.classList.add('picked')
   }
+  private showQuestHint() {
+    this.advertised = true
+    this.invited = true
+    this.say(
+      this.progress.finished
+        ? 'learnInvite'
+        : this.progress.completed || this.progress.visits > 1
+          ? 'questAgain'
+          : 'questIntro',
+      false,
+    )
+  }
   update(dt: number, t: number) {
-    const live = this.mode === 'play' || this.watching || this.atHome || this.inStory || this.mode === 'tales'
+    const live =
+      this.onMission ||
+      this.mode === 'deck' ||
+      this.mode === 'play' ||
+      this.watching ||
+      this.atHome ||
+      this.inStory ||
+      this.mode === 'tales'
     if (
       this.swimming &&
       !this.buddy.guardian?.active &&
@@ -1873,8 +2448,7 @@ export class Little {
       !this.buddy.following &&
       !this.buddy.school?.ready(this.buddy.time)
     ) {
-      this.invited = true
-      this.say('learnInvite', false)
+      this.showQuestHint()
     }
     const mouth = (this.mouth = this.voice.mouth())
     const opening = mouth > 0.05 ? mouth.toFixed(2) : ''
@@ -1886,7 +2460,7 @@ export class Little {
       t,
       this.swimming ? this.buddy.velocity.length() : 0,
       live && !this.muted ? (this.speaking ? 0.16 : 0.27) : 0,
-      false,
+      this.swimming && this.buddy.cruisingSub,
       this.swimming ? -this.buddy.position.y : 0,
     )
     try {
@@ -1908,33 +2482,40 @@ export class Little {
       }
       const key =
         pad &&
-        ((this.swimming || this.atHome || this.inStory || this.mode === 'tales') && pad.buttons[8]?.pressed
-          ? 'KeyJ'
-          : (this.swimming || this.atHome) && pad.buttons[13]?.pressed
-            ? 'KeyN'
-            : (this.swimming || this.watching || this.mode === 'choices') && pad.buttons[2]?.pressed
-              ? 'KeyE'
-              : pad.buttons[0]?.pressed
-                ? this.swimming
-                  ? 'Enter'
-                  : 'Space'
-                : this.swimming && pad.buttons[12]?.pressed
-                  ? 'KeyB'
-                  : this.swimming && pad.buttons[5]?.pressed
-                    ? 'KeyM'
-                    : this.swimming && pad.buttons[4]?.pressed
-                      ? 'KeyF'
-                      : this.swimming && pad.buttons[3]?.pressed
-                        ? 'KeyG'
-                        : pad.buttons[1]?.pressed
-                          ? 'KeyR'
-                          : pad.buttons[9]?.pressed
-                            ? 'KeyP'
-                            : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
-                              ? 'ArrowLeft'
-                              : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
-                                ? 'ArrowRight'
-                                : '')
+        (this.swimming && pad.buttons[15]?.pressed
+          ? 'KeyQ'
+          : this.swimming && pad.buttons[14]?.pressed
+            ? 'KeyL'
+            : this.swimming && pad.buttons[10]?.pressed
+              ? 'KeyX'
+              : (this.swimming || this.atHome || this.inStory || this.mode === 'tales') &&
+                  pad.buttons[8]?.pressed
+                ? 'KeyJ'
+                : (this.swimming || this.atHome) && pad.buttons[13]?.pressed
+                  ? 'KeyN'
+                  : (this.swimming || this.watching || this.mode === 'choices') && pad.buttons[2]?.pressed
+                    ? 'KeyE'
+                    : pad.buttons[0]?.pressed
+                      ? this.swimming
+                        ? 'Enter'
+                        : 'Space'
+                      : this.swimming && pad.buttons[12]?.pressed
+                        ? 'KeyB'
+                        : this.swimming && pad.buttons[5]?.pressed
+                          ? 'KeyM'
+                          : this.swimming && pad.buttons[4]?.pressed
+                            ? 'KeyF'
+                            : this.swimming && pad.buttons[3]?.pressed
+                              ? 'KeyG'
+                              : pad.buttons[1]?.pressed
+                                ? 'KeyR'
+                                : pad.buttons[9]?.pressed
+                                  ? 'KeyP'
+                                  : !this.swimming && (pad.buttons[14]?.pressed || pad.axes[0] < -0.55)
+                                    ? 'ArrowLeft'
+                                    : !this.swimming && (pad.buttons[15]?.pressed || pad.axes[0] > 0.55)
+                                      ? 'ArrowRight'
+                                      : '')
       if (key && !this.padDown) this.key(key)
       this.padDown = !!key
     } catch {}

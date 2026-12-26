@@ -1,7 +1,7 @@
 import { FrameBudget, pixelRatio } from './comfort.ts'
 import { bloom } from './ocean.ts'
 import { Little } from './little.ts'
-import { daylight } from './ocean.ts'
+import { daylight, shower } from './ocean.ts'
 import { Diver } from './diver.ts'
 import { recover, nextDrop, migrate, lockReason, visit } from './descent.ts'
 import { installYard, patch, extend, buildScreen, hitVehicle } from './yard.ts'
@@ -121,6 +121,8 @@ const little = new Little(
     pos.copy(diveView.position)
     camera.rotation.copy(diveView.rotation)
     torch.value = previousTorch
+    daylight.value = 1
+    shower.value = 0
     pulse.value = previousPulse
     cpu?.invalidate()
     el('ui').hidden = false
@@ -137,7 +139,7 @@ const little = new Little(
   },
   !!gpu,
 )
-scene.add(little.buddy.sea, little.oceanLife.root, little.house.root, little.book.root)
+scene.add(little.buddy.sea, little.field.root, little.oceanLife.root, little.house.root, little.book.root)
 little.buddy.sea.visible = false
 function littleDive(direct: boolean) {
   if (little.active) return
@@ -1525,7 +1527,10 @@ function loop(now: number) {
     stillFrame = little.still
     const buddy = little.buddy
     buddy.sea.visible = little.swimming
-    if (little.inStory) {
+    if (little.onMission) {
+      bloom.value.w = 0
+      little.missionFrame(camera, dt)
+    } else if (little.inStory) {
       bloom.value.w = 0
       little.storyFrame(camera, dt)
     } else if (little.atHome) {
@@ -1544,14 +1549,15 @@ function loop(now: number) {
       pos.set(0, -5.85, 12)
       camera.rotation.set(-0.11, 0, 0)
     }
-    daylight.value = 1
+    shower.value = little.rain
+    daylight.value = little.day * (1 - 0.12 * little.rain)
     update(
       elapsed,
       travel + buddy.time,
       Math.min(dt, 0.12),
       budget.scale < 0.52 ? 14 : budget.scale < 0.64 ? 18 : 27,
       true,
-      little.watching || little.atHome || little.inStory,
+      little.onMission || little.watching || little.atHome || little.inStory,
     )
     // The first streamed frame after a map jump can add new rock colliders.
     if (little.swimming) {
@@ -1570,6 +1576,7 @@ function loop(now: number) {
       gpu.render(scene, camera)
       little.draw(gpu, dt, elapsed)
     } else cpu!.render(scene, camera)
+    little.afterRender(canvas)
     return
   }
   if (playing) travel += dt

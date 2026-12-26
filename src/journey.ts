@@ -1,0 +1,394 @@
+// Guardians of the Living Reef. The save records milestones, not transient animations.
+import * as T from 'three'
+import { V, cos, sin, pi, smooth, dress } from './ocean.ts'
+import { beat, clownfish, dolphin, starfish } from './reefArt.ts'
+import { animal, animateAnimal, Skin } from './animals.ts'
+import { model, tentacles, drift, ring } from './biologyArt.ts'
+import { coastal } from './coast.ts'
+import { echoClicks } from './audio.ts'
+import { planting } from './guardianArt.ts'
+import { floor } from './world.ts'
+import type { Line } from './reefVoice.ts'
+
+export const steps = ['clown', 'manta', 'octopus', 'dolphin', 'garden', 'whale'] as const
+export type Chapter = (typeof steps)[number]
+export const ranks = [
+  'Little Swimmer',
+  'Reef Explorer',
+  'Animal Researcher',
+  'Marine Biologist',
+  'Ocean Guardian',
+  'Ocean Ambassador',
+]
+export const rewards = ['suit', 'camera', 'sonar', 'sub', 'garden', 'whale'] as const
+export const instructions: Record<Chapter, Line> = {
+  clown: 'questClown',
+  manta: 'questManta',
+  octopus: 'questOctopus',
+  dolphin: 'questDolphin',
+  garden: 'questGarden',
+  whale: 'questWhale',
+}
+export const wins: Record<Chapter, Line> = {
+  clown: 'winClown',
+  manta: 'winManta',
+  octopus: 'winOctopus',
+  dolphin: 'winDolphin',
+  garden: 'winGarden',
+  whale: 'winWhale',
+}
+export const journeyKey = 'abyssal.pip.guardians.v1'
+export const colors = ['#ffcd55', '#83fff0', '#ff80aa', '#ba9cff']
+export class Journey {
+  completed = 0
+  color = 0
+  games = 0
+  visits = 0
+  planted = 0
+  last = 0
+  constructor() {
+    try {
+      const data = JSON.parse(localStorage.getItem(journeyKey) || '{}')
+      for (const k of ['completed', 'color', 'games', 'visits', 'planted', 'last'] as const) {
+        if (Number.isSafeInteger(data?.[k]) && data[k] >= 0) this[k] = data[k]
+      }
+      this.completed = Math.min(steps.length, this.completed)
+      this.color %= colors.length
+    } catch {}
+  }
+  get next() {
+    return steps[this.completed % steps.length]
+  }
+  get finished() {
+    return this.completed === steps.length
+  }
+  get rank() {
+    return ranks[Math.max(0, this.completed - 1)]
+  }
+  get growth() {
+    return this.planted ? smooth(0, 86400000, Math.max(0, Date.now() - this.planted)) : 0
+  }
+  save() {
+    try {
+      localStorage.setItem(journeyKey, JSON.stringify(this))
+    } catch {}
+  }
+  visit() {
+    this.visits++
+    this.last = Date.now()
+    this.save()
+  }
+  earn(id: Chapter) {
+    if (this.finished || this.next !== id) return false
+    this.completed++
+    if (!this.planted) this.planted = Date.now()
+    this.save()
+    return true
+  }
+  paint() {
+    if (this.completed) {
+      this.color = (this.color + 1) % colors.length
+      this.save()
+    }
+  }
+}
+
+type Actor = { root: T.Group; animate: (t: number, won: number) => void }
+type Role =
+  | 'dot'
+  | 'shelter'
+  | 'rock'
+  | 'plankton'
+  | 'star'
+  | 'octopus'
+  | 'dolphin'
+  | 'pod'
+  | 'manta'
+  | 'whale'
+  | 'turtle'
+function actor(role: Role): Actor {
+  const root = new T.Group()
+  let animate: Actor['animate'] = () => {}
+  if (role === 'dot' || role === 'dolphin') {
+    const fish = role === 'dot' ? clownfish() : dolphin()
+    root.add(fish)
+    fish.scale.setScalar(role === 'dot' ? 1.18 : 0.57)
+    animate = (t) => beat(fish, t, role === 'dolphin')
+  } else if (role === 'shelter') {
+    const g = new T.Group()
+    root.add(g)
+    g.scale.setScalar(0.69)
+    g.position.y = 0.34
+    animate = tentacles(g)
+    const base = new Skin()
+    base.ell([0, -3.4, 0], [0.82, 3.05, 0.74], 0x56436a, 18, 12)
+    model(root, base)
+  } else if (role === 'rock') {
+    const s = new Skin()
+    for (let i = 0; i < 4; i++) {
+      const r = i ? 0.36 : 0.63
+      s.ell(
+        [i ? 0.45 * sin(i * 4) : 0, -0.16 * (i % 3), i ? 0.35 * cos(i * 4) : 0],
+        [r, 0.84 * r, r],
+        (u, a) =>
+          new T.Color(0x384760).lerp(
+            new T.Color(0xb3c59c),
+            0.45 + 0.23 * sin(16 * u + cos(8 * a)) + 0.26 * cos(7 * a + u * 23),
+          ),
+        17,
+        19,
+      )
+    }
+    s.grid(
+      18,
+      32,
+      (u, v) => {
+        const a = 2 * pi * v,
+          r = 0.59 + 0.43 * u + 0.05 * sin(7 * a + 7 * u) + 0.07 * cos(5 * a - 3 * u)
+        return [
+          r * cos(a),
+          -0.27 - 7 * u,
+          0.86 * r * sin(a),
+          new T.Color(0x2c395d).lerp(
+            new T.Color(0x829a87),
+            0.42 + 0.22 * cos(a * 7 + u * 21) + 0.14 * sin(8 * a),
+          ),
+        ]
+      },
+      true,
+      true,
+    )
+    model(root, s)
+  } else if (role === 'star') {
+    const a = starfish()
+    root.add(a)
+    a.rotation.x = 0.64
+    a.scale.setScalar(1.15)
+    animate = (t) => {
+      a.rotation.z = t * 0.32
+    }
+  } else if (role === 'octopus' || role === 'whale') {
+    const g = new T.Group()
+    root.add(g)
+    g.scale.setScalar(role === 'octopus' ? 0.83 : 0.71)
+    const play = coastal(role, g)
+    animate = (t, won) => {
+      play(t, role === 'octopus' ? 1.8 + 3 * won : 100, true)
+    }
+  } else if (role === 'turtle' || role === 'manta') {
+    const a = animal(role)
+    dress(a, true)
+    root.add(a)
+    a.scale.setScalar(role === 'manta' ? 0.31 : 0.86)
+    a.rotation.set(0.25, role === 'manta' ? -pi / 2 : -0.46, 0, 'YXZ')
+    animate = (t) => animateAnimal(a, t)
+  } else if (role === 'plankton') {
+    const specks = drift(root, 60, 0.044, 0xffc940)
+    animate = (t, k) =>
+      specks((i) => [
+        0.62 * sin(i * 2.4 + t * 0.42),
+        0.38 * cos(i * 3.73 + t),
+        0.35 * sin(i),
+        (0.8 + 0.4 * sin(t * 3 + i)) * (1 - k),
+      ])
+  } else {
+    const pod = Array.from({ length: 5 }, () => clownfish())
+    pod.forEach((a, i) => {
+      root.add(a)
+      a.scale.setScalar(0.54)
+      a.position.set(0.36 * sin(i * 4), 0.146 * i - 0.3, 0.14 * cos(i * 2))
+    })
+    animate = (t) => pod.forEach((a, i) => beat(a, t + i, false))
+  }
+  root.traverse((o) => {
+    if (o instanceof T.Mesh && o.material.name === 'ANIMAL') o.material.defines.FRY = 1
+  })
+  return { root, animate }
+}
+
+type Cast = [Role | null, Role, Role]
+const casts: Record<Exclude<Chapter, 'garden'>, Cast> = {
+  clown: ['dot', 'shelter', 'rock'],
+  manta: ['manta', 'plankton', 'star'],
+  octopus: [null, 'octopus', 'rock'],
+  dolphin: ['dolphin', 'pod', 'rock'],
+  whale: ['whale', 'whale', 'turtle'],
+}
+// Objects and their touch circles share the same camera-relative layout. The
+// world stays behind the encounter, and the swimmer's pose remains untouched.
+export class FieldScene {
+  root = new T.Group()
+  chapter: Exclude<Chapter, 'garden'> = 'clown'
+  elapsed = 0
+  solved = -1
+  hinted = false
+  echo = -1
+  correct = 0
+  private cast: Actor[] = []
+  private cache = new Map<Role, Actor[]>()
+  private pulses = [ring(this.root, 0xffdf77), ring(this.root, 0x72fff6)]
+  private lastEcho = -1
+  get calling() {
+    return this.chapter === 'dolphin' && this.echo < 0
+  }
+  get line() {
+    return this.chapter === 'dolphin' && !this.calling ? 'questEcho' : instructions[this.chapter]
+  }
+  get done() {
+    return this.solved >= 0
+  }
+  get targets() {
+    return this.calling ? [0] : this.cast.slice(1).map((_, i) => i + 1)
+  }
+  begin(id: Exclude<Chapter, 'garden'>, random = Math.random()) {
+    this.chapter = id
+    this.elapsed = 0
+    this.solved = this.echo = this.lastEcho = -1
+    this.hinted = false
+    this.root.clear()
+    this.root.add(...this.pulses)
+    const [hero, answer, other] = casts[id]
+    const roles: Role[] = [other]
+    if (!hero) roles.push('rock')
+    this.correct = 1 + Math.min(roles.length, Math.floor(random * (roles.length + 1)))
+    roles.splice(this.correct - 1, 0, answer)
+    const counts = new Map<Role, number>()
+    this.cast = [hero, ...roles].map((role) => {
+      if (!role) return { root: new T.Group(), animate: () => {} }
+      const n = counts.get(role) ?? 0
+      counts.set(role, n + 1)
+      const cache = this.cache.get(role) ?? []
+      this.cache.set(role, cache)
+      const a = cache[n] ?? (cache[n] = actor(role))
+      this.root.add(a.root)
+      return a
+    })
+  }
+  choose(index: number, quiet: boolean) {
+    if (this.done || !this.targets.includes(index)) return
+    if (this.calling) {
+      this.echo = this.elapsed
+      if (!quiet) echoClicks(false)
+      return 'echo'
+    }
+    if (index !== this.correct) {
+      this.hinted = true
+      return 'try'
+    }
+    this.solved = this.elapsed
+    return 'win'
+  }
+  frame(cam: T.PerspectiveCamera, dt: number, quiet: boolean, gentle: boolean) {
+    this.elapsed += dt
+    const t = this.elapsed,
+      k = this.done ? smooth(0, 1.65, t - this.solved) : 0
+    const aspect = cam.aspect,
+      half = 3 * Math.tan((cam.fov * pi) / 360),
+      unit = Math.min(1, aspect),
+      tall = aspect < 0.78
+    const yaw = [0.3, -0.9, 0.05, -1.33, 0, 1.15][steps.indexOf(this.chapter)]
+    this.root.position.set(0, -4.76, 9.35)
+    this.root.rotation.y = yaw
+    this.root.scale.setScalar(half * unit)
+    cam.position.set(3 * sin(yaw), -4.76, 9.35 + 3 * cos(yaw))
+    cam.rotation.set(0, yaw, 0, 'YXZ')
+    const spots = this.cast.map(({ root, animate }, i) => {
+      const hero = i === 0,
+        oct = this.chapter === 'octopus'
+      const x = hero ? 0 : oct ? (i - 2) * 0.62 : (i - 1.5) * (tall ? 0.97 : Math.min(1.54, 0.9 * aspect))
+      let y = oct ? -0.04 : hero ? 0.26 : -0.29
+      if (!gentle && hero) y += 0.035 * sin(t * 2)
+      root.position.set(x, y / unit - (i && i !== this.correct ? 4 * k : 0), 0)
+      let r = oct ? 0.307 : hero ? (tall ? 0.6 : 0.49) : tall ? 0.418 : 0.315
+      if (hero && this.chapter === 'whale') r *= 0.52
+      if (!hero && i !== this.correct) r *= 1 - 0.22 * k
+      root.scale.setScalar(r)
+      root.rotation.y = hero && this.correct === 1 ? pi * (this.chapter === 'whale' ? 1 - k : 1) : 0
+      animate(t, i === this.correct ? k : 0)
+      return { x: 0.5 + (0.5 * x * unit) / aspect, y: 0.5 - 0.5 * y, size: oct ? 0.295 : hero ? 0.43 : 0.38 }
+    })
+    const hero = this.cast[0].root,
+      goal = this.cast[this.correct].root
+    if (this.chapter === 'manta') goal.position.lerp(hero.position, k)
+    if (this.chapter === 'clown' || this.chapter === 'whale' || this.chapter === 'dolphin') {
+      hero.position.lerp(goal.position, k)
+      hero.position.y += k * (this.chapter === 'clown' ? 0.122 : 0.236)
+      hero.position.z += k * (this.chapter === 'clown' ? 0.162 : 0.125)
+      if (this.chapter === 'clown') hero.scale.multiplyScalar(1 - 0.43 * k)
+    }
+    const ping = t - this.echo
+    this.pulses.forEach((p, i) => {
+      p.visible = this.chapter === 'dolphin' && !this.calling && !this.done && ping < 2.2
+      if (!p.visible) return
+      const q = Math.min(1, Math.max(0, (ping - i * 0.18) / 1.9))
+      p.position.lerpVectors(hero.position, goal.position, 1 - Math.abs(1 - q * 2))
+      p.scale.setScalar(0.09 + 0.12 * sin(pi * q))
+    })
+    if (this.chapter === 'dolphin' && !this.calling && ping > 0.98 && this.lastEcho < 0) {
+      this.lastEcho = t
+      if (!quiet && !this.done) echoClicks(true)
+    }
+    return spots
+  }
+}
+
+// Returning shoals feed and migrate past the starter reef. Each mission adds
+// a coral colony and a fish. Growth continues between visits, never decays.
+export class Sanctuary {
+  root = new T.Group()
+  private colonies: T.Group[] = []
+  private fish: T.Group[] = []
+  private ray?: T.Group
+  private current = -1
+  private growth = 0
+  private last = -1
+  update(progress: Journey, eye: T.Vector3, t: number, day: number) {
+    this.root.visible = progress.completed > 0 && eye.distanceToSquared(center) < 24 ** 2
+    if (!this.root.visible) return
+    if (t - this.last > 15 || t < this.last || this.current !== progress.completed) {
+      this.growth = progress.growth
+      this.last = t
+      this.current = progress.completed
+    }
+    while (this.colonies.length < progress.completed) {
+      const i = this.colonies.length,
+        x = (i % 2 ? 1 : -1) * (1.25 + 0.33 * Math.floor(i / 2)),
+        z = 7.65 - i * 0.6
+      const g = planting(this.root, i % 3)
+      g.position.set(x, Math.max(floor(x, z), -8.26), z)
+      this.colonies.push(g)
+      const fish = clownfish()
+      this.root.add(fish)
+      this.fish.push(fish)
+    }
+    this.colonies.forEach((g, i) => {
+      g.scale.setScalar(1 + 0.75 * this.growth + 0.06 * sin(t + i))
+      const a = this.fish[i],
+        p = t * 0.37 + i * 1.9
+      const forage = smooth(0.26, 0.9, cos(p * 0.48))
+      a.position.set(2.55 * sin(p), -5.52 - i * 0.105 - 0.54 * forage, 5.2 + 1.15 * cos(p))
+      if (i === 0 && progress.visits > 1 && t < 14 && eye.distanceToSquared(center) < 25) {
+        const hello = smooth(0, 4, t) * (1 - smooth(9, 14, t))
+        a.position.lerp(new V(eye.x + 0.73, eye.y + 0.18 + 0.09 * sin(4 * t), eye.z - 2.1), hello)
+      }
+      a.rotation.set(0, cos(p) > 0 ? 0 : pi, -0.29 * forage + 0.06 * sin(t * 4 + i))
+      a.scale.setScalar(0.19 + 0.04 * cos(p))
+      beat(a, t + i, false)
+    })
+    if (progress.completed >= 6) {
+      if (!this.ray) {
+        this.ray = animal('manta')
+        dress(this.ray, true, true)
+        this.root.add(this.ray)
+      }
+      this.ray.visible = day < 0.63
+      if (this.ray.visible) {
+        this.ray.position.set(5 * sin(0.25 * t), -3.6 + 0.43 * cos(0.41 * t), 1 + 3 * cos(0.25 * t))
+        this.ray.rotation.y = 0.25 * t
+        this.ray.scale.setScalar(0.65)
+        animateAnimal(this.ray, t)
+      }
+    }
+  }
+}
+const center = new V(0, -5.85, 9)

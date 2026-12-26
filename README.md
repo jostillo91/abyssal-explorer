@@ -1,4 +1,4 @@
-# Abyssal Explorer 9.13.0
+# Abyssal Explorer 10.0.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -9,6 +9,25 @@ Trace a missing survey crew from the reefs to the trench. You can finish the res
 ## Play with Pip
 
 Tap the yellow fish on the dive screen or open the Dive menu and choose **Play with Pip**. Append `?pip` to the site URL to open directly on Pip’s play button. Tap once to enable sound. Tap Pip when she greets you to swim together. Browsers without WebGL 2 use a simpler software renderer for the same 3D swim.
+
+### Guardians of the Living Reef
+
+In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pearl voices the six adventures. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or open the prize to try your gear. You can always leave and swim anywhere.
+
+| Adventure | What to do | Reward |
+| --- | --- | --- |
+| Dot's shelter | Find the anemone | Suit accent colors |
+| Manta breakfast | Find the drifting plankton | Camera |
+| Camouflage | Find the octopus among rocks | Sonar |
+| Echo hunt | Tap Poppy, follow her clicks to the fish | Mini-sub |
+| Rescue cove | Clear litter, free the turtle and regrow coral | Restored garden |
+| Family reunion | Reunite a humpback calf with her mother | Whale pair for home and a nighttime manta visitor |
+
+Tap the shell house at the top left (**L** or D-pad left) for the chapter ribbon, equipment, underwater room, stories, rescues and hearts. Choose any earned chapter to replay. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
+
+New coral and fish appear near the starting reef after each chapter. Coral grows over a day, even while the game is closed. The sky cycles in just under five minutes. The sun or moon in the equipment screen switches to a fixed time for that outing. On WebGL, look up for rain ripples. Gentle mode skips showers and Pip's occasional game of hide and seek. Look for a glowing ring around Pip and tap her to play.
+
+Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1` and `abyssal.pip.camera.v1`. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
 
 ### Free swim
 
@@ -31,7 +50,7 @@ Open **Pause** to adjust Play with Pip.
 
 ### Ocean adventures
 
-Tap the **pink shell with the play triangle** beside the underwater home button during a swim or in the room. Keyboard players can press **J**, and gamepad players can use View. Pick a picture to hear a story. Pearl introduces the stories, which have their own recorded narration. Pip keeps her usual voice.
+Tap the **pink shell with the play triangle** in the equipment menu or in the room. Keyboard players can press **J**, and gamepad players can use View. Pick a picture to hear a story. Pearl introduces the stories, which have their own recorded narration. Pip keeps her usual voice.
 
 - Find Dot the clownfish and help her hide in her sea anemone.
 - Spot Sunny’s curled tail, help him grip the kelp and catch a shrimp.
@@ -43,7 +62,7 @@ At the end, choose the curved arrow to replay, the shell for more stories or the
 
 ### Underwater home
 
-Tap the **pink shell house above the joystick** during a swim, press **N**, or use D-pad down. The plain house at the top still returns you to the starting reef. Tap **X** in the room to resume your previous swim.
+Open the **shell house** and select the matching house inside, press **N**, or use D-pad down. The plain house at the top still returns you to the starting reef. Tap **X** in the room to resume your previous swim.
 
 - Tap the lantern bubble to change the room color. The other two bubbles switch keepsakes and planters. A gold star on the house or a bubble means there's something new to try.
 - Tap the little picture beside the porthole to change visitors. All ten are available from the start. Favorites come first on the first visit and have a heart. After that, the game remembers the last visitor you picked.
@@ -72,7 +91,7 @@ Tap the folded map next to the heart, press **M**, or use the right shoulder but
 | Submarine | Siren Trench, Albatross, Lantern Quarry, Caldera Station and Ghost Forest |
 | Shell | Ember Rift, Midnight Array, Aurora Yard, Nocturne Reach and the Western Rift |
 
-Swim freely across the full outdoor ocean, including the flooded tunnels. Pip stays close, swimming speeds up in open water and a light comes on automatically at depth. Tap open water, drag or steer to take over. From distant areas the guide and reef album bring you back to the reef before the guided swim starts. Visit a new shortcut location by swimming or jumping to earn a gold star, saved on this browser under `abyssal.pip.openWater.v1`. Indoor rooms, vehicles, crafting and story objectives stay in the main game. There are no predators, damage, oxygen costs or countdowns in Play with Pip.
+Swim freely across the full outdoor ocean, including the flooded tunnels. Pip stays close, swimming speeds up in open water and a light comes on automatically at depth. Tap open water, drag or steer to take over. Far from the reef, the guide offers a return button. Choosing a specific guided trip can still move you back to the reef. Visit a new shortcut location by swimming or jumping to earn a gold star, saved on this browser under `abyssal.pip.openWater.v1`. Indoor rooms, vehicles, crafting and story objectives stay in the main game. There are no predators, damage, oxygen costs or countdowns in Play with Pip.
 
 | Picture | Destination | What to look for |
 | --- | --- | --- |
@@ -90,7 +109,7 @@ In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or
 
 - Pick any picture, including a silhouette, to hear a narration. A full observation fills in the picture and earns a gold star. The suggested picture, favorites and three coastal visitors show their colors early.
 - Drag across the water, use **WASD** or move the right stick to turn the view. The circular arrow or **T** spins it once. With reduced motion, each press turns it a quarter turn.
-- Tap the water or press **Enter** to see the behavior. The speaker or **R** replays the original scene. After earning a star, tap Pip for a bonus recording about the turtle, jellyfish or clownfish.
+- Tap the water or press **Enter** to see the behavior. To earn a star, interact at least once and stay for the observation. Pausing preserves your place. The speaker or **R** replays the original scene. After earning a star, tap Pip for a bonus recording about the turtle, jellyfish or clownfish.
 - Tap the heart or **F** to favorite an animal. In the picture collection, the heart filters favorites once you have at least one. Tap it again to see everyone. The next arrow respects this filter.
 - The folded map in a close-up or **M** starts a guided swim to the animal or its habitat. From deep water, Pip returns to the reef first. **X** on screen or Escape instead resumes your previous swim.
 - Stars stay in this browser under `abyssal.pip.biology.v1`. Favorites use `abyssal.pip.favorites.v1`. Neither affects rescues or expedition progress. The voice clips are bundled with the game.
@@ -112,7 +131,7 @@ Pearl narrates the three coastal discoveries. Tap again to repeat an action or u
 
 ### Ocean Guardian
 
-Tap the **heart shield** beside the map or press **B** (D-pad up) and let Pip lead you to the cove. Tap the bubbles to collect drifting litter, lift three pieces of net out of the turtle’s path and grow a coral garden. Enter or the bottom gamepad button helps with one bubble at a time. Tap the returning fish or turtle to say hello.
+Tap the **heart shield** in the equipment menu or press **B** (D-pad up) and let Pip lead you to the cove. Tap the bubbles to collect drifting litter, lift three pieces of net out of the turtle’s path and grow a coral garden. Enter or the bottom gamepad button helps with one bubble at a time. Tap the returning fish or turtle to say hello.
 
 Steer away at any time. Each step saves in this browser, separately from the expedition. Return with the shield to finish or visit the restored reef. The circular arrow replays the rescue. Leaving a replay brings back the finished garden.
 
@@ -146,7 +165,7 @@ Swim away or go home whenever you like. Returning starts a fresh set of bubbles.
 
 ### Reef friends
 
-In free swim, open the **pink heart** next to the house. Choose a picture and Pip will lead you to that discovery. You can also tap the animals and treasures directly. Press **F** or the left shoulder button to open the pictures. Use the arrows and Enter to choose.
+In free swim, open the **pink heart** in the equipment menu. Choose a picture and Pip will lead you to that discovery. You can also tap the animals and treasures directly. Press **F** or the left shoulder button to open the pictures. Use the arrows and Enter to choose.
 
 - The dolphin whistles and rolls. Three clownfish join your swim. The turtle swims over to meet you.
 - Find the sparkling shell, dancing starfish and speckled egg. Tap coral to light it up and play notes. Tap a school of fish to scatter it.

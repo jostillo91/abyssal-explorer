@@ -431,7 +431,7 @@
 #little[data-scene='swim'] .shore button:first-child {
   margin-right: 0;
 }
-#little [data-pip='album'] {
+#little .shore [data-pip='album'] {
   margin-right: auto;
   color: #ff6289;
 }
@@ -1358,10 +1358,10 @@
   #little .chapter {
     width: min(42vw, 22vh);
   }
-  #little .chapter:nth-child(odd) {
+  #little .storyList .chapter:nth-child(odd) {
     translate: -8vw;
   }
-  #little .chapter:nth-child(even) {
+  #little .storyList .chapter:nth-child(even) {
     translate: 8vw;
   }
 }
@@ -1502,5 +1502,377 @@
   #little[data-scene='swim'] output {
     font-size: 13px;
     max-width: 58%;
+  }
+}
+
+/* The shell, map, field guide and home stay within reach.
+   Secondary destinations share the equipment screen. */
+#little[data-scene='swim']
+  :is(.swimStory, .cottage, [data-pip='guard'], [data-pip='album'], [data-pip='reef']:not(.returnNow)) {
+  display: none;
+}
+#little[data-scene='swim'] .shore [data-pip='map'],
+#little[data-scene='swim'].simple .shore [data-pip='deck'] {
+  margin-right: auto;
+}
+#little .shore .base svg,
+#little .journey svg,
+#little .gear-journey svg,
+#little .gear-cottage svg,
+#little .gear-sub svg,
+#little .gear-stories svg,
+#little .gear-guard svg,
+#little .gear-follow svg,
+#little .gear-map svg,
+#little .won svg {
+  width: 85%;
+  height: 85%;
+}
+#little .shore .base {
+  border-color: var(--suit);
+}
+#little .journey,
+#little .useTool {
+  position: absolute;
+  bottom: calc(var(--keel) + clamp(105px, 18vmin, 140px) + 10px);
+  left: var(--port);
+  width: clamp(52px, 9vmin, 70px);
+  border-color: #ffdf8c;
+  background: radial-gradient(ellipse at 44% 25%, #27a8b7, #00506d 56%, #05173a);
+}
+#little .journey {
+  box-shadow:
+    0 0 18px #ffe78f88,
+    inset 0 0 10px #ffffff60;
+}
+#little .journey.busy::after {
+  display: none;
+}
+#little .journey.busy {
+  animation: none;
+  box-shadow: none;
+}
+#little .useTool {
+  left: calc(var(--port) + clamp(52px, 9vmin, 70px) + 8px);
+  border-color: var(--suit);
+}
+#little[data-scene='swim'] .paddle i {
+  background: radial-gradient(circle at 30% 20%, white, var(--suit) 62%, #084c76);
+  border: 2px solid var(--suit);
+}
+#little[data-scene='swim'] .paddle {
+  border-color: var(--suit);
+}
+#little[data-scene='swim'] .guide {
+  border-color: var(--suit);
+}
+#little[data-scene='mission'] {
+  background: radial-gradient(ellipse, transparent 30%, #000e3094);
+}
+#little .answer {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+#little .answer span {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 5%;
+  top: 4%;
+  font-size: clamp(28px, 6vmin, 48px);
+  color: #fffac7;
+  text-shadow:
+    0 0 6px #ffb21b,
+    0 2px 5px #4d1800;
+}
+#little .answer.reveal span {
+  opacity: 1;
+  animation: beacon 1.4s ease-in-out infinite;
+}
+#little .answer.reveal {
+  background: radial-gradient(circle, transparent 55%, #ffe57948 68%, transparent 72%);
+}
+@keyframes beacon {
+  50% {
+    transform: translateY(-5px) scale(1.22);
+  }
+}
+#little .won {
+  display: flex;
+  gap: 20px;
+  position: absolute;
+  bottom: var(--keel);
+  left: 50%;
+  translate: -50% 0;
+  animation: arrive 0.52s both;
+}
+#little .won button {
+  width: clamp(56px, 10vmin, 82px);
+  border: 2px solid #ffdd88;
+}
+#little .won i,
+#little .chapter i {
+  position: absolute;
+  bottom: -4%;
+  right: -5%;
+  width: 42%;
+  aspect-ratio: 1;
+  color: #ffd763;
+  filter: drop-shadow(0 1px 3px #15304e);
+}
+#little .won i svg,
+#little .chapter i svg {
+  stroke: #fff2bd;
+  stroke-width: 5;
+  width: 100%;
+  height: auto;
+}
+#little :is(.rewardGear, .deckTool) svg[viewBox='0 0 24 24'] {
+  width: 56%;
+  height: 56%;
+}
+#little[data-scene='mission'] output {
+  bottom: var(--keel);
+  width: min(90%, 600px);
+}
+#little[data-scene='mission']:has(.won) output {
+  bottom: auto;
+  top: calc(env(safe-area-inset-top) + 74px);
+}
+#little[data-scene='deck'],
+#little[data-scene='photos'] {
+  background: radial-gradient(ellipse at 50% 35%, #005473aa, #00172def);
+}
+#little .locker {
+  position: absolute;
+  inset: 18% var(--starboard) 10% var(--port);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 4vmin, 32px);
+  --slot: min(18vw, 13.2vh, 101px);
+}
+#little .badges,
+#little .deckTools,
+#little .snapshots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#little .badges {
+  border-radius: 100px;
+  padding: 7px;
+  gap: 1vmin;
+  flex-wrap: nowrap;
+  background: #0126449c;
+  box-shadow: 0 1px 0 #bdfbff66;
+}
+#little .badges .chapter {
+  width: min(13vw, 10.5vh, 70px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+#little .chapter > svg {
+  width: 88%;
+  height: 88%;
+}
+#little .chapter.sleeping {
+  filter: brightness(0.25) saturate(0.5);
+  opacity: 0.7;
+}
+#little .deckTools {
+  gap: calc(var(--slot) * 0.16);
+  max-width: calc(var(--slot) * 4.55);
+}
+#little .deckTools .deckTool {
+  width: var(--slot);
+  border-color: #84e7ee94;
+}
+#little .deckTools .gear-suit {
+  color: var(--suit);
+  border-color: var(--suit);
+}
+#little .deckTools .gear-album {
+  color: #ff6a8e;
+}
+#little .deckTools .gear-journey,
+#little .deckTools [aria-pressed='true'] {
+  border: 3px solid #ffdd78;
+  box-shadow: 0 0 18px #fcd68166;
+}
+#little[data-scene='deck'] output {
+  bottom: 2.2%;
+  width: min(96%, 600px);
+  font-size: clamp(13px, 2vmin, 18px);
+}
+#little .snapshots {
+  position: absolute;
+  inset: 15% 5% 5%;
+  gap: 2vmin;
+  align-content: center;
+}
+#little .snapshot {
+  width: min(26vw, 31vh);
+  height: min(26vw, 31vh);
+  padding: 0;
+  border: 3px solid #fffcd5;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px #051c4466;
+}
+#little .snapshot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#little .fullSnap {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#little .fullSnap img {
+  object-fit: contain;
+}
+#little .instant {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  pointer-events: none;
+  width: 32vmin;
+  translate: -50% -50%;
+  transform: rotate(-7deg);
+  border: 5px solid white;
+  box-shadow: 0 6px 28px #001d47aa;
+  animation: develop 1.55s both;
+}
+@keyframes develop {
+  0% {
+    filter: brightness(4);
+    scale: 0.7;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    scale: 0.32;
+    opacity: 0;
+    top: 18%;
+  }
+}
+#little .sonarDots,
+#little .canopy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#little .sonarDots i {
+  position: absolute;
+  width: clamp(38px, 8vmin, 80px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #adffff;
+  box-shadow:
+    0 0 8px #00d7ff,
+    inset 0 0 12px #34e3ff;
+}
+#little .pinging:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #95f8ff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ping 1.3s both;
+}
+@keyframes ping {
+  to {
+    scale: 20;
+    opacity: 0;
+  }
+}
+#little.piloting .canopy {
+  inset: -4%;
+  border: 5vmin solid #0d3350;
+  border-radius: 18% 18% 28% 28%;
+  box-shadow:
+    inset 0 0 0 4px var(--suit),
+    inset 0 0 0 9px #217994,
+    inset 0 0 45px 8px #002546aa;
+  z-index: -1;
+}
+#little.piloting .canopy:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 37%;
+  width: 26%;
+  height: 2.5vmin;
+  border-radius: 80px 80px 0 0;
+  background: repeating-linear-gradient(90deg, #00ffc5 0 6%, #136479 6% 8%);
+  border: 5px solid #0d3350;
+}
+#little .swimmer.findPip {
+  box-shadow:
+    0 0 14px 3px #ffe8829c,
+    inset 0 0 15px #ffe8826b;
+  border-radius: 50%;
+}
+#little[data-scene='watch'] .touchWater.askTap:not(.tried) span {
+  display: grid;
+  opacity: 1;
+  animation: beacon 1.4s infinite;
+}
+#little.simple[data-scene='swim'] .shore [data-pip='reef'].returnNow {
+  position: relative;
+  visibility: visible;
+}
+@media (min-aspect-ratio: 6/5) {
+  #little .locker {
+    --slot: min(13vw, 15vh, 102px);
+  }
+  #little .deckTools {
+    max-width: calc(var(--slot) * 6.82);
+  }
+  #little .badges .chapter {
+    width: min(8vw, 12vh, 74px);
+  }
+}
+@media (max-height: 480px) {
+  #little .locker {
+    inset: 17% var(--starboard) 13% var(--port);
+    gap: 2vh;
+  }
+  #little .locker .badges {
+    padding: 2px;
+  }
+  #little[data-scene='mission'] output {
+    width: 60%;
+    font-size: 13px;
+    padding: 0.4em;
+  }
+  #little[data-scene='mission']:has(.won) output {
+    top: 2%;
+    width: 47%;
+  }
+  #little .won {
+    bottom: 1.4%;
+  }
+  #little .won button {
+    width: 46px;
+  }
+  #little .shore {
+    gap: 5px;
   }
 }

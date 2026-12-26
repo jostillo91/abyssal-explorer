@@ -67,8 +67,9 @@ for (const site of ports) {
   b.keys.add('KeyW')
   for (let i = 0; i < 15; i++) b.move(camera, 0.04)
   assert.ok(pos.distanceTo(site.point) > 0.25)
+  const beforeHelp = b.position.clone()
   b.guideSwim()
-  assert.ok(b.following && inReef(b.position))
+  assert.ok(!b.following && b.position.equals(beforeHelp))
   b.reset()
   assert.deepEqual(b.position.toArray(), [0, -5.85, 12])
 }

@@ -16,6 +16,7 @@ export const cottage = `<svg viewBox="0 0 100 100" aria-hidden="true">
 <circle cx="50" cy="67" r="15" fill="#087dad" stroke="#fffbdd" stroke-width="5"/><ellipse cx="46" cy="62" rx="5" ry="3" fill="white"/></svg>`
 
 type Discoveries = {
+  guardians?: number
   seen: ReadonlySet<AnimalID>
   favorites: ReadonlySet<AnimalID>
   hearts: ReadonlySet<string>
@@ -220,7 +221,19 @@ function jewel(g: T.Group, i: number) {
 }
 function treasure(id: string) {
   const g = new T.Group()
-  if (id === 'Dot' || id === 'Sunny' || id === 'Poppy') {
+  if (id === 'nursery') {
+    for (let i = 0; i < 2; i++) {
+      const whale = new T.Group()
+      coastal('whale', whale)(0, 100, true)
+      whale.scale.setScalar(i ? 0.235 : 0.47)
+      whale.position.set(i ? 0.15 : 0, i ? 0.43 : -0.04, i ? 0.15 : 0)
+      g.add(whale)
+    }
+    const s = new Skin()
+    s.ell([0, -0.5, 0], [0.72, 0.14, 0.47], 0x163660)
+    s.ell([0, -0.41, 0], [0.67, 0.078, 0.45], 0xffcb63)
+    model(g, s)
+  } else if (id === 'Dot' || id === 'Sunny' || id === 'Poppy') {
     const a = id === 'Dot' ? clownfish() : id === 'Sunny' ? seahorse(g) : dolphin()
     if (!a.parent) g.add(a)
     a.scale.setScalar(id === 'Dot' ? 1.24 : id === 'Sunny' ? 0.74 : 0.58)
@@ -391,6 +404,7 @@ export class ReefHome {
     if (d.stories?.has('clown')) souvenir.push('Dot')
     if (d.stories?.has('horse')) souvenir.push('Sunny')
     if (d.stories?.has('dolphin')) souvenir.push('Poppy')
+    if ((d.guardians ?? 0) >= 6) souvenir.push('nursery')
     const planter: string[] = []
     if (d.seen.has('coral')) planter.push('gold')
     if (d.garden) planter.push('aqua')

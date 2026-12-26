@@ -83,6 +83,7 @@ export const clock = { value: 0 },
   pulse = { value: 100 },
   aspect = { value: 1 }
 export const bloom = { value: new T.Vector4(0, 0, 0, 0) }
+export const shower = { value: 0 }
 export const daylight = { value: 1 }
 // Four local silhouettes, projected in the direction of the underwater sun.
 // Each pair stores a position/opacity and heading/inverse radii.
@@ -90,6 +91,7 @@ export const shadows = Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)
 export const shared = {
   swimmers: { value: shadows },
   bloom,
+  rain: shower,
   day: daylight,
   tm: clock,
   beam: torch,
@@ -99,7 +101,7 @@ export const shared = {
   aspect,
 }
 export const common = `
-uniform float tm,beam,pulse,aspect,day;
+uniform float tm,beam,pulse,aspect,day,rain;
 uniform vec3 look;
 uniform sampler2D waves;
 const vec3 L=normalize(vec3(.36,.52,-.91));
@@ -361,6 +363,14 @@ void main(){
   vec3 sea=mix(vec3(.014,.22,.36)+vec3(.0,.24,.23)*a.r,vec3(.44,.91,.98),windowEdge);
   sea+=vec3(.22,.34,.37)*smoothstep(.36,.71,b.r)*windowEdge;
   sea+=vec3(1.,.99,.88)*(shine+.34*(a.g+b.g)+pow(max(dot(rd,L),0.),32.)*.54);
+  if(rain>.001 && rd.y>.22){
+    vec2 tile=uv*8.;
+    float seed=fract(dot(floor(tile),vec2(.371,.789)));
+    float age=fract(tm*1.9+seed*9.);
+    float d=length(fract(tile)-.5);
+    float ring=1.-smoothstep(.012,.052,abs(d-age*.46));
+    sea+=rain*smoothstep(.22,.72,rd.y)*(vec3(.38,.81,.92)*ring*(1.-age)-sea*.18);
+  }
   col=mix(col,sea*mix(vec3(.10,.16,.30),vec3(1.),day),exp(.052*cameraPosition.y/rd.y)*smoothstep(.05,.32,rd.y)*(1.-smoothstep(9.,28.,-cameraPosition.y)));
  }
  gl_FragColor=vec4(col,1.);

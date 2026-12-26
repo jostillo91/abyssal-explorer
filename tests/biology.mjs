@@ -74,7 +74,10 @@ assert.deepEqual([...new LivingOcean().saved], friends)
 delete globalThis.localStorage
 const offline = new LivingOcean()
 offline.begin('turtle')
-assert.equal(offline.frame(cam, 9, true, false), true)
+assert.equal(offline.frame(cam, 9, true, false), false)
+assert.equal(offline.saved.size, 0)
+offline.tap()
+assert.equal(offline.frame(cam, 0.1, true, false), true)
 console.log(
   '10 living ocean encounters, narration, taps, surface crossing, replay, and local progress passed',
 )

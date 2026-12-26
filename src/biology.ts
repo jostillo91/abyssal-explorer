@@ -406,6 +406,7 @@ export class LivingOcean {
   age = 0
   action = 100
   done = false
+  interacted = false
   favorites = new Set<AnimalID>()
   private heading = 0
   private pitch = 0
@@ -466,9 +467,11 @@ export class LivingOcean {
     this.age = 0
     this.action = 100
     this.done = false
+    this.interacted = false
   }
   tap() {
     if (this.action < 0.42) return false
+    this.interacted = true
     this.action = 0
     return true
   }
@@ -513,7 +516,7 @@ export class LivingOcean {
       .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
       .add(this.root.position)
     cam.rotation.set(tilt, yaw, 0, 'YXZ')
-    if (!this.done && this.age >= lessons[this.id][2]) {
+    if (!this.done && (this.saved.has(this.id) || this.interacted) && this.age >= lessons[this.id][2]) {
       this.done = true
       if (!this.saved.has(this.id)) {
         this.saved.add(this.id)

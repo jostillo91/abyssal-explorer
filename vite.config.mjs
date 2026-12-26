@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
             apply: 'build',
             enforce: 'pre',
             transform(source, id) {
-              if (!/\/src\/(voices|biologyVoice|taleVoice|coastVoice)\.ts$/.test(id)) return
+              if (!/\/src\/(voices|biologyVoice|taleVoice|coastVoice|journeyTake[1-3])\.ts$/.test(id)) return
               const instant = new Set([
                 'hello',
                 'done',

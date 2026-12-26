@@ -30,6 +30,8 @@ export class Companion {
   look = new T.Vector2()
   moving = false
   quiet = false
+  peekUntil = 0
+  cruisingSub = false
   reduced = false
   cruising = false
   steer = new T.Vector2()
@@ -144,6 +146,7 @@ export class Companion {
     this.lastCall = -8
     this.trick = 0
     this.playfulAt = 7
+    this.peekUntil = 0
     this.time = 0
     this.found = false
     this.cancelRoute()
@@ -201,8 +204,8 @@ export class Companion {
     this.berth = lookout.clone()
     this.course = route(this.position, this.berth)
   }
-  cancelRoute() {
-    this.guardian?.leave()
+  cancelRoute(leaveGarden = true) {
+    if (leaveGarden) this.guardian?.leave()
     this.guide = undefined
     this.field = undefined
     this.course = []
@@ -249,6 +252,10 @@ export class Companion {
   }
   guideSwim(destination?: Target) {
     // Long returns skip the open ocean before using the familiar guided swim.
+    if (!destination && !inReef(this.position)) {
+      this.playLine('questReturn')
+      return
+    }
     if (!inReef(this.position)) this.travelTo({ x: 0, y: -5.85, z: 12, yaw: 0, pitch: -0.11 })
     this.cancelRoute()
     this.school?.leave()
@@ -355,7 +362,11 @@ export class Companion {
         this.come = this.curiousUntil = 0
         this.guardian!.enter(t)
         this.pip.react('delight')
-        this.playLine(this.guardian!.finished ? 'friends' : 'popHint')
+        this.playLine(
+          this.guardian!.finished
+            ? 'friends'
+            : (['questGarden', 'questNet', 'questPlant', 'winGarden'] as const)[this.guardian!.stage],
+        )
       }
       return
     }
@@ -446,7 +457,18 @@ export class Companion {
     const remote = !inReef(this.position)
     v.y += k('Space') - Math.max(k('KeyC'), k('ControlLeft'), k('ControlRight'))
     v.clampLength(0, 1).multiplyScalar(
-      ease * (remote ? (k('ShiftLeft') ? 9 : 5.6) : k('ShiftLeft') ? 4.9 : 3.15),
+      ease *
+        (this.cruisingSub
+          ? remote
+            ? 14
+            : 6.4
+          : remote
+            ? k('ShiftLeft')
+              ? 9
+              : 5.6
+            : k('ShiftLeft')
+              ? 4.9
+              : 3.15),
     )
     if (v.lengthSq() > 0 || k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown'))
       this.cancelRoute()
@@ -532,6 +554,33 @@ export class Companion {
   }
   point(cam: T.PerspectiveCamera, x: number, y: number) {
     const dir = new V(x, y, 0.5).unproject(cam).sub(cam.position).normalize()
+    // The wide flukes are far outside the body sphere. Test the actual deformed
+    // skin once per tap; keep a small screen-space cushion for little fingers.
+    const whale = this.coast?.spots.find((a) => a.id === 'whale')
+    if (
+      whale?.body.visible &&
+      whale.point.distanceTo(cam.position) < 16 &&
+      visible(cam.position, whale.point)
+    ) {
+      const mesh = whale.body.children[0].children[0] as T.Mesh
+      mesh.updateWorldMatrix(true, false)
+      const ray = new T.Raycaster(cam.position, dir, 0, 18)
+      const a = new V()
+      const tail = mesh.geometry.attributes.position
+      const margin = 0.06 * Math.min(1, cam.aspect)
+      let hit = ray.intersectObject(mesh, false).length > 0
+      for (let i = 0; !hit && i < tail.count; i += 3) {
+        if (tail.getX(i) > -0.95) continue
+        a.fromBufferAttribute(tail, i).applyMatrix4(mesh.matrixWorld).project(cam)
+        hit = a.z > 0 && a.z < 1 && Math.hypot((a.x - x) * cam.aspect, a.y - y) < margin
+      }
+      if (hit) {
+        this.cancelRoute()
+        this.observe(whale)
+        this.pip.react('wink')
+        return
+      }
+    }
     let best: Target | undefined,
       score = 2
     for (const a of this.reef
@@ -689,6 +738,10 @@ export class Companion {
     // Give the flukes, clam and camouflaged eyes the middle of the screen.
     if (t < this.focusUntil && this.friend && isNewcomer(this.friend.id))
       goal.set(-0.53 * h * s, (this.friend.id === 'octopus' ? 0.42 : -0.4) * h, -z)
+    if (t < this.peekUntil && !rescue && !this.following && !this.moving) {
+      const side = sin(this.peekUntil * 7) < 0 ? -1 : 1
+      goal.set(side * 0.52 * h * s, (0.26 + 0.065 * sin(t * 2)) * h, -z)
+    }
     if (guarding) goal.set(-0.63 * h * s, 0.46 * h, -z)
     goal.applyQuaternion(cam.quaternion).add(eye)
     if (this.following && eye.distanceTo(this.route) > 2.7) {
