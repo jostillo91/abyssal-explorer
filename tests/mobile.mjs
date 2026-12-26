@@ -1,0 +1,124 @@
+// Run against a local Vite production preview, never a player's real save.
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+try {
+  await mkdir('test-results', { recursive: true })
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  })
+  page.setDefaultTimeout(30000)
+  const errors = []
+  page.on('pageerror', (e) => {
+    console.error(e)
+    errors.push(e.message)
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) errors.push(r.url())
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('THREE')) errors.push(m.text())
+  })
+  const btn = (id) => page.locator('[data-pip="' + id + '"]')
+  const click = async (id) => {
+    await btn(id).tap()
+  }
+  const snap = async (id) => {
+    await page.screenshot({ type: 'jpeg', quality: 72, path: 'test-results/' + id + '.jpg' })
+  }
+  const layout = async (name) => {
+    const result = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#little button'))
+        .filter((b) => b.offsetWidth && getComputedStyle(b).visibility === 'visible')
+        .flatMap((b) => {
+          const r = b.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button')
+          return hit === b ? [] : [[b.dataset.pip, hit?.dataset.pip]]
+        }),
+    )
+    console.log(name, 'covered centers', result)
+    assert.deepEqual(result, [])
+  }
+  const started = Date.now()
+  await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/?pip', { timeout: 90000 })
+  await btn('pip').waitFor()
+  console.log('Play button ready in', Date.now() - started, 'ms')
+  await click('pip')
+  await click('pip')
+  await btn('journey').waitFor()
+  await snap('swim')
+  await layout('swim')
+  await click('journey')
+  const answer = (name) => page.getByRole('button', { name, exact: true }).tap()
+  await answer('Rock')
+  await page.locator('.answer.reveal').waitFor()
+  await snap('hint')
+  await answer('Sea anemone')
+  await click('continue')
+  await click('pause')
+  await click('play')
+  await answer('Plankton')
+  await click('deckReward')
+  if (await btn('camera').isVisible()) await click('camera')
+  await click('useTool')
+  await page.locator('.instant').waitFor({ state: 'attached' })
+  await click('deck')
+  await click('gallery')
+  await btn('shot0').waitFor()
+  await snap('photos')
+  assert(
+    await btn('shot0')
+      .locator('img')
+      .evaluate((i) => i.naturalWidth > 0),
+  )
+  await click('back')
+  await click('journey')
+  await answer('Camouflaged octopus')
+  await click('continue')
+  await answer('Send out clicks')
+  await answer('School of fish')
+  await click('continue')
+  await btn('care0').waitFor({ timeout: 90000 })
+  await click('care0')
+  await click('map')
+  await click('back')
+  for (let i = 1; i < 9; i++) await click('care' + i)
+  await click('journey')
+  await answer('Mother humpback')
+  await click('continue')
+  await click('deck')
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await snap('deck-' + width)
+    await layout('deck-' + width)
+  }
+  await click('sonar')
+  await click('useTool')
+  await click('deck')
+  await click('sub')
+  await btn('useTool').waitFor()
+  await snap('sub')
+  await click('useTool')
+  await page.reload({ timeout: 90000 })
+  await click('pip')
+  await click('pip')
+  await click('deck')
+  await btn('chapter5').waitFor()
+  await click('gallery')
+  await btn('shot0').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('All six missions, phone rotation, photo, sub, sonar, pause, map and reload passed')
+} finally {
+  await browser.close()
+  server.httpServer.close()
+}

@@ -2,3 +2,4 @@ dist/
 node_modules/
 *.zip
 Abyssal-Explorer.html
+test-results/
