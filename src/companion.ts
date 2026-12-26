@@ -4,7 +4,7 @@ import { inReef, route, landings, isPlace, type Place } from './routes.ts'
 import { Islands } from './islands.ts'
 import { School } from './shoal.ts'
 import { Pip } from './pip.ts'
-import { clamp, V, sin, cos } from './ocean.ts'
+import { clamp, V, sin, cos, pi } from './ocean.ts'
 import { resolve } from './world.ts'
 import { targets, visible, type Target } from './life.ts'
 import { behaviors, type Behavior } from './ecology.ts'
@@ -200,6 +200,21 @@ export class Companion {
   get headingToGarden() {
     return this.guide?.id === 'guard'
   }
+  swimToPearl(point: T.Vector3) {
+    this.guideSwim({ id: 'current', point, r: 1 })
+    // Approach from the swimmer's side. If a boulder cuts across the last
+    // metres, choose another clear spot on the same ring around the pearl.
+    const angle = Math.atan2(this.position.x - point.x, this.position.z - point.z)
+    this.berth = point.clone()
+    for (const delta of [0, 0.55, -0.55, 1.2, -1.2, pi]) {
+      const a = angle + delta
+      this.berth.set(point.x + 3.38 * sin(a), point.y + 0.08, point.z + 3.38 * cos(a))
+      const test = this.berth.clone()
+      resolve(test, 0.69)
+      if (test.distanceToSquared(this.berth) < 0.0001 && visible(this.berth, point)) break
+    }
+    this.course = route(this.position, this.berth)
+  }
   visitGarden() {
     this.guideSwim({ id: 'guard', point: cove.clone().add(new V(0, -0.35, 0)), r: 1 })
     this.berth = lookout.clone()
@@ -345,6 +360,14 @@ export class Companion {
       }
     }
     const { yawStep, incline } = this.turn(d, dt)
+    if (guide?.id === 'current') {
+      if (Math.abs(yawStep) < 0.043 && Math.abs(incline - this.pitch) < 0.043) {
+        this.cancelRoute()
+        this.velocity.setScalar(0)
+        this.pip.react('twirl')
+      }
+      return
+    }
     if (guide && isNewcomer(guide.id)) {
       if (Math.abs(yawStep) < 0.047 && Math.abs(incline - this.pitch) < 0.047) {
         this.cancelRoute()

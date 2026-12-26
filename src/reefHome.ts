@@ -17,6 +17,7 @@ export const cottage = `<svg viewBox="0 0 100 100" aria-hidden="true">
 
 type Discoveries = {
   guardians?: number
+  reunited?: boolean
   seen: ReadonlySet<AnimalID>
   favorites: ReadonlySet<AnimalID>
   hearts: ReadonlySet<string>
@@ -404,7 +405,7 @@ export class ReefHome {
     if (d.stories?.has('clown')) souvenir.push('Dot')
     if (d.stories?.has('horse')) souvenir.push('Sunny')
     if (d.stories?.has('dolphin')) souvenir.push('Poppy')
-    if ((d.guardians ?? 0) >= 6) souvenir.push('nursery')
+    if (d.reunited || (d.guardians ?? 0) >= 6) souvenir.push('nursery')
     const planter: string[] = []
     if (d.seen.has('coral')) planter.push('gold')
     if (d.garden) planter.push('aqua')

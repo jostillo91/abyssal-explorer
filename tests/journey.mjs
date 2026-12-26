@@ -52,7 +52,7 @@ delete globalThis.document
 const field = new FieldScene()
 const cam = new PerspectiveCamera(78, 0.46, 0.055, 130)
 const p = new Journey()
-assert(!p.earn('whale'))
+assert.equal(p.next, 'clown')
 for (const step of steps) {
   assert.equal(p.next, step)
   if (step !== 'garden')

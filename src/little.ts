@@ -4,12 +4,12 @@ import {
   Sanctuary,
   colors,
   instructions,
-  ranks,
   rewards,
   steps,
   wins,
   type Chapter,
 } from './journey.ts'
+import { PearlCurrent, gardens } from './current.ts'
 import { Gear, gearIcons, type Tool } from './equipment.ts'
 import { echoClicks } from './audio.ts'
 import { inReef } from './routes.ts'
@@ -132,6 +132,8 @@ export class Little {
   progress = new Journey()
   field = new FieldScene()
   sanctuary = new Sanctuary()
+  private current?: PearlCurrent
+  private localTrip = false
   private gear = new Gear()
   private resumeMission = false
   private wantGarden = false
@@ -201,7 +203,7 @@ export class Little {
     return this.field.line
   }
   private deckKeys() {
-    const n = this.progress.completed
+    const p = this.progress
     return [
       'journey',
       'cottage',
@@ -210,9 +212,10 @@ export class Little {
       'album',
       'reef',
       'sky',
-      ...rewards.slice(0, Math.min(n, 2)),
-      ...(n >= 2 ? ['gallery'] : []),
-      ...rewards.slice(2, Math.min(n, 4)),
+      ...(p.has('clown') ? ['suit'] : []),
+      ...(p.has('manta') ? ['camera', 'gallery'] : []),
+      ...(p.has('octopus') ? ['sonar'] : []),
+      ...(p.has('dolphin') ? ['sub'] : []),
     ]
   }
   private deck() {
@@ -246,13 +249,11 @@ export class Little {
     const path = steps
       .map((k, i) => {
         const graphic = k === 'garden' ? art('coral') : picture(k)
-        return i <= p.completed
-          ? button(
-              'chapter' + i,
-              graphic + (i < p.completed ? '<i>' + art('badge') + '</i>' : ''),
-              'pearl chapter' + (i === p.completed ? ' shine' : ''),
-            )
-          : '<span class="chapter sleeping">' + graphic + '</span>'
+        return button(
+          'chapter' + i,
+          graphic + (p.has(k) ? '<i>' + art('badge') + '</i>' : ''),
+          'pearl chapter' + (!p.finished && k === p.next ? ' shine' : ''),
+        )
       })
       .join('')
     this.root.innerHTML =
@@ -282,7 +283,8 @@ export class Little {
     this.mode = 'play'
     this.render()
   }
-  private startChapter(id: Chapter) {
+  private startChapter(id: Chapter, local = false) {
+    this.localTrip = local
     this.stop()
     this.buddy.cancelRoute()
     this.buddy.school?.leave()
@@ -322,14 +324,18 @@ export class Little {
       (field.done
         ? '<div class="won">' +
           button('deckReward', gearIcons[prize] + '<i>' + art('badge') + '</i>', 'pearl rewardGear') +
-          button('continue', this.finalCue ? art('pip') : art('shell0'), 'pearl shine') +
+          button(
+            'continue',
+            this.finalCue || this.localTrip || this.progress.finished ? art('pip') : art('shell0'),
+            'pearl shine',
+          ) +
           '</div>'
         : '') +
       '<output hidden></output>'
     if (field.done)
       this.get('deckReward')!.setAttribute(
         'aria-label',
-        ranks[steps.indexOf(field.chapter)] + ', ' + (prize === 'whale' ? names.cottage : names[prize]),
+        this.progress.rank + ', ' + (prize === 'whale' ? names.cottage : names[prize]),
       )
     else
       for (const i of field.targets) {
@@ -476,6 +482,7 @@ export class Little {
     if (this.swimming && id === 'journey') {
       if (this.buddy.guardian?.active && !this.buddy.guardian.finished) this.say(this.gardenCue(), false)
       else if (this.buddy.headingToGarden) this.buddy.cancelRoute()
+      else if (this.current?.close) this.startChapter(this.current.close, true)
       else if (p.finished) this.press('deck')
       else this.startChapter(p.next)
       return true
@@ -519,7 +526,7 @@ export class Little {
       } else if (id === 'journey') this.startChapter(p.next)
       else if (id.startsWith('chapter')) {
         const i = Number(id.slice(7))
-        if (steps[i] && i <= p.completed) this.startChapter(steps[i])
+        if (steps[i]) this.startChapter(steps[i])
       } else if (id === 'suit') {
         p.paint()
         this.render()
@@ -547,7 +554,7 @@ export class Little {
       this.mode = 'pause'
       this.render()
       this.say('paused')
-    } else if (id === 'back' || (id === 'continue' && this.progress.finished)) {
+    } else if (id === 'back' || (id === 'continue' && (this.progress.finished || this.localTrip))) {
       this.goSwim()
       if (id === 'continue' && this.finalCue && !this.missionClosing) this.say('questFinal', false)
     } else if (id === 'continue') this.startChapter(p.next)
@@ -728,6 +735,20 @@ export class Little {
         this.song(id, false)
         return
       }
+      if (
+        this.current &&
+        inReef(buddy.position) &&
+        !buddy.school?.remaining &&
+        !this.gear.goal &&
+        !buddy.photographing
+      ) {
+        const bed = this.current.pick(this.camera, x, y)
+        if (bed) {
+          if (this.current.close === bed.id) this.startChapter(bed.id, true)
+          else buddy.swimToPearl(bed.point)
+          return
+        }
+      }
       buddy.point(this.camera, x, y)
     }
     this.root.onpointercancel = this.root.onlostpointercapture = (e: PointerEvent) => {
@@ -805,6 +826,30 @@ export class Little {
     this.sunTime += dt
     buddy.tick(cam, dt, this.mouth)
     this.sanctuary.update(this.progress, cam.position, this.sunTime, this.day)
+    if (!this.current) {
+      this.current = new PearlCurrent()
+      buddy.sea.add(this.current.root)
+    }
+    const free =
+      !buddy.following &&
+      !buddy.guardian?.active &&
+      !buddy.school?.remaining &&
+      !this.gear.goal &&
+      !buddy.photographing
+    const bloom = this.current.frame(cam, this.progress, dt, buddy.time, buddy.reduced, free)
+    if (bloom) {
+      buddy.pip.react('delight')
+      const spot = gardens
+        .find((g) => g.id === bloom)!
+        .point.clone()
+        .project(cam)
+      if (spot.z < 1) this.burst(50 + 50 * spot.x, 50 - 50 * spot.y, 22)
+      if (!this.muted) {
+        note(390, 810, 0.48, 0.22)
+        note(750, 1460, 0.57, 0.16, 0.16)
+      }
+      if (!this.speaking) this.say(this.progress.blooming ? 'questFinal' : 'friends', false)
+    }
     if (this.gear.tool === 'camera') {
       this.gear.aim(cam, buddy, this.root.querySelector('.photoMark')!)
       // Omit Pip only for a wildlife exposure. Ordinary snapshots can still include Pip.
@@ -822,7 +867,7 @@ export class Little {
     if (this.wantGarden && garden.active) {
       this.wantGarden = false
       if (garden.finished) {
-        if (this.progress.next === 'garden' && !this.progress.finished) {
+        if (!this.progress.has('garden')) {
           this.progress.earn('garden')
           this.nextNudge = buddy.time + 9
           this.respond('winGarden')
@@ -836,7 +881,7 @@ export class Little {
     if (
       garden.active &&
       garden.finished &&
-      this.progress.next === 'whale' &&
+      !this.progress.finished &&
       buddy.time > this.nextNudge &&
       !this.speaking &&
       !this.simple
@@ -845,6 +890,13 @@ export class Little {
       this.nextNudge = buddy.time + 120
     }
     const mission = this.get('journey')!
+    const local = this.current.close
+    if ((mission.dataset.garden || undefined) !== local) {
+      mission.dataset.garden = local ?? ''
+      mission.innerHTML = local ? (local === 'garden' ? art('coral') : picture(local)) : art('shell0')
+      mission.classList.toggle('shine', local ? !this.progress.has(local) : !this.progress.finished)
+      mission.setAttribute('aria-label', local ? names['chapter' + steps.indexOf(local)] : names.journey)
+    }
     mission.classList.toggle(
       'busy',
       !!(this.gear.goal || buddy.following || buddy.school?.remaining || (garden.active && !garden.finished)),
@@ -854,6 +906,7 @@ export class Little {
       !this.speaking &&
       !buddy.moving &&
       !this.gear.goal &&
+      !local &&
       !buddy.following &&
       !garden.active &&
       !buddy.school?.remaining &&
@@ -1128,12 +1181,7 @@ export class Little {
     return this.oceanLife.list(this.likedOnly)
   }
   private get options() {
-    if (this.mode === 'deck')
-      return [
-        ...this.deckKeys(),
-        ...steps.slice(0, this.progress.completed).map((_, i) => 'chapter' + i),
-        'back',
-      ]
+    if (this.mode === 'deck') return [...this.deckKeys(), ...steps.map((_, i) => 'chapter' + i), 'back']
     if (this.mode === 'photos')
       return this.photo !== -1
         ? ['gallery', 'back']
@@ -1655,6 +1703,7 @@ export class Little {
     const b = this.buddy
     return {
       guardians: this.progress.completed,
+      reunited: this.progress.has('whale'),
       seen: this.oceanLife.saved,
       favorites: this.oceanLife.favorites,
       hearts: b.reef!.hearts.saved,

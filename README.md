@@ -1,4 +1,4 @@
-# Abyssal Explorer 10.1.0
+# Abyssal Explorer 11.0.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 

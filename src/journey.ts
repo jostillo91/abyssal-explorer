@@ -40,7 +40,28 @@ export const wins: Record<Chapter, Line> = {
 export const journeyKey = 'abyssal.pip.guardians.v1'
 export const colors = ['#ffcd55', '#83fff0', '#ff80aa', '#ba9cff']
 export class Journey {
-  completed = 0
+  // v10 saved only the length of the completed prefix. A named list also
+  // represents sparse progress, and keeps unlocks tied to the right animal.
+  private rescued: Chapter[] = []
+  private gardens: Chapter[] = []
+  get completed() {
+    return this.rescued.length
+  }
+  has(id: Chapter) {
+    return this.rescued.includes(id)
+  }
+  awake(id: Chapter) {
+    return this.gardens.includes(id)
+  }
+  get blooming() {
+    return this.gardens.length === steps.length
+  }
+  bloom(id: Chapter) {
+    if (this.awake(id)) return false
+    this.gardens.push(id)
+    this.save()
+    return true
+  }
   color = 0
   games = 0
   visits = 0
@@ -49,15 +70,18 @@ export class Journey {
   constructor() {
     try {
       const data = JSON.parse(localStorage.getItem(journeyKey) || '{}')
-      for (const k of ['completed', 'color', 'games', 'visits', 'planted', 'last'] as const) {
+      for (const k of ['color', 'games', 'visits', 'planted', 'last'] as const) {
         if (Number.isSafeInteger(data?.[k]) && data[k] >= 0) this[k] = data[k]
       }
-      this.completed = Math.min(steps.length, this.completed)
       this.color %= colors.length
+      this.rescued = Array.isArray(data.rescued)
+        ? steps.filter((id) => data.rescued.includes(id))
+        : steps.slice(0, Number.isSafeInteger(data.completed) ? Math.max(0, data.completed) : 0)
+      if (Array.isArray(data.gardens)) this.gardens = steps.filter((id) => data.gardens.includes(id))
     } catch {}
   }
   get next() {
-    return steps[this.completed % steps.length]
+    return steps.find((id) => !this.has(id)) ?? steps[0]
   }
   get finished() {
     return this.completed === steps.length
@@ -79,14 +103,14 @@ export class Journey {
     this.save()
   }
   earn(id: Chapter) {
-    if (this.finished || this.next !== id) return false
-    this.completed++
+    if (!steps.includes(id) || this.has(id)) return false
+    this.rescued.push(id)
     if (!this.planted) this.planted = Date.now()
     this.save()
     return true
   }
   paint() {
-    if (this.completed) {
+    if (this.has('clown')) {
       this.color = (this.color + 1) % colors.length
       this.save()
     }
@@ -416,7 +440,7 @@ export class Sanctuary {
       a.scale.setScalar(0.19 + 0.04 * cos(p))
       beat(a, t + i, false)
     })
-    if (progress.completed >= 6) {
+    if (progress.has('whale')) {
       if (!this.ray) {
         this.ray = animal('manta')
         dress(this.ray, true, true)
