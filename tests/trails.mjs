@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { setup } from '../src/scene.ts'
+import { landings } from '../src/routes.ts'
 import { trails, Trail } from '../src/trails.ts'
 import { visible } from '../src/life.ts'
 import { Companion } from '../src/companion.ts'
@@ -70,9 +71,11 @@ for (const [tool, site] of Object.entries(havens)) {
   hidden.update(cam.position, 3, [], tool)
   const visitor = hidden.visitors.find((a) => a.id === site.id)
   assert(visitor.body.visible)
+  if (tool === 'sub') assert(visitor.point.y - landings.ship.point.y > 1.5, 'Turtle must clear the lid')
   assert(Math.abs(visitor.point.clone().project(cam).x) < 0.75)
   hidden.update(cam.position, 4, [tool])
   assert(visitor.body.visible)
+  if (tool === 'sub') assert(visitor.point.y - landings.ship.point.y > 1.5, 'Turtle must clear the lid')
 }
 b.cruisingSub = false
 const tide = new PearlCurrent(),

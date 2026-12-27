@@ -786,13 +786,13 @@ export class Companion {
     // Keep the center of the viewfinder clear, including during a voice cue.
     if (this.photographing && !rescue && !this.following)
       goal.set(-0.67 * h * Math.min(cam.aspect, 1.4), (0.55 + 0.035 * wave) * h, -z)
-    if (this.seeking) goal.set(-0.67 * h * s, 0.48 * h, -z)
+    if (this.seeking || this.observingHabitat) goal.set(-0.67 * h * s, 0.48 * h, -z)
     if (guarding) goal.set(-0.63 * h * s, 0.46 * h, -z)
     goal.applyQuaternion(cam.quaternion).add(eye)
     if (this.following && eye.distanceTo(this.route) > 2.7) {
       goal.lerp(this.delta.subVectors(this.route, eye).setLength(2.45).add(eye), 0.32)
     }
-    if (watching && !this.photographing) {
+    if (watching && !this.photographing && !this.observingHabitat) {
       const toward = this.gaze.position.subVectors(watching.point, eye)
       const approach = clamp((toward.length() - 0.55) / Math.max(0.1, toward.length()), 0.1, 0.75)
       goal.lerp(toward.clampLength(0, 3.9).multiplyScalar(approach).add(eye), 0.61)

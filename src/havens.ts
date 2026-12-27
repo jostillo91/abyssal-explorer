@@ -9,7 +9,7 @@ import type { Target } from './life.ts'
 export const havens = {
   sonar: { view: new V(-33, -13.25, -2), point: new V(-37, -13.5, -2), id: 'jelly', color: 0xbb85ff },
   camera: { view: new V(25, -1.25, -7), point: new V(25, -1.12, -11), id: 'otter', color: 0xffbd57 },
-  sub: { view: new V(18, -9.9, -24), point: new V(18, -11.94, -27.6), id: 'turtle', color: 0x55ffcf },
+  sub: { view: new V(18, -9.9, -24), point: new V(18, -10.02, -27.6), id: 'turtle', color: 0x55ffcf },
 } as const
 
 // Build on first approach. The field of kelp, luminous polyps and ribs
@@ -53,7 +53,7 @@ function nursery(tool: Tool) {
       for (let k = 0; k < 23; k++) {
         const a = (1.64 * (k / 22) - 0.32) * pi
         const [x, y, d] = path(a)
-        const r = 0.046 + 0.042 * (1 + sin(k * 34 + j))
+        const r = 0.024 + 0.021 * (1 + sin(k * 34 + j))
         lights.ell([x * 0.85, y * 0.82, d + 0.15], [r, 1.45 * r, r], k % 4 ? color : 0xfff6cb, 7, 5)
       }
     }
@@ -71,7 +71,7 @@ function nursery(tool: Tool) {
       body.scale.setScalar(0.72)
     } else {
       body.scale.setScalar(id === 'jelly' ? 1.35 : 0.89)
-      body.rotation.set(0.1 * sin(t), id === 'jelly' ? t * 0.28 : -1.17 + 0.31 * sin(t), 0.15 * cos(t * 0.8))
+      body.rotation.set(0.1 * sin(t), id === 'jelly' ? t * 0.28 : -0.53 + 0.31 * sin(t), 0.15 * cos(t * 0.8))
       animateAnimal(body, t)
     }
     dust((i) => [
