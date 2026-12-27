@@ -1000,6 +1000,10 @@ export class Little {
     const buddy = this.buddy
     buddy.quiet = this.muted
     this.sunTime += dt
+    // Passing a rescue trigger at a hidden habitat must not cover the
+    // animal with bubbles. A deliberate rescue from the map still works.
+    buddy.observingHabitat =
+      !!this.gear.tool && Object.values(havens).some((site) => cam.position.distanceToSquared(site.view) < 16)
     buddy.tick(cam, dt, this.mouth)
     this.sanctuary.update(this.progress, cam.position, this.sunTime, this.day)
     if (!this.current) {
@@ -1010,12 +1014,8 @@ export class Little {
     const passing = this.current.passing(buddy.time)
     if (passing !== (this.root.dataset.parade === 'passing'))
       this.root.dataset.parade = passing ? 'passing' : ''
-    const free =
-      !buddy.seeking &&
-      !buddy.following &&
-      !buddy.guardian?.active &&
-      !buddy.school?.remaining &&
-      !this.gear.goal
+    const canTravel = !buddy.seeking && !buddy.following && !buddy.guardian?.active && !this.gear.goal
+    const free = canTravel && !buddy.school?.remaining
     const bloom = this.current.frame(cam, this.progress, dt, buddy.time, buddy.reduced, free)
     const subject = this.trail.animal
     const tool = this.gear.tool,
@@ -1024,7 +1024,7 @@ export class Little {
     this.sanctuaries.update(cam.position, buddy.time, found, key)
     const prompt = this.get('haven')
     if (prompt) prompt.hidden = true
-    if (key && free && !passing) {
+    if (key && canTravel && !passing) {
       const site = havens[key],
         near = cam.position.distanceTo(site.point) < 5
       if (prompt) prompt.hidden = near

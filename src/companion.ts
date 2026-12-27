@@ -202,6 +202,7 @@ export class Companion {
     return this.guide?.id === 'guard'
   }
   seeking = false
+  observingHabitat = false
   lead?: T.Vector3
   swimToLookout(stop: { point: T.Vector3; view: T.Vector3 }) {
     this.guideSwim({ id: 'current', point: stop.point, r: 1 })
@@ -717,6 +718,7 @@ export class Companion {
           !this.following &&
           t >= this.focusUntil &&
           !this.seeking &&
+          !this.observingHabitat &&
           !this.school?.saved.has(id) &&
           this.school?.site !== id
         )
