@@ -187,7 +187,18 @@ function shoal(color: number) {
   return g
 }
 
+export const overlook = { view: new V(0, -5.55, 11.4), point: new V(0, -3.16, 3) }
 export class PearlCurrent {
+  private started = -100
+  celebrate(t: number) {
+    this.started = t
+  }
+  passing(t: number) {
+    return t - this.started >= 5 && t - this.started < 14
+  }
+  showing(t: number) {
+    return t >= this.started && t - this.started < 19
+  }
   root = new T.Group()
   private beds = gardens.map(create)
   private schools = gardens.map((s) => shoal(s.color))
@@ -204,7 +215,8 @@ export class PearlCurrent {
   // Prefer a new neighbour in the direction they're looking.
   onward(progress: Journey, yaw: number) {
     const start = gardens.find((g) => g.id === this.close)
-    if (!start || progress.blooming) return
+    if (progress.blooming) return
+    if (!start) return gardens.find((g) => !progress.awake(g.id))
     let best = Infinity,
       choice: Site | undefined
     for (const [i, site] of gardens.entries()) {
@@ -330,20 +342,34 @@ export class PearlCurrent {
     // Every link can be travelled in either direction, even on a fresh save.
     for (const [i, fish] of this.streamers.entries()) {
       fish.visible = false
-      if (!active || !active.links.some((j) => j === i) || !progress.awake(active.id)) continue
+      if (!active || !progress.awake(active.id) || progress.blooming || progress.awake(gardens[i].id))
+        continue
+      const options: number[] = active.links.filter((j) => !progress.awake(gardens[j].id))
+      if (options.length ? !options.some((j) => j === i) : this.onward(progress, 0) !== gardens[i]) continue
       const to = gardens[i],
         p = active.point
-      const u = gentle ? 0.42 : (time * 0.126 + i * 0.31) % 1
+      const u = gentle ? 0.17 : (time * 0.119 + i * 0.27) % 1
       const length = p.distanceTo(to.point)
-      const v = Math.min(1 - 1.6 / length, (2 + u * Math.min(13, length - 3.6)) / length)
-      fish.position.lerpVectors(p, to.point, v)
-      fish.position.y += 0.51 * sin(pi * v)
+      // Form up where the swimmer can see the fish before they peel off.
+      const lane = options.indexOf(i) - (options.length - 1) * 0.5
+      const width = Math.min(1, cam.aspect) * Math.tan((cam.fov * pi) / 360) * 3
+      const h = Math.tan((cam.fov * pi) / 360) * 3
+      const depart = smooth(0.54, 0.98, u)
+      fish.position
+        .set(lane * width * 0.59, h * (0.35 + 0.05 * sin(u * 10 + i)), -3)
+        .applyQuaternion(cam.quaternion)
+        .add(eye)
+      this.mid.lerpVectors(p, to.point, Math.min(0.87, 14 / length))
+      fish.position.lerp(this.mid, depart)
       this.mid.subVectors(to.point, p)
+      const across = new V(1, 0, 0).applyQuaternion(cam.quaternion)
+      const side = this.mid.dot(across) < 0 ? -1 : 1
+      this.mid.normalize().lerp(across.multiplyScalar(side), 1 - depart)
       fish.rotation.y = Math.atan2(-this.mid.z, this.mid.x)
-      fish.rotation.z = Math.atan2(this.mid.y, length)
-      fish.scale.setScalar(
-        (gentle ? 1 : smooth(0, 0.14, u) * smooth(1, 0.81, u)) * (progress.awake(to.id) ? 0.61 : 1.12),
-      )
+      fish.rotation.z = 0.07 * sin(7 * u + i)
+      const scale = (gentle ? 1 : smooth(0, 0.07, u) * smooth(1, 0.85, u)) * Math.min(0.82, width * 0.38)
+      fish.scale.setScalar(scale)
+      fish.position.addScaledVector(this.mid, scale * (1 - depart))
       fish.visible = fish.scale.x > 0.05
       if (fish.visible) this.links.add(i)
     }
@@ -370,6 +396,19 @@ export class PearlCurrent {
         r.scale.setScalar(i ? 0.55 : 1.02)
         r.position.set((10 - i * 1.6) * sin(a), -2.44 - 0.46 * i + 0.33 * sin(3 * a), 3 + (8 - i) * cos(a))
         r.rotation.set(0.08 * sin(a), a, 0.1 * cos(3 * a))
+        const seconds = time - this.started
+        if (this.showing(time)) {
+          // A broad, staggered flyby across the lookout, then rejoin the reef circuit.
+          const u = (seconds - 6 - 1.55 * i) * 0.257
+          const x = 6.7 * sin(u),
+            z = 2.7 + 1.63 * cos(u) - i * 0.87
+          const y = -3.24 + (i === 1 ? 0.91 : i === 2 ? -0.97 : 0) + 0.44 * sin(2 * u + i)
+          const mix = smooth(0, 2.1, seconds) * (1 - smooth(14, 19, seconds))
+          r.position.lerp(this.mid.set(x, y, z), mix)
+          const heading = Math.atan2(1.63 * sin(u), 6.7 * cos(u))
+          r.rotation.y += mix * Math.atan2(sin(heading - a), cos(heading - a))
+          r.rotation.x += 0.21 * mix * cos(u)
+        }
       })
     }
     return just

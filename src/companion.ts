@@ -201,6 +201,13 @@ export class Companion {
   get headingToGarden() {
     return this.guide?.id === 'guard'
   }
+  seeking = false
+  lead?: T.Vector3
+  swimToLookout(stop: { point: T.Vector3; view: T.Vector3 }) {
+    this.guideSwim({ id: 'current', point: stop.point, r: 1 })
+    this.berth = stop.view
+    this.course = route(this.position, this.berth)
+  }
   swimToPearl(point: T.Vector3) {
     this.guideSwim({ id: 'current', point, r: 1 })
     // Approach from the swimmer's side. If a boulder cuts across the last
@@ -321,14 +328,14 @@ export class Companion {
     this.route.copy(next)
     const d = this.delta.subVectors(next, this.position),
       distance = d.length()
-    if (distance < (this.headingToGarden && this.course.length === 1 ? 0.08 : 0.58)) {
+    if (distance < ((this.headingToGarden || this.seeking) && this.course.length === 1 ? 0.08 : 0.58)) {
       this.course.shift()
       this.stalled = 0
       this.velocity.multiplyScalar(0.2)
       return
     }
     const { yawStep } = this.turn(d, dt)
-    const limit = this.reduced ? 3.65 : 5.8
+    const limit = this.cruisingSub ? 7.8 : this.reduced ? 3.65 : this.seeking ? 4.35 : 5.8
     const speed = Math.min(limit, distance * 2, distance / Math.max(dt, 0.001))
     this.desired
       .copy(d)
@@ -709,6 +716,7 @@ export class Companion {
         if (
           !this.following &&
           t >= this.focusUntil &&
+          !this.seeking &&
           !this.school?.saved.has(id) &&
           this.school?.site !== id
         )
@@ -719,7 +727,7 @@ export class Companion {
     this.lightPath(eye, t)
     this.guardian?.update(eye, t, this.reduced)
     const guarding = this.guardian?.active
-    const rescue = !!this.school?.remaining || guarding
+    const rescue = !!this.school?.remaining || guarding || this.seeking
     if (!rescue && !this.following && !this.moving && t > this.offerAt && mouth < 0.02) {
       this.offering = true
       this.offerAt = Infinity
@@ -776,6 +784,7 @@ export class Companion {
     // Keep the center of the viewfinder clear, including during a voice cue.
     if (this.photographing && !rescue && !this.following)
       goal.set(-0.67 * h * Math.min(cam.aspect, 1.4), (0.55 + 0.035 * wave) * h, -z)
+    if (this.seeking) goal.set(-0.67 * h * s, 0.48 * h, -z)
     if (guarding) goal.set(-0.63 * h * s, 0.46 * h, -z)
     goal.applyQuaternion(cam.quaternion).add(eye)
     if (this.following && eye.distanceTo(this.route) > 2.7) {
@@ -785,6 +794,17 @@ export class Companion {
       const toward = this.gaze.position.subVectors(watching.point, eye)
       const approach = clamp((toward.length() - 0.55) / Math.max(0.1, toward.length()), 0.1, 0.75)
       goal.lerp(toward.clampLength(0, 3.9).multiplyScalar(approach).add(eye), 0.61)
+    }
+    if (this.lead && !this.following && !guarding && !this.photographing) {
+      const offset = this.delta
+        .subVectors(this.lead, eye)
+        .applyQuaternion(this.gaze.quaternion.copy(cam.quaternion).invert())
+      const side = offset.x < 0 ? -1 : 1
+      const pointing = this.current
+        .set(side * h * s * 0.65, h * (this.seeking ? 0.46 : 0.25), -z)
+        .applyQuaternion(cam.quaternion)
+        .add(eye)
+      goal.lerp(pointing, 0.78)
     }
     resolve(goal, size * 1.28)
     // Close to a wall, keep Pip on this side even if the preferred spot is behind it.
@@ -815,6 +835,7 @@ export class Companion {
     this.gaze.position.copy(p.position)
     const checkBack = t % 4.6 > 3.05
     if (this.following && !checkBack) this.gaze.lookAt(this.route)
+    else if (this.lead && !this.following && !checkBack && !this.photographing) this.gaze.lookAt(this.lead)
     else if (watching) this.gaze.lookAt(watching.point)
     else if (!near && this.moving && !checkBack && speed > 0.3) this.gaze.lookAt(goal)
     else {

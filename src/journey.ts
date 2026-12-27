@@ -44,6 +44,13 @@ export class Journey {
   // represents sparse progress, and keeps unlocks tied to the right animal.
   private rescued: Chapter[] = []
   private gardens: Chapter[] = []
+  checkpoints: Partial<Record<Chapter, number>> = {}
+  finale = false
+  revealed: string[] = []
+  remember(id: Chapter, i: number) {
+    this.checkpoints[id] = i
+    this.save()
+  }
   get completed() {
     return this.rescued.length
   }
@@ -51,13 +58,13 @@ export class Journey {
     return this.rescued.includes(id)
   }
   awake(id: Chapter) {
-    return this.gardens.includes(id)
+    return this.has(id)
   }
   get blooming() {
-    return this.gardens.length === steps.length
+    return this.finished
   }
   bloom(id: Chapter) {
-    if (this.awake(id)) return false
+    if (this.gardens.includes(id)) return false
     this.gardens.push(id)
     this.save()
     return true
@@ -77,6 +84,13 @@ export class Journey {
       this.rescued = Array.isArray(data.rescued)
         ? steps.filter((id) => data.rescued.includes(id))
         : steps.slice(0, Number.isSafeInteger(data.completed) ? Math.max(0, data.completed) : 0)
+      for (const id of steps) {
+        const n = data.checkpoints?.[id]
+        if (Number.isInteger(n) && n >= 0 && n <= 3) this.checkpoints[id] = n
+      }
+      this.finale = this.finished && data.finale !== false
+      if (Array.isArray(data.revealed))
+        this.revealed = ['sonar', 'camera', 'sub'].filter((k) => data.revealed.includes(k))
       if (Array.isArray(data.gardens)) this.gardens = steps.filter((id) => data.gardens.includes(id))
     } catch {}
   }
@@ -105,6 +119,8 @@ export class Journey {
   earn(id: Chapter) {
     if (!steps.includes(id) || this.has(id)) return false
     this.rescued.push(id)
+    delete this.checkpoints[id]
+    if (this.finished) this.finale = true
     if (!this.planted) this.planted = Date.now()
     this.save()
     return true

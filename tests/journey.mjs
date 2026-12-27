@@ -1,3 +1,4 @@
+import { Trail } from '../src/trails.ts'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { FieldScene, Journey, Sanctuary, steps, journeyKey } from '../src/journey.ts'
@@ -134,6 +135,7 @@ const ui = Object.assign(Object.create(Little.prototype), {
   ocean: true,
   progress: new Journey(),
   field,
+  trail: new Trail(),
   buddy,
   oceanLife: life,
   gear: new Gear(),
@@ -156,10 +158,16 @@ buddy.reduced = false
 ui.sunTime = 145
 assert(ui.day < 0.52)
 ui.press('journey')
+assert(ui.trail.active && buddy.following)
+ui.finishRoute()
+ui.encounter('clown')
 assert(ui.onMission)
 ui.press('answer' + field.correct)
 assert.equal(ui.progress.completed, 1)
 ui.press('continue')
+assert.equal(ui.trail.id, 'manta')
+ui.finishRoute()
+ui.encounter('manta')
 assert.equal(field.chapter, 'manta')
 ui.press('pause')
 ui.press('play')

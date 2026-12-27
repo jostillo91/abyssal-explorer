@@ -82,6 +82,10 @@ for (const site of gardens) {
       assert(!tide.close)
       tide.frame(cam, p, 0.05, 1, false, true)
       assert.equal(tide.close, site.id)
+      if (!p.has(site.id)) {
+        assert(!p.awake(site.id))
+        p.earn(site.id)
+      }
       assert(p.awake(site.id))
       n++
     }
@@ -120,6 +124,9 @@ for (const side of [0, 1]) {
     cam.updateMatrixWorld()
     assert.equal(tide.frame(cam, save, 0.1, b.time, false, true), destination.id)
     assert.equal(tide.frame(cam, save, 0.1, b.time + 0.2, false, true), undefined)
+    assert(!save.awake(destination.id))
+    assert(save.earn(destination.id))
+    tide.frame(cam, save, 0.1, b.time + 0.3, false, true)
     destination = tide.onward(save, b.yaw)
   }
   assert.equal(destination, undefined)

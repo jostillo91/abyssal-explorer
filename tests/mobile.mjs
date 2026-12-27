@@ -15,6 +15,7 @@ try {
   })
   page.setDefaultTimeout(30000)
   const errors = []
+  page.on('close', () => console.log('Page closed'))
   page.on('pageerror', (e) => {
     console.error(e)
     errors.push(e.message)
@@ -51,6 +52,21 @@ try {
     console.log(name, 'covered centers', result)
     assert.deepEqual(result, [])
   }
+  const fieldTap = async (name, shot) => {
+    const el = page.getByRole('button', { name, exact: true }).first()
+    await el.waitFor({ timeout: 90000 })
+    if (shot) await snap(shot)
+    const box = await el.boundingBox()
+    assert(box)
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    console.log('trail', name)
+  }
+  const mantaTrail = async () => {
+    await fieldTap('Drifting plankton', 'cloud')
+    await btn('trail3').waitFor({ timeout: 90000 })
+    await snap('feeding')
+    for (let i = 0; i < 3; i++) await fieldTap('Drifting plankton')
+  }
   const started = Date.now()
   await page.goto('http://127.0.0.1:' + server.httpServer.address().port + '/?pip', { timeout: 90000 })
   await btn('pip').waitFor()
@@ -62,6 +78,8 @@ try {
   await layout('swim')
   await click('journey')
   const answer = (name) => page.getByRole('button', { name, exact: true }).tap()
+  await fieldTap('Striped clownfish', 'dot')
+  await fieldTap('Pink tentacles', 'shelter')
   await answer('Rock')
   await page.locator('.answer.reveal').waitFor()
   await snap('hint')
@@ -69,6 +87,7 @@ try {
   await click('continue')
   await click('pause')
   await click('play')
+  await mantaTrail()
   await answer('Plankton')
   await click('deckReward')
   await snap('camera')
@@ -88,8 +107,13 @@ try {
   await click('back')
   await click('back')
   await click('journey')
+  await fieldTap('Hidden eyes', 'camouflage')
+  await btn('trail2').waitFor({ timeout: 90000 })
+  await fieldTap('Hidden eyes', 'grotto')
   await answer('Camouflaged octopus')
   await click('continue')
+  await fieldTap('Send a click', 'arch')
+  await fieldTap('Fish behind bubbles', 'echo')
   await snap('dolphin')
   await answer('Send out clicks')
   await answer('School of fish')
@@ -101,8 +125,19 @@ try {
   await click('back')
   for (let i = 1; i < 9; i++) await click('care' + i)
   await click('journey')
+  await fieldTap('Whale flukes', 'calf')
+  for (let i = 0; i < 2; i++) {
+    await page.locator('.trailHit.reveal').waitFor({ timeout: 90000 })
+    await snap('call' + i)
+    await page.locator('.trailHit.reveal').tap()
+    await page.locator('.trailHit.reveal:visible').waitFor({ state: 'hidden' })
+  }
   await answer('Mother humpback')
   await click('continue')
+  await page.locator('[data-pip="follow"][aria-pressed="false"]').waitFor({ timeout: 90000 })
+  await snap('lookout')
+  await page.locator('#little[data-parade="passing"]').waitFor({ timeout: 90000 })
+  await snap('migration')
   await click('deck')
   for (const [width, height] of [
     [320, 568],
@@ -130,6 +165,7 @@ try {
   await local.waitFor({ timeout: 90000 })
   await snap('pearl')
   await local.tap()
+  await mantaTrail()
   await answer('Plankton')
   await click('continue')
   await local.waitFor()

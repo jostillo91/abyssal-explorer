@@ -1997,3 +1997,15 @@
     padding-top: 2vh;
   }
 }
+#little .trailHit[hidden] {
+  display: none;
+}
+#little .trailHit {
+  z-index: 2;
+}
+#little .journey[data-garden='trail'] svg {
+  width: 58%;
+  fill: none;
+  stroke: white;
+  stroke-width: 2;
+}
