@@ -32,7 +32,7 @@ import { fishBadge } from './shoal.ts'
 import { Companion } from './companion.ts'
 import { ambient, note, startAudio, releaseAudio, voiceChannel, warmVoice } from './audio.ts'
 import { art, drawings, glyph, portArt } from './pipArt.ts'
-import { clips, lines, segments, type Line } from './reefVoice.ts'
+import { breaksFor, clips, lines, segments, type Line } from './reefVoice.ts'
 
 const icons = {
   simple: 'M2 12Q12 -2 22 12Q12 26 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12M4 21L20 3',
@@ -162,6 +162,7 @@ export class Little {
   }
   private waypoint(id: TrailId, i: number) {
     this.trail.begin(id, i)
+    if (!this.muted) warmVoice(clips[this.trail.line])
     this.buddy.seeking = true
     this.buddy.swimToLookout(this.trail.stop)
   }
@@ -252,13 +253,13 @@ export class Little {
     g.focus = g.goal = undefined
     this.invited = true
     this.goSwim()
-    this.say(tool === 'sub' ? 'questSub' : tool === 'camera' ? 'questCamera' : 'questSonar', false)
+    this.respond(tool === 'sub' ? 'questSub' : tool === 'camera' ? 'questCamera' : 'questSonar')
   }
   private night?: boolean
   private sunTime = 0
   private hintTime = 0
   private showClue = false
-  private missionClosing = false
+  private returningGarden?: Chapter
   private advertised = false
   private nextNudge = 35
   get onMission() {
@@ -276,7 +277,7 @@ export class Little {
         : 1
   }
   private get missionCue(): Line {
-    if (this.field.done) return this.finalCue ? 'questFinal' : wins[this.field.chapter]
+    if (this.field.done) return wins[this.field.chapter]
     return this.field.line
   }
   private deckKeys() {
@@ -356,14 +357,15 @@ export class Little {
       this.get(id)?.setAttribute('aria-pressed', String(g.tool === id))
   }
   private goSwim() {
-    this.stop()
+    this.leavePrompt()
     this.mode = 'play'
     this.render()
   }
   private startChapter(id: Chapter, local = false) {
     this.finishRoute()
     this.localTrip = local
-    this.stop()
+    this.returningGarden = undefined
+    this.leavePrompt()
     this.buddy.cancelRoute()
     this.buddy.school?.leave()
     this.invited = true
@@ -386,14 +388,14 @@ export class Little {
     this.waypoint(id, stage)
   }
   private encounter(id: TrailId) {
-    this.stop()
+    this.leavePrompt()
     if (!this.muted) warmVoice(clips[wins[id]])
     this.field.begin(id)
-    this.showClue = this.missionClosing = false
+    this.showClue = false
     this.hintTime = 7
     this.mode = 'mission'
     this.render()
-    this.say(this.field.line, false)
+    this.respond(this.field.line)
   }
   private missionScreen() {
     const field = this.field
@@ -449,13 +451,8 @@ export class Little {
   missionFrame(cam: T.PerspectiveCamera, dt: number) {
     const f = this.field
     const points = f.frame(cam, dt, this.muted, this.buddy.reduced)
-    if (f.done) {
-      if (this.finalCue && !this.missionClosing && f.elapsed - f.solved > 5.8 && !this.speaking) {
-        this.missionClosing = true
-        this.say('questFinal', false)
-      }
-      return
-    }
+    // The finale line plays once, when the mantas arrive at the lookout.
+    if (f.done) return
     if (f.elapsed >= this.hintTime) this.showClue = true
     for (const i of f.targets) {
       const b = this.get('answer' + i)!,
@@ -588,6 +585,10 @@ export class Little {
           this.buddy.pip.react('delight')
           if (!this.muted) note(510, 1080, 0.39, 0.16)
           if (result === 'solved') {
+            // Ignore a hint queued on a miss if the swimmer already found the animal.
+            this.afterReward = undefined
+            if (!this.pending?.startsWith('win')) this.pending = undefined
+            if (this.speaking && !this.speaking.startsWith('win')) this.voice.finishPhrase()
             if (!p.has(t.id!)) p.remember(t.id!, t.index + 1)
             this.trailButtons.forEach((n) => (n.hidden = true))
           }
@@ -729,9 +730,10 @@ export class Little {
       this.say('paused')
     } else if (id === 'back' || (id === 'continue' && (this.progress.finished || this.localTrip))) {
       this.goSwim()
-      if (id === 'continue' && this.localTrip)
+      if (id === 'continue' && this.localTrip) {
+        this.returningGarden = this.field.chapter
         this.buddy.swimToPearl(gardens.find((site) => site.id === this.field.chapter)!.point)
-      if (id === 'continue' && this.finalCue && !this.missionClosing) this.say('questFinal', false)
+      }
     } else if (id === 'continue') this.startChapter(p.next)
     else if (id === 'repeat' || id === 'silent') {
       this.render()
@@ -1032,7 +1034,7 @@ export class Little {
         found.push(key)
         this.progress.save()
         buddy.pip.react('twirl')
-        this.respond(lessons[site.id][1])
+        this.respond(({ otter: 'havenOtter', jelly: 'havenJelly', turtle: 'havenTurtle' } as const)[site.id])
         this.suggest(site.id)
         if (!this.muted) note(450, 930, 0.6, 0.2)
       }
@@ -1040,6 +1042,10 @@ export class Little {
     buddy.visitors = [...this.current.visitors, ...this.sanctuaries.visitors]
     if (subject) buddy.visitors.unshift(subject)
     const here = this.current.close
+    if (this.returningGarden && !buddy.following) {
+      if (here === this.returningGarden && !this.progress.finished && free) this.respond('gardenGrew')
+      this.returningGarden = undefined
+    }
     buddy.lead = this.trail.active
       ? this.trail.ready
         ? undefined
@@ -1052,7 +1058,10 @@ export class Little {
     if (bloom) {
       buddy.pip.react('delight')
       if (!this.muted) note(390, 810, 0.48, 0.22)
-      if (!this.progress.has(bloom)) this.respond('friends')
+      if (!this.progress.has(bloom)) {
+        this.invited = true
+        this.respond('gardenHere')
+      }
     }
     if (this.gear.tool === 'camera') {
       this.gear.aim(cam, buddy, this.root.querySelector('.photoMark')!)
@@ -1270,6 +1279,7 @@ export class Little {
   private explained = false
   private speaking?: Line
   private pending?: Line
+  private afterReward?: Line
   private focus = -1
   private padDown = false
   constructor(
@@ -1349,10 +1359,24 @@ export class Little {
     clearTimeout(this.timer)
     clearTimeout(this.hideCaption)
     this.hintAt = 0
-    this.pending = undefined
+    this.pending = this.afterReward = undefined
     this.speaking = undefined
     this.voice.stop()
     this.root.style.removeProperty('--talk')
+  }
+  // Let the final word carry across the automatic cut to the close-up.
+  // Keep the earned animal fact on Continue, even if it has not started yet.
+  private leavePrompt() {
+    if (this.pending?.startsWith('win')) {
+      this.afterReward = undefined
+      return
+    }
+    if (this.speaking?.startsWith('win')) {
+      this.pending = undefined
+      return
+    }
+    this.pending = this.afterReward = undefined
+    if (this.speaking) this.voice.finishPhrase()
   }
   // Keep one pending cue. Pause, exit and mute can still interrupt immediately.
   private respond(line: Line) {
@@ -1360,9 +1384,27 @@ export class Little {
       this.say(line)
       return
     }
-    if (this.pending === line || (!this.pending && this.speaking === line)) return
-    if (!this.pending) this.voice.finishPhrase()
+    if (this.pending === line || this.speaking === line) return
+    if (this.pending?.startsWith('win')) {
+      // A fast Continue may arrive before the reward recording has begun.
+      // Keep the next instruction behind it, unless the player has already won again.
+      if (!line.startsWith('win')) {
+        this.afterReward = line
+        return
+      }
+    }
+    this.afterReward = undefined
+    const first = !this.pending
     this.pending = line
+    if (first && !this.speaking.startsWith('win')) this.voice.finishPhrase()
+  }
+  private refreshCaption() {
+    if (!this.speaking) return
+    const output = this.root.querySelector('output')
+    if (output) {
+      output.textContent = lines[this.speaking]
+      output.hidden = !(this.caption || this.failed || this.muted)
+    }
   }
   private say(line: Line, hint = true, offset = 0) {
     this.stop()
@@ -1373,17 +1415,21 @@ export class Little {
     const end = (ok: boolean) => {
       this.speaking = undefined
       if (this.pending) {
-        this.say(this.pending)
+        const next = this.pending,
+          after = this.afterReward
+        this.say(next)
+        if (after && this.speaking) this.pending = after
         return
       }
       this.root.style.removeProperty('--talk')
+      const output = this.root.querySelector('output') ?? text
       this.failed = !ok
       if (!ok) {
-        text.hidden = false
+        output.hidden = false
       }
       if (hint && this.mode === 'play' && !this.ocean) this.hintAt = performance.now() + 8500
       if (this.swimming || this.atHome) {
-        this.hideCaption = window.setTimeout(() => (text.hidden = true), this.muted ? 3900 : 1100)
+        this.hideCaption = window.setTimeout(() => (output.hidden = true), this.muted ? 3900 : 1100)
       }
       if (line === 'hello' && !this.ocean && this.mode === 'play' && ok && !this.muted && !this.explained) {
         this.explained = true
@@ -1403,7 +1449,14 @@ export class Little {
       warmVoice(clips[instructions[this.progress.next]])
     const delay = 0.075
     this.speaking = line
-    void this.voice.play(line, clips[line], end, delay, offset ? [offset, Infinity] : segments[line])
+    void this.voice.play(
+      line,
+      clips[line],
+      end,
+      delay,
+      offset ? [offset, Infinity] : segments[line],
+      offset ? undefined : breaksFor(line),
+    )
   }
   private get entries() {
     return this.oceanLife.list(this.likedOnly)
@@ -2176,6 +2229,7 @@ export class Little {
     this.buddy.photographing = this.gear.tool === 'camera'
     if (this.onMission) {
       this.missionScreen()
+      this.refreshCaption()
       return
     }
     if (this.mode === 'deck' || this.mode === 'photos') {
@@ -2238,6 +2292,7 @@ export class Little {
       ${play && !this.swimming ? '<div class="buddy">' + sound + '</div>' : ''}
       <output hidden></output>`
     if (this.swimming) {
+      this.refreshCaption()
       this.trailButtons = Array.from(this.root.querySelectorAll<HTMLButtonElement>('.trailHit'))
       this.trailButtons.forEach((n) => {
         n.hidden = true
@@ -2627,9 +2682,7 @@ export class Little {
         return
       }
       if (!this.muted) note(460, 780, 0.36, 0.25)
-      if (!this.progress.blooming && !this.simple && (this.progress.completed || this.progress.visits > 1))
-        this.respond('popHint')
-      else if (this.progress.finished || this.simple) this.respond('friends')
+      if (this.progress.finished || this.simple) this.respond('friends')
       else this.showQuestHint()
       return
     }
@@ -2859,13 +2912,12 @@ export class Little {
   private showQuestHint() {
     this.advertised = true
     this.invited = true
-    this.say(
+    this.respond(
       this.progress.finished
         ? 'learnInvite'
         : this.progress.completed || this.progress.visits > 1
           ? 'questAgain'
           : 'questIntro',
-      false,
     )
   }
   update(dt: number, t: number) {

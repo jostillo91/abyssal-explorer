@@ -312,7 +312,9 @@ export class Companion {
     this.friend = undefined
     this.clueAt = this.time + 5.5
     this.pip.react('twirl')
-    this.playLine(this.guide.id === 'turtle' ? 'findTurtle' : 'letsSwim')
+    // Waypoints have their own arrival cues. Avoid repeating the same
+    // invitation on every leg of a guided trail.
+    if (this.guide.id !== 'current') this.playLine(this.guide.id === 'turtle' ? 'findTurtle' : 'letsSwim')
   }
   private turn(d: T.Vector3, dt: number) {
     const turn = Math.atan2(-d.x, -d.z) - this.yaw

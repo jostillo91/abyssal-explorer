@@ -1,4 +1,4 @@
-# Abyssal Explorer 12.0.0
+# Abyssal Explorer 12.1.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -26,7 +26,7 @@ Photograph an animal to reveal the otter picture, ping the sonar to find a jelly
 
 ### Guardians of the Living Reef
 
-In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pearl voices the six adventures. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or tap the prize to use your new gear right away. You can always leave and swim anywhere.
+In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). Pip guides all six adventures in her original voice. Tap the animal or object in the water. A sparkle helps after a delay or a missed choice. With sound off, the hint appears immediately. After a win, tap the shell for the next chapter or tap the prize to use your new gear right away. You can always leave and swim anywhere.
 
 | Adventure | What to do | Reward |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ In Play with Pip, tap the magnifying glass above the swim arrows, press **E** or
 | Sea otter | Watch the otter crack a clam against a rock | [BC Wildlife Branch](https://www.env.gov.bc.ca/wld/documents/seaotter.pdf) |
 | Humpback whale | Tap the tail to see the flukes beat up and down | [NOAA](https://repository.library.noaa.gov/view/noaa/36049/noaa_36049_DS1.pdf) |
 
-Pearl narrates the three coastal discoveries. Tap again to repeat an action or use the speaker for the full recording. The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
+Pip narrates the three coastal discoveries. Tap again to repeat an action or use the speaker for the full recording. The close-ups exaggerate scale and slow down fast events for visibility. Echo rings and synthesized clicks illustrate sound travel. They are not recordings of a dolphin.
 
 ### Ocean Guardian
 
@@ -197,7 +197,7 @@ Tap the speaker or press **R** to hear Pip again. Pause with **P** for captions 
 
 Tap play with media volume up. On browsers that support audio sessions, the game requests media playback so Pip can speak while the ringer is silent. Muting or hiding the game releases that session. If the browser lacks this option, try switching Silent Mode off.
 
-Pip’s English lines use the original Pip - Reef Buddy voice created with ElevenLabs Voice Design v4 and recorded with Eleven v4. Each cue uses a continuous performance. During quick taps, Pip can finish a phrase and skip ahead to the most recent action. Pip’s mouth follows the audio as it plays. The audio and transcript live in `src/voices.ts` and ship with the offline HTML. No speech service, microphone or model download is used during play. Six complete phrases from those takes also play in free swim. Their timing is in `src/reefVoice.ts`. The original dive and Survival campaign retain their text interfaces.
+Pip’s English lines use the original Pip - Reef Buddy voice created with ElevenLabs Voice Design v4 and recorded with Eleven v4. Each cue uses a continuous performance. During quick taps, Pip can finish a phrase and skip ahead to the most recent action. Pip’s mouth follows the audio as it plays. The original recordings are in `src/voices.ts`. Adventure, coastal and trail recordings have their own transcripts and takes in `src`. All ship with the offline HTML. The storybook keeps Pearl as its guest narrator. No speech service, microphone or model download is used during play. Six complete phrases from those takes also play in free swim. Their timing is in `src/reefVoice.ts`. The original dive and Survival campaign retain their text interfaces.
 
 ## Bellfall Chasm
 

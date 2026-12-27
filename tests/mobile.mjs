@@ -15,6 +15,24 @@ try {
   })
   page.setDefaultTimeout(30000)
   const errors = []
+  // Verify the hosted build actually decodes and starts the new prompts.
+  // Use the visible caption text to identify cues, even when captions are hidden.
+  const narrated = new Set()
+  page.on('console', (msg) => {
+    if (msg.text().startsWith('Pip spoke: ')) narrated.add(msg.text().slice(11))
+  })
+  await page.addInitScript(() => {
+    const proto = AudioBufferSourceNode.prototype
+    const start = proto.start
+    proto.start = function (...args) {
+      const result = start.apply(this, args)
+      if (args.length === 3 && this.buffer && this.context.state === 'running') {
+        const output = document.querySelector('#little output')
+        if (output?.textContent) console.log('Pip spoke: ' + output.textContent)
+      }
+      return result
+    }
+  })
   page.on('close', () => console.log('Page closed'))
   page.on('pageerror', (e) => {
     console.error(e)
@@ -200,6 +218,16 @@ try {
   await click('photo-whale')
   await page.locator('.fullSnap img').waitFor()
   await snap('whale-portrait')
+  console.log('Distinct recorded prompts started:', narrated.size)
+  assert(
+    [...narrated].some(
+      (line) =>
+        line.includes('striped clownfish') ||
+        line.includes('golden specks') ||
+        line.includes('bubbles are calling'),
+    ),
+  )
+  assert(![...narrated].some((line) => line.includes('wave swept Dot')))
   assert.deepEqual(errors, [])
   console.log('All six missions, phone rotation, photo, sub, sonar, pause, map and reload passed')
 } finally {

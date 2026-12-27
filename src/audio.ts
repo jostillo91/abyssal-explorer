@@ -175,6 +175,9 @@ export function voiceChannel() {
   let current: AudioBufferSourceNode | undefined,
     generation = 0
   const cache = new Map<string, AudioBuffer>()
+  let loading: (() => void) | undefined
+  let ends: readonly number[] | undefined
+  let ending = false
   let level: GainNode | undefined,
     start = 0,
     samples: Float32Array | undefined
@@ -192,6 +195,8 @@ export function voiceChannel() {
   }
   function stop() {
     generation++
+    loading = undefined
+    ending = false
     if (current) {
       current.onended = null
       // A quick fade avoids a pop when the next tap interrupts a word.
@@ -210,9 +215,20 @@ export function voiceChannel() {
     finished: (ok: boolean) => void,
     delay = 0,
     segment?: [number, number],
+    sentenceEnds?: readonly number[],
   ) {
     stop()
     const ticket = generation
+    ends = sentenceEnds
+    // A cue superseded while it is still downloading should never arrive
+    // late. Keep the fetch warm, and release its place in the queue.
+    loading = () => {
+      loading = undefined
+      const skipped = ++generation
+      queueMicrotask(() => {
+        if (skipped === generation) finished(true)
+      })
+    }
     try {
       if (!enabled || !ctx) throw Error()
       if (ctx.state !== 'running') await ctx.resume()
@@ -226,6 +242,7 @@ export function voiceChannel() {
         cache.set(data, audio)
       }
       if (ticket !== generation) return
+      loading = undefined
       const source = ctx.createBufferSource()
       current = source
       source.buffer = audio
@@ -251,20 +268,36 @@ export function voiceChannel() {
       }
       source.start(start, offset, duration)
     } catch {
-      if (ticket === generation) finished(false)
+      if (ticket === generation) {
+        loading = undefined
+        current = undefined
+        samples = undefined
+        finished(false)
+      }
     }
   }
   // During quick play, let Pip reach a breath before switching to the newest cue.
   function finishPhrase() {
-    if (!current?.buffer || !samples) return
+    if (loading) {
+      loading()
+      return
+    }
+    if (!current?.buffer || !samples || ending) return
+    ending = true
     const at = ctx.currentTime - start
     if (at < 0) {
       current.stop(ctx.currentTime)
       return
     }
     const rate = current.buffer.sampleRate
-    const boundary = nextBreath(samples, rate, Math.floor((at + 0.025) * rate))
-    if (boundary !== undefined) current.stop(start + boundary / rate)
+    const boundary = ends
+      ? ends.find((t) => t > at + 0.035)
+      : (nextBreath(samples, rate, Math.floor((at + 0.025) * rate)) ?? Infinity) / rate
+    if (boundary !== undefined && Number.isFinite(boundary)) {
+      level?.gain.setValueAtTime(1, start + boundary - 0.018)
+      level?.gain.linearRampToValueAtTime(0, start + boundary)
+      current.stop(start + boundary)
+    }
   }
   return {
     stop,
