@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { setup } from '../src/scene.ts'
+import { trails, Trail } from '../src/trails.ts'
+import { visible } from '../src/life.ts'
+import { Companion } from '../src/companion.ts'
+import { gardens, overlook, PearlCurrent } from '../src/current.ts'
+import { Journey } from '../src/journey.ts'
+import { havens, Havens } from '../src/havens.ts'
+import { PerspectiveCamera } from 'three'
+const storage = new Map()
+globalThis.localStorage = { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) }
+setup()
+const b = new Companion(() => {})
+b.enterReef(() => {})
+b.quiet = true
+const cam = new PerspectiveCamera(78, 390 / 844, 0.055, 130)
+function swim(stop, start, dt) {
+  b.reset()
+  b.seeking = true
+  if (start) b.position.copy(start)
+  b.swimToLookout(stop)
+  for (let k = 0; k * dt < 42 && b.following; k++) {
+    b.move(cam, dt)
+    b.time += dt
+  }
+  cam.updateMatrixWorld()
+  assert(
+    !b.following && b.position.distanceTo(stop.view) < 0.9,
+    'stuck on approach to ' +
+      stop.point.toArray() +
+      ' from ' +
+      start?.toArray() +
+      ' at ' +
+      b.position.toArray(),
+  )
+  assert(visible(cam.position, stop.point))
+}
+const h = new Trail()
+for (const [id, stops] of Object.entries(trails))
+  for (const [i, stop] of stops.entries()) {
+    for (const dt of [0.08, 0.42]) {
+      swim(stop, i ? stops[i - 1].view : gardens.find((g) => g.id === id).point, dt)
+      for (const seed of [0, 0.49, 0.99]) {
+        h.begin(id, i, seed)
+        h.frame(cam, 0.25, false, false, b.following)
+        assert(h.ready)
+        const slots = h.slots(cam)
+        assert(
+          slots.some((s) => s.i === h.answer),
+          stop.action + ' offscreen',
+        )
+        if (slots.length > 1 && stop.action !== 'feed') {
+          assert.equal(h.choose(slots.find((s) => s.i !== h.answer).i, true), 'retry')
+          assert(h.hint)
+        }
+        for (let k = 0; k < 3 && !h.won; k++) assert(h.choose(h.answer, true))
+        assert(h.won)
+        assert.equal(h.frame(cam, 2, true, false, false), 'advance')
+      }
+    }
+    new Journey().remember(id, i + 1)
+    assert.equal(new Journey().checkpoints[id], i + 1)
+  }
+const hidden = new Havens()
+for (const [tool, site] of Object.entries(havens)) {
+  b.cruisingSub = tool === 'sub'
+  swim(site, undefined, 0.08)
+  hidden.update(cam.position, 2, [])
+  assert(!hidden.visitors.find((a) => a.id === site.id).body.visible)
+  hidden.update(cam.position, 3, [], tool)
+  const visitor = hidden.visitors.find((a) => a.id === site.id)
+  assert(visitor.body.visible)
+  assert(Math.abs(visitor.point.clone().project(cam).x) < 0.75)
+  hidden.update(cam.position, 4, [tool])
+  assert(visitor.body.visible)
+}
+b.cruisingSub = false
+const tide = new PearlCurrent(),
+  p = new Journey()
+for (const g of gardens) p.earn(g.id)
+assert(new Journey().finale)
+for (const g of gardens) {
+  swim(overlook, g.point, 0.1)
+  tide.celebrate(b.time)
+  const duration = [0, 0, 0]
+  for (let at = 0; at < 19; at += 0.25) {
+    tide.frame(cam, p, 0.25, b.time + at, false, true)
+    tide.visitors.forEach(({ point }, i) => {
+      const q = point.clone().project(cam)
+      if (q.z > 0 && q.z < 1 && Math.abs(q.x) < 0.85 && Math.abs(q.y) < 0.85) duration[i] += 0.25
+    })
+  }
+  assert(Math.min(...duration) > 1, 'flyby missed after ' + g.id + ' ' + duration)
+}
+console.log('11 encounters, partial saves, 3 secret habitats and flyby from all 6 gardens passed')

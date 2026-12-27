@@ -9,7 +9,7 @@ try {
   await mkdir('test-results', { recursive: true })
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1.25,
     isMobile: true,
     hasTouch: true,
   })
@@ -123,7 +123,10 @@ try {
   await click('care0')
   await click('map')
   await click('back')
-  for (let i = 1; i < 9; i++) await click('care' + i)
+  for (let i = 1; i < 9; i++) {
+    await click('care' + i)
+    if (i === 6) await snap('shells')
+  }
   await click('journey')
   await fieldTap('Whale flukes', 'calf')
   for (let i = 0; i < 2; i++) {
@@ -148,12 +151,25 @@ try {
     await snap('deck-' + width)
     await layout('deck-' + width)
   }
+  async function findHaven(tool) {
+    await btn('haven').waitFor({ timeout: 90000 })
+    await click('haven')
+    await page.waitForFunction(
+      (tool) => JSON.parse(localStorage.getItem('abyssal.pip.guardians.v1')).revealed.includes(tool),
+      tool,
+      { timeout: 90000 },
+    )
+    await snap('haven-' + tool)
+    console.log('Found habitat with', tool)
+  }
   await click('sonar')
   await click('useTool')
+  await findHaven('sonar')
   await click('deck')
   await click('sub')
   await btn('useTool').waitFor()
   await snap('sub')
+  await findHaven('sub')
   await click('useTool')
   await page.reload({ timeout: 90000 })
   await click('pip')
@@ -168,7 +184,7 @@ try {
   await mantaTrail()
   await answer('Plankton')
   await click('continue')
-  await local.waitFor()
+  await local.waitFor({ timeout: 90000 })
   await snap('bloom')
   await click('deck')
   await btn('chapter5').waitFor()
@@ -178,6 +194,7 @@ try {
   await page.locator('[data-pip="useTool"].readyShot[data-subject="whale"]').waitFor({ timeout: 90000 })
   await click('useTool')
   await page.locator('.instant').waitFor({ state: 'attached' })
+  await findHaven('camera')
   await click('deck')
   await click('gallery')
   await click('photo-whale')

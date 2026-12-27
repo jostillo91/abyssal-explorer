@@ -189,6 +189,11 @@ function shoal(color: number) {
 
 export const overlook = { view: new V(0, -5.55, 11.4), point: new V(0, -3.16, 3) }
 export class PearlCurrent {
+  private buds = new Set<Chapter>()
+  // Let the swimmer see each newly earned bloom on their first return.
+  bud(id: Chapter) {
+    this.buds.add(id)
+  }
   private started = -100
   celebrate(t: number) {
     this.started = t
@@ -311,7 +316,8 @@ export class PearlCurrent {
         }
       }
       const awake = progress.awake(site.id)
-      if (awake) b.open = gentle || d > 8 ? 1 : Math.min(1, b.open + dt * 0.68)
+      if (this.close === site.id) this.buds.delete(site.id)
+      if (awake && !this.buds.has(site.id)) b.open = gentle || d > 8 ? 1 : Math.min(1, b.open + dt * 0.68)
       const k = smooth(0, 1, b.open)
       const spread = 0.63 + 0.45 * k + 0.033 * sin(1.7 * t + index)
       for (const fan of [petals, lights]) {

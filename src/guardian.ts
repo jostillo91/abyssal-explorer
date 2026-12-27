@@ -2,7 +2,7 @@ import * as T from 'three'
 import { animal, animateAnimal } from './animals.ts'
 import { V, dress, cos, sin, pi, smooth, clamp } from './ocean.ts'
 import { beat, clownfish } from './reefArt.ts'
-import { litter, panel, planting, shelf } from './guardianArt.ts'
+import { litter, panel, planting, sunShell, shelf } from './guardianArt.ts'
 import { visible } from './life.ts'
 
 export const cove = new V(0, -7.12, 20)
@@ -35,6 +35,7 @@ export class Guardian {
   root = new T.Group()
   private waste: T.Group[] = []
   private nets: T.Group[] = []
+  private mirrors: ReturnType<typeof sunShell>[] = []
   private coral: T.Group[] = []
   private friends: T.Group[] = []
   private turtle = animal('turtle')
@@ -61,6 +62,7 @@ export class Guardian {
       this.waste.push(litter(this.root, i))
       this.nets.push(panel(this.root))
       this.coral.push(planting(this.root, i))
+      this.mirrors.push(sunShell(this.root))
       const fish = clownfish()
       this.friends.push(fish)
       this.root.add(fish)
@@ -218,6 +220,7 @@ export class Guardian {
       n.scale.set(1 - up, 1 - smooth(0, 0.76, up), 1 - up)
       c.position.set(x, -1.31 + (i === 1 ? 0.16 : 0), -0.26 + (i === 1 ? 0.14 : 0))
       const grown = lift(i + 6, 1.9)
+      this.mirrors[i](c.position, freed, grown, still ? 0 : t + i)
       c.scale.setScalar(0.196 + 0.805 * grown)
       const fish = this.friends[i]
       fish.visible = grown > 0.16

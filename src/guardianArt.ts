@@ -1,3 +1,5 @@
+import { oyster } from './reefArt.ts'
+import { smooth } from './ocean.ts'
 import * as T from 'three'
 import { Skin } from './animals.ts'
 import { model } from './biologyArt.ts'
@@ -175,4 +177,46 @@ export function planting(parent: T.Group, i: number) {
   }
   s.ell([0, 0.048, 0], [0.24, 0.086, 0.23], base)
   return model(parent, s)
+}
+
+// A hinged shell catches light, then throws it up into the new coral.
+// Both the reflected shaft and the shell fold away once the branches fill in.
+export function sunShell(parent: T.Group) {
+  const shell = oyster()
+  const root = new T.Group()
+  parent.add(root)
+  root.add(shell.g)
+  shell.g.rotation.y = pi
+  shell.g.scale.setScalar(0.36)
+  const material = new T.MeshBasicMaterial({
+    color: 0xffec92,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  })
+  const shaft = new T.Mesh(
+    new T.CylinderGeometry(0.135, 0.018, 1, 14, 1, true).translate(0, 0.5, 0),
+    material,
+  )
+  const reflection = new T.Mesh(
+    new T.CylinderGeometry(0.23, 0.032, 1, 14, 1, true).translate(0, 0.5, 0),
+    material,
+  )
+  root.add(shaft, reflection)
+  return (p: T.Vector3, freed: boolean, grown: number, t: number) => {
+    root.visible = freed && grown < 1
+    if (!root.visible) return
+    root.position.copy(p)
+    root.position.y += 0.15
+    root.position.z -= 0.23
+    const align = smooth(0, 0.22, grown)
+    root.scale.setScalar(1 - smooth(0.54, 1, grown))
+    shell.lid.rotation.x = -0.38 - 0.08 * sin(t * 2) - align * 0.98
+    shell.pearl.scale.setScalar(0.83 + 0.18 * cos(t * 3) + 0.75 * align)
+    shaft.rotation.z = 0.29 + 0.04 * sin(t)
+    shaft.scale.y = 2.65
+    reflection.rotation.x = 1.33 - align * 0.94
+    reflection.scale.y = 0.18 + 1.23 * align
+    material.opacity = 0.1 + 0.23 * align
+  }
 }

@@ -2009,3 +2009,18 @@
   stroke: white;
   stroke-width: 2;
 }
+#little .haven {
+  position: absolute;
+  bottom: calc(var(--keel) + clamp(105px, 18vmin, 140px) + 10px);
+  left: calc(var(--port) + 2 * (clamp(52px, 9vmin, 70px) + 8px));
+  width: clamp(48px, 8vmin, 66px);
+  border-color: #9fffe3;
+  box-shadow: 0 0 17px #40ffcf88;
+}
+#little .haven[hidden] {
+  display: none;
+}
+#little .haven svg {
+  width: 88%;
+  height: 88%;
+}

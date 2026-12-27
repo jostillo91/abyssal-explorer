@@ -12,11 +12,17 @@ Tap the yellow fish on the dive screen or open the Dive menu and choose **Play w
 
 ### The Pearl Current
 
-Look above the reef for two luminous pearls, one on each side of the starting view. Tap either one or swim up to it. Pip can lead you around the rocks. Drag or steer to take over at any time. Put the camera away to explore the gardens.
+Look above the reef for two luminous pearls, one on each side of the starting view. Tap either one or swim up to it. Pip can lead you around the rocks. Drag or steer to take over at any time. Tap Pip for a clue or to catch up if you lose the trail.
 
-Six sea gardens grow around the reef. Swimming close opens the fronds and brings a school of fish. Nearby, the adventure shell changes into a picture of the local animal or coral. Tap the picture or the pearl to play, or keep swimming. The Pip picture after a local adventure returns you to the same spot. The cove rescue takes place at the turtle's net.
+Six sea gardens grow around the reef. Swimming close discovers a garden. Finish its animal adventure to make the fronds open and the fish return. Nearby, the adventure shell changes into a picture of the local animal or coral. Tap the picture or the pearl to play, or keep swimming. The Pip picture after a local adventure leads you back to that garden. The cove rescue takes place at the turtle's net.
 
-Follow the outgoing fish or tap a passing group to head toward another garden. At a garden, the Follow Pip button can also find an unopened garden, favouring the direction you're looking. Once all six gardens open, look above the starting reef for a group of manta rays. You can photograph them too.
+Follow the outgoing fish or tap a passing group to head toward another garden. At a garden, the Follow Pip button can also find an unopened garden, favouring the direction you're looking. After the sixth rescue, Pip leads you to the migration lookout. Use the shell in the equipment menu to see the mantas again. You can photograph them too.
+
+Each wildlife trail has two or three stops in the ocean before the final close-up. Look for Dot and her shelter, feed a manta, search the grotto for an octopus, follow dolphin echoes or trace the whale calls. A shimmer points out the answer after a pause. Tap the cross to leave the trail. Pick the same animal to continue from the last stop you finished.
+
+### Secret habitats
+
+Photograph an animal to reveal the otter picture, ping the sonar to find a jellyfish or board the sub to look for a sea turtle. Tap the little animal beside your tool to follow Pip. You can also swim there yourself. Once you find them, the animals stay for future visits even if you change equipment. During a trail, sonar highlights the target. Photographing Dot, an exposed octopus or the breaching whale also counts as spotting it.
 
 ### Guardians of the Living Reef
 
@@ -41,7 +47,7 @@ The album in the shell house tracks ten marine subjects. Tap an empty picture to
 
 New coral and fish appear near the starting reef after each chapter. Coral grows over a day, even while the game is closed. The sky cycles in just under five minutes. The sun or moon in the equipment screen switches to a fixed time for that outing. On WebGL, look up for rain ripples. Gentle mode skips showers and Pip's occasional game of hide and seek. Look for a glowing ring around Pip and tap her to play.
 
-Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1`, `abyssal.pip.camera.v1` and `abyssal.pip.wildlife.v1`. Version 11 reads previous chapter counts as completed adventures in their original order, then saves the animal names and open gardens. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
+Milestones and pictures use separate browser storage keys `abyssal.pip.guardians.v1`, `abyssal.pip.camera.v1` and `abyssal.pip.wildlife.v1`. Version 12 reads previous chapter counts as completed adventures in their original order, then saves completed animals, trail stops and secret habitats. Old visits alone do not count as rescues. Existing discoveries and rescue progress carry forward. Free swim stays open throughout the story. See also [NOAA on humpbacks in Hawaiʻi](https://hawaiihumpbackwhale.noaa.gov/about/about.html).
 
 ### Free swim
 
@@ -145,7 +151,7 @@ Pearl narrates the three coastal discoveries. Tap again to repeat an action or u
 
 ### Ocean Guardian
 
-Tap the **heart shield** in the equipment menu or press **B** (D-pad up) and let Pip lead you to the cove. Tap the bubbles to collect drifting litter, lift three pieces of net out of the turtle’s path and grow a coral garden. Enter or the bottom gamepad button helps with one bubble at a time. Tap the returning fish or turtle to say hello.
+Tap the **heart shield** in the equipment menu or press **B** (D-pad up) and let Pip lead you to the cove. Tap the bubbles to collect drifting litter, lift three pieces of net out of the turtle’s path and tap the shells to reflect light into the coral garden. Enter or the bottom gamepad button helps with one bubble at a time. Tap the returning fish or turtle to say hello.
 
 Steer away at any time. Each step saves in this browser, separately from the expedition. Return with the shield to finish or visit the restored reef. The circular arrow replays the rescue. Leaving a replay brings back the finished garden.
 

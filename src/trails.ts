@@ -1,12 +1,11 @@
 import * as T from 'three'
-import { V, sin, cos, smooth, pi, tau, dress } from './ocean.ts'
+import { V, sin, cos, smooth, pi, dress } from './ocean.ts'
 import { Skin, animal, animateAnimal } from './animals.ts'
-import { beat, clownfish, dolphin, starfish, oyster } from './reefArt.ts'
+import { beat, clownfish, dolphin, starfish } from './reefArt.ts'
 import { model, drift, ring, tentacles } from './biologyArt.ts'
 import { coastal } from './coast.ts'
 import { note, echoClicks } from './audio.ts'
-import { visible } from './life.ts'
-import type { Chapter, Journey } from './journey.ts'
+import type { Chapter } from './journey.ts'
 import type { Line } from './reefVoice.ts'
 
 export type TrailId = Exclude<Chapter, 'garden'>
@@ -180,7 +179,7 @@ export class Trail {
   private age = 0
   private beatAt = -5
   private success = -1
-  private answered = new Set<number>()
+  private answered = new Map<number, number>()
   private announced = false
   hint = false
   ready = false
@@ -276,7 +275,7 @@ export class Trail {
   choose(i: number, quiet: boolean) {
     if (!this.can(i)) return
     if (this.stop.action === 'feed') {
-      this.answered.add(i)
+      this.answered.set(i, this.age)
       if (this.answered.size < 3) return 'more'
     } else if (i !== this.target) {
       this.hint = true
@@ -319,7 +318,8 @@ export class Trail {
       g.position.set(x, y, 0)
       g.scale.setScalar(1)
       const done = this.answered.has(i)
-      if (action === 'feed' && done) g.position.lerp(this.parts[0].g.position, 0.92)
+      const swept = done ? smooth(0, 0.91, t - this.answered.get(i)!) : 0
+      if (action === 'feed' && done) g.position.lerp(this.parts[0].g.position, 0.94 * swept)
       if (action === 'school' && !gentle) g.position.y += 0.18 * sin(t * 1.33 + i)
       if (action === 'breach') g.position.x = 0.12
       if (action === 'song' && i === 0) g.scale.setScalar(0.73)
@@ -327,7 +327,7 @@ export class Trail {
       if (this.won && i !== this.target && (!hero || i > 0) && !done) g.scale.multiplyScalar(1 - k * 0.99)
       if (this.won && hero && i === 0 && action !== 'feed')
         g.position.lerp(new V(this.parts[this.target].g.position.x, -0.15, 0.04), k)
-      move(gentle ? t * 0.25 : t, done ? 1 : i === this.target ? k : 0)
+      move(gentle ? t * 0.25 : t, done ? swept : i === this.target ? k : 0)
     })
     if (this.ready && !this.won && t - this.beatAt > 3.1) {
       this.beatAt = t
