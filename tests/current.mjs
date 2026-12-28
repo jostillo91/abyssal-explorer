@@ -134,3 +134,47 @@ for (const side of [0, 1]) {
   assert.equal(tide.visitors.length, 3)
 }
 console.log('Both branches reach the full migration using Follow Pip')
+
+// Each restored garden has its own resident. A tap invites it along,
+// then steering cancels the trip without changing the completed garden.
+for (const site of gardens) {
+  store.clear()
+  const save = new Journey()
+  save.earn(site.id)
+  const world = new PearlCurrent()
+  b.reset()
+  b.swimToPearl(site.point)
+  for (let j = 0; j < 450 && b.following; j++) {
+    b.move(cam, 0.1)
+    b.time += 0.1
+  }
+  cam.updateMatrixWorld()
+  const reloaded = new Journey()
+  for (let j = 0; j < 36; j++) world.frame(cam, reloaded, 0.1, b.time + j * 0.1, false, true)
+  const friend = world.guests.find((g) => g.id === (site.id === 'garden' ? 'turtle' : site.id))
+  assert(friend && friend.body.visible, site.id)
+  const projected = friend.point.clone().project(cam)
+  assert(Math.abs(projected.x) < 0.85 && Math.abs(projected.y) < 0.85)
+  const next = world.followFriend(cam, projected.x, projected.y)
+  assert(next && !reloaded.has(next.id))
+  b.swimToPearl(next.point)
+  world.frame(cam, reloaded, 0.1, b.time + 4, false, false, b.pearlDestination)
+  assert(world.escort)
+  b.keys.add('KeyA')
+  b.move(cam, 0.1)
+  world.frame(cam, reloaded, 0.1, b.time + 5, false, false, b.pearlDestination)
+  assert(!world.escort && !b.following)
+  assert(new Journey().has(site.id))
+  b.keys.clear()
+  for (const chapter of steps) reloaded.earn(chapter)
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 36; j++) world.frame(cam, reloaded, 0.1, 10 + i * 4 + j * 0.1, false, true)
+    const marker = friend.point.clone().project(cam)
+    const trip = world.followFriend(cam, marker.x, marker.y)
+    assert(trip?.tool && !reloaded.revealed.includes(trip.tool))
+    reloaded.revealed.push(trip.tool)
+  }
+  world.frame(cam, reloaded, 0.1, 25, false, true)
+  assert(!world.invitation)
+}
+console.log('Six returning garden friends, invitations, manual takeover and reload passed')

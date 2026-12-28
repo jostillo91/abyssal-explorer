@@ -2,10 +2,13 @@
 // mesh. No progress requirement on a route, and never move a passing swimmer.
 import * as T from 'three'
 import { V, sin, cos, pi, tau, smooth, dress } from './ocean.ts'
+import { havens } from './havens.ts'
+import type { Tool } from './equipment.ts'
+import { Resident } from './residents.ts'
 import { floor } from './world.ts'
 import { visible } from './life.ts'
 import { Skin, animal, animateAnimal } from './animals.ts'
-import { model } from './biologyArt.ts'
+import { model, ring } from './biologyArt.ts'
 import type { Journey, Chapter } from './journey.ts'
 
 export const gardens = [
@@ -18,6 +21,8 @@ export const gardens = [
 ] as const
 type Point = [number, number, number]
 type Site = (typeof gardens)[number]
+type Invitation = { friend: Resident; destination: Site | { tool: Tool; point: T.Vector3 } }
+const refuges = (Object.keys(havens) as Tool[]).map((tool) => ({ tool, point: havens[tool].point }))
 
 // A single translucent, depth-tested glint shared by the distant pearls.
 // It disappears up close so the pearl and the animal can be seen unlit.
@@ -205,9 +210,24 @@ export class PearlCurrent {
     return t >= this.started && t - this.started < 19
   }
   root = new T.Group()
+  private glint = ring(this.root, 0xffdf79)
+  private gaze = new T.Euler()
   private beds = gardens.map(create)
   private schools = gardens.map((s) => shoal(s.color))
   private streamers = gardens.map((s) => shoal(s.color))
+  private residents = new Map<Site, Resident>()
+  private escort?: Invitation
+  private invitation?: Invitation
+  readonly guests: Resident['target'][] = []
+  followFriend(cam: T.PerspectiveCamera, x: number, y: number) {
+    const offer = this.invitation
+    if (!offer) return
+    const v = this.spot.copy(offer.friend.body.position).project(cam)
+    if (v.z < 0 || v.z > 1 || Math.hypot((x - v.x) * cam.aspect, y - v.y) > 0.26 * Math.min(1, cam.aspect))
+      return
+    this.escort = offer
+    return offer.destination
+  }
   private rays?: T.Group[]
   private spot = new V()
   private mid = new V()
@@ -279,9 +299,15 @@ export class PearlCurrent {
     time: number,
     gentle: boolean,
     free: boolean,
+    destination?: T.Vector3,
   ) {
     const eye = cam.position
     this.close = undefined
+    this.invitation = undefined
+    this.glint.visible = false
+    this.guests.length = 0
+    if (!destination || this.escort?.destination.point !== destination) this.escort = undefined
+    for (const friend of this.residents.values()) friend.body.visible = false
     this.links.clear()
     const near = (this.root.visible = eye.y > -45 && Math.abs(eye.x) < 68 && Math.abs(eye.z) < 70)
     if (!near) {
@@ -305,7 +331,8 @@ export class PearlCurrent {
         b = this.beds[index],
         fish = this.schools[index]
       fish.visible = false
-      if (!(group.visible = d < 41)) continue
+      const riding = this.escort?.friend === this.residents.get(site) && !!this.escort
+      if (!(group.visible = d < 41) && !riding) continue
       if (refresh && d < 9 && visible(eye, p)) this.unobstructed.add(index)
       if (free && d < best && this.unobstructed.has(index)) {
         best = d
@@ -336,6 +363,32 @@ export class PearlCurrent {
       motes.rotation.y = t * 0.42
       motes.position.y = 0.26 * sin(t * 0.96) + 0.32
       motes.scale.setScalar(1 + k * 0.46)
+      if (awake && (d < 12 || riding)) {
+        let friend = this.residents.get(site)
+        if (!friend) {
+          friend = new Resident(site.id, this.root, group, index)
+          this.residents.set(site, friend)
+        }
+        const greeting = this.close === site.id && !this.showing(time)
+        friend.update(cam, p, t, dt, progress.growth, k, greeting, riding, gentle)
+        if (friend.body.visible) this.guests.push(friend.target)
+        if (greeting && friend.greeting) {
+          // After the migration the friends can show an undiscovered habitat
+          // even when the swimmer has left her equipment at home.
+          const next = progress.finished
+            ? refuges
+                .filter((s) => !progress.revealed.includes(s.tool))
+                .sort((a, b) => a.point.distanceToSquared(p) - b.point.distanceToSquared(p))[0]
+            : this.onward(progress, this.gaze.setFromQuaternion(cam.quaternion, 'YXZ').y)
+          if (next) {
+            this.invitation = { friend, destination: next }
+            this.glint.visible = true
+            this.glint.position.copy(friend.body.position)
+            this.glint.quaternion.copy(cam.quaternion)
+            this.glint.scale.setScalar(gentle ? 0.42 : 0.42 + 0.035 * sin(4 * t))
+          }
+        }
+      }
       if (awake && d < 23) {
         const a = 0.54 * t + index
         fish.visible = true

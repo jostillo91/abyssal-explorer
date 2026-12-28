@@ -198,6 +198,9 @@ export class Companion {
     gpu.render(this.portrait, lens)
     gpu.autoClear = true
   }
+  get pearlDestination() {
+    return !this.seeking && this.guide?.id === 'current' ? this.guide.point : undefined
+  }
   get headingToGarden() {
     return this.guide?.id === 'guard'
   }

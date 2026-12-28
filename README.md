@@ -1,4 +1,4 @@
-# Abyssal Explorer 12.1.0
+# Abyssal Explorer 12.2.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -12,9 +12,11 @@ Tap the yellow fish on the dive screen or open the Dive menu and choose **Play w
 
 ### The Pearl Current
 
-Look above the reef for two luminous pearls, one on each side of the starting view. Tap either one or swim up to it. Pip can lead you around the rocks. Drag or steer to take over at any time. Tap Pip for a clue or to catch up if you lose the trail.
+Look above the reef for two luminous pearls, one on each side of the starting view. Tap either one or swim up to it. Pip can lead you around the rocks. Drag or steer to take over at any time. Tap Pip for a clue. If the animal slips off the screen, Pip will lead you back and repeat the clue. You can pause or check the map and close it without leaving your trail. Choosing a new destination still takes you there.
 
 Six sea gardens grow around the reef. Swimming close discovers a garden. Finish its animal adventure to make the fronds open and the fish return. Nearby, the adventure shell changes into a picture of the local animal or coral. Tap the picture or the pearl to play, or keep swimming. The Pip picture after a local adventure leads you back to that garden. The cove rescue takes place at the turtle's net.
+
+Return to a restored garden and wait for its animal to swim over. Tap the golden circle around your friend to swim together to another unfinished garden. After all six adventures, your friends can lead you to secret habitats you missed, even without gear. Steer to break away whenever you like. The coral grows over the first day after your first rescue.
 
 Follow the outgoing fish or tap a passing group to head toward another garden. At a garden, the Follow Pip button can also find an unopened garden, favouring the direction you're looking. After the sixth rescue, Pip leads you to the migration lookout. Use the shell in the equipment menu to see the mantas again. You can photograph them too.
 
@@ -31,13 +33,13 @@ In free swim, tap the glowing shell above the joystick (**Q** or D-pad right). P
 | Adventure | What to do | Reward |
 | --- | --- | --- |
 | Dot's shelter | Find the anemone | Suit accent colors |
-| Manta breakfast | Find the drifting plankton | Camera |
+| Manta breakfast | Feed the manta, tap her to follow her into the glowing passage, then tap the water to guide her | Camera |
 | Camouflage | Find the octopus among rocks | Sonar |
 | Echo hunt | Tap Poppy, follow her clicks to the fish | Mini-sub |
 | Rescue cove | Clear litter, free the turtle and regrow coral | Restored garden |
 | Family reunion | Reunite a humpback calf with her mother | Whale pair for home and a nighttime manta visitor |
 
-Tap the shell house at the top left (**L** or D-pad left) for the chapter ribbon, equipment, underwater room, stories, rescues and hearts. All six animal pictures are available from the start. Play them in any order or tap a starred one to replay. The glowing shell outside a garden suggests the first unfinished adventure. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
+Tap the shell house at the top left (**L** or D-pad left) for three picture tabs. The fish opens animal adventures, the camera opens equipment and photos, and the house opens home, stories, rescues and hearts. All six animal pictures are available from the start. Play them in any order or tap a starred one to replay. The glowing shell outside a garden resumes your most recent unfinished adventure, or suggests a new one if you have no checkpoint. Select gear to equip or put it away. Use the circle beside the adventure shell (**X** or left stick click) to take a photo, ping nearby wildlife or exit the sub. The mini-sub adds speed, a cockpit view and muffled sound. The six newest photos stay in the local gallery. The camera uses only the game image.
 
 ### Wildlife photography
 

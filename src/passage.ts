@@ -114,6 +114,7 @@ export class Passage {
       g.rotation.z = 0.23 * sin(t + i)
       animateAnimal(g, t + i)
     })
-    return [{ x: 0.5, y: 0.5, size: 0.52 }]
+    const unit = Math.min(1, cam.aspect)
+    return [{ x: 0.5 + (0.5 * x * unit) / cam.aspect, y: 0.5 - 0.5 * this.ray.position.y * unit, size: 0.52 }]
   }
 }

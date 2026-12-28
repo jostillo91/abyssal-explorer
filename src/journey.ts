@@ -2,9 +2,9 @@
 import * as T from 'three'
 import { Passage } from './passage.ts'
 import { V, cos, sin, pi, smooth, dress } from './ocean.ts'
-import { beat, clownfish, dolphin, starfish } from './reefArt.ts'
+import { beat, clownfish, dolphin } from './reefArt.ts'
 import { animal, animateAnimal, Skin } from './animals.ts'
-import { model, tentacles, drift, ring } from './biologyArt.ts'
+import { model, tentacles, ring } from './biologyArt.ts'
 import { coastal } from './coast.ts'
 import { echoClicks } from './audio.ts'
 import { planting } from './guardianArt.ts'
@@ -52,6 +52,7 @@ export class Journey {
   remember(id: Chapter, i: number) {
     if (this.has(id)) return
     this.recent = id
+    delete this.checkpoints[id]
     this.checkpoints[id] = i
     this.save()
   }
@@ -88,8 +89,9 @@ export class Journey {
       this.rescued = Array.isArray(data.rescued)
         ? steps.filter((id) => data.rescued.includes(id))
         : steps.slice(0, Number.isSafeInteger(data.completed) ? Math.max(0, data.completed) : 0)
-      for (const id of steps) {
-        const n = data.checkpoints?.[id]
+      for (const id of Object.keys(data.checkpoints ?? {}) as Chapter[]) {
+        if (!steps.includes(id) || this.has(id)) continue
+        const n = data.checkpoints[id]
         if (Number.isInteger(n) && n >= 0 && n <= 3) this.checkpoints[id] = n
       }
       // Earlier saves only tracked completed stops. Recover a partial trip when possible.
@@ -128,7 +130,7 @@ export class Journey {
     if (!steps.includes(id) || this.has(id)) return false
     this.rescued.push(id)
     delete this.checkpoints[id]
-    if (this.recent === id) this.recent = undefined
+    if (this.recent === id) this.recent = Object.keys(this.checkpoints).at(-1) as Chapter | undefined
     if (this.finished) this.finale = true
     if (!this.planted) this.planted = Date.now()
     this.save()
@@ -143,18 +145,7 @@ export class Journey {
 }
 
 type Actor = { root: T.Group; animate: (t: number, won: number) => void }
-type Role =
-  | 'dot'
-  | 'shelter'
-  | 'rock'
-  | 'plankton'
-  | 'star'
-  | 'octopus'
-  | 'dolphin'
-  | 'pod'
-  | 'manta'
-  | 'whale'
-  | 'turtle'
+type Role = 'dot' | 'shelter' | 'rock' | 'octopus' | 'dolphin' | 'pod' | 'whale' | 'turtle'
 // A rocky shelf with overlapping encrusting corals under the anemone.
 // Keep the tallest branches low so they never hide a choice or Dot.
 function shelf(root: T.Group, seed: number, shelter: boolean) {
@@ -245,14 +236,6 @@ function actor(role: Role, index: number): Actor {
     }
     shelf(root, 0.75 + index * 2.1, false)
     model(root, s)
-  } else if (role === 'star') {
-    const a = starfish()
-    root.add(a)
-    a.rotation.x = 0.64
-    a.scale.setScalar(1.15)
-    animate = (t) => {
-      a.rotation.z = t * 0.32
-    }
   } else if (role === 'octopus' || role === 'whale') {
     const g = new T.Group()
     root.add(g)
@@ -265,22 +248,13 @@ function actor(role: Role, index: number): Actor {
     animate = (t, won) => {
       play(t, role === 'octopus' ? 1.8 + 3 * won : 100, true)
     }
-  } else if (role === 'turtle' || role === 'manta') {
+  } else if (role === 'turtle') {
     const a = animal(role)
     dress(a, true)
     root.add(a)
-    a.scale.setScalar(role === 'manta' ? 0.31 : 0.86)
-    a.rotation.set(0.25, role === 'manta' ? -pi / 2 : -0.46, 0, 'YXZ')
+    a.scale.setScalar(0.86)
+    a.rotation.set(0.25, -0.46, 0, 'YXZ')
     animate = (t) => animateAnimal(a, t)
-  } else if (role === 'plankton') {
-    const specks = drift(root, 60, 0.044, 0xffc940)
-    animate = (t, k) =>
-      specks((i) => [
-        0.62 * sin(i * 2.4 + t * 0.42),
-        0.38 * cos(i * 3.73 + t),
-        0.35 * sin(i),
-        (0.8 + 0.4 * sin(t * 3 + i)) * (1 - k),
-      ])
   } else {
     const pod = Array.from({ length: 5 }, () => clownfish())
     pod.forEach((a, i) => {
@@ -297,9 +271,8 @@ function actor(role: Role, index: number): Actor {
 }
 
 type Cast = [Role | null, Role, Role]
-const casts: Record<Exclude<Chapter, 'garden'>, Cast> = {
+const casts: Record<Exclude<Chapter, 'garden' | 'manta'>, Cast> = {
   clown: ['dot', 'shelter', 'rock'],
-  manta: ['manta', 'plankton', 'star'],
   octopus: [null, 'octopus', 'rock'],
   dolphin: ['dolphin', 'pod', 'rock'],
   whale: ['whale', 'whale', 'turtle'],

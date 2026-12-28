@@ -96,3 +96,93 @@ for (const g of gardens) {
   assert(Math.min(...duration) > 1, 'flyby missed after ' + g.id + ' ' + duration)
 }
 console.log('11 encounters, partial saves, 3 secret habitats and flyby from all 6 gardens passed')
+
+// Exercise the same UI paths as the map, pause button and Follow Pip.
+// The choice can be off screen even while the reef's center is visible.
+const { Little } = await import('../src/little.ts')
+globalThis.window = {}
+storage.clear()
+const ui = Object.assign(Object.create(Little.prototype), {
+  active: true,
+  ocean: true,
+  mode: 'play',
+  muted: true,
+  progress: new Journey(),
+  trail: h,
+  buddy: b,
+  gear: {},
+  book: {},
+  render() {},
+  say() {},
+  respond() {},
+  stop() {},
+  trailButtons: [],
+})
+let recovered = 0,
+  attempts = 0
+for (const [id, stops] of Object.entries(trails))
+  for (const [i, stop] of stops.entries()) {
+    swim(stop, stops[i - 1]?.view, 0.08)
+    h.begin(id, i, 0.96)
+    assert.equal(h.frame(cam, 0.05, false, false, false), 'speak')
+    for (const [open, close] of [
+      ['pause', 'play'],
+      ['map', 'back'],
+      ['deck', 'back'],
+    ]) {
+      ui.press(open)
+      ui.press(close)
+      assert.equal(h.id, id)
+      assert.equal(h.index, i)
+      assert.equal(h.frame(cam, 0.05, false, false, false), 'speak')
+      assert.equal(h.frame(cam, 0.05, false, false, false), undefined)
+    }
+    for (const sign of [-1, 1])
+      for (const seed of [0.09, 0.46, 0.96]) {
+        swim(stop, stops[i - 1]?.view, 0.08)
+        h.begin(id, i, seed)
+        h.frame(cam, 0.1, true, false, false)
+        b.cancelRoute()
+        b.yaw += 0.005 * 35 * sign
+        b.move(cam, 0.033)
+        cam.updateMatrixWorld()
+        h.frame(cam, 0.1, true, false, false)
+        attempts++
+        ui.press(sign === 1 ? 'pip' : 'follow')
+        if (b.following) {
+          recovered++
+          for (let k = 0; k < 150 && b.following; k++) {
+            b.move(cam, 0.08)
+            b.time += 0.08
+          }
+          cam.updateMatrixWorld()
+          assert.equal(h.frame(cam, 0.1, true, false, b.following), 'speak')
+        }
+        assert(
+          h.slots(cam).some((s) => s.i === h.answer),
+          id + ' ' + i + ' ' + seed,
+        )
+        assert(h.hint)
+      }
+  }
+assert(recovered > 0)
+ui.finishRoute()
+ui.progress.remember('octopus', 1)
+ui.progress.remember('whale', 2)
+ui.progress = new Journey()
+ui.press('journey')
+assert.equal(h.id, 'whale')
+assert.equal(h.index, 2)
+ui.press('map')
+ui.press('back')
+assert(b.following && h.active)
+ui.press('map')
+ui.press('rainbow')
+assert(!h.active)
+console.log(
+  'Trail help',
+  recovered,
+  'recenters in',
+  attempts,
+  'swipes, all targets reachable. Pause, map, deck and reload passed',
+)

@@ -309,6 +309,7 @@ export class Little {
     return this.deckKeys().filter((k) => k !== 'journey' && home.includes(k) === (this.deckTab === 'homeTab'))
   }
   private get deckCue(): Line {
+    if (this.deckTab === 'homeTab') return 'friends'
     return this.deckTab === 'animalsTab' && this.progress.completed
       ? 'questMap'
       : this.progress.completed
@@ -331,7 +332,6 @@ export class Little {
     }
     const images: Record<string, string> = {
       ...gearIcons,
-      journey: art('shell0'),
       cottage,
       stories: shellIcon,
       guard: crest,
@@ -368,7 +368,7 @@ export class Little {
         ? path
         : options.map((id) => button(id, images[id], 'pearl deckTool gear-' + id)).join('')) +
       '</div>' +
-      button('journey', images.journey, 'pearl deckTool gear-journey shine') +
+      button('journey', art('shell0'), 'pearl deckTool gear-journey shine') +
       '</div><output hidden></output>'
     for (const tab of this.deckTabs) this.get(tab)!.setAttribute('aria-pressed', String(tab === this.deckTab))
     for (const id of ['camera', 'sub', 'sonar'])
@@ -579,11 +579,7 @@ export class Little {
       this.buddy.swimToLookout(havens[g.tool])
       return true
     }
-    if (
-      this.swimming &&
-      this.detour &&
-      ['map', 'reef', 'guard', 'stories', 'lens', 'cottage', 'album', 'deck'].includes(id)
-    )
+    if (this.swimming && this.detour && ['reef', 'guard', 'stories', 'lens', 'cottage', 'album'].includes(id))
       this.finishRoute()
     if (this.swimming && this.trail?.active) {
       const t = this.trail
@@ -722,7 +718,11 @@ export class Little {
         this.say('questCamera', false)
       } else if (id === 'journey') {
         this.goSwim()
-        if (this.trail?.active) return true
+        if (this.trail?.active) {
+          if (!this.trail.ready && !this.buddy.following && !this.trail.won)
+            this.buddy.swimToLookout(this.trail.stop)
+          return true
+        }
         if (p.finished) this.parade()
         else this.startChapter(p.next)
       } else if (id.startsWith('chapter')) {
@@ -960,6 +960,19 @@ export class Little {
         return
       }
       if (this.current && inReef(buddy.position) && !buddy.school?.remaining && !this.gear.goal) {
+        const next = this.current.followFriend(this.camera, x, y)
+        if (next) {
+          if ('tool' in next) {
+            this.finishRoute()
+            this.detour = next.tool
+            buddy.seeking = true
+            buddy.swimToLookout(havens[next.tool])
+            this.respond('letsSwim')
+          } else buddy.swimToPearl(next.point)
+          buddy.pip.react('delight')
+          if (!this.muted) note(512, 890, 0.35, 0.14)
+          return
+        }
         const bed = this.current.pick(this.camera, x, y)
         if (bed) {
           if (this.current.close === bed.id) this.startChapter(bed.id, true)
@@ -1052,17 +1065,28 @@ export class Little {
       this.current = new PearlCurrent()
       buddy.sea.add(this.current.root)
     }
+    const guidedHaven = this.detour
     if (this.travelFrame(cam, dt)) return
     const passing = this.current.passing(buddy.time)
     if (passing !== (this.root.dataset.parade === 'passing'))
       this.root.dataset.parade = passing ? 'passing' : ''
     const canTravel = !buddy.seeking && !buddy.following && !buddy.guardian?.active && !this.gear.goal
     const free = canTravel && !buddy.school?.remaining
-    const bloom = this.current.frame(cam, this.progress, dt, buddy.time, buddy.reduced, free)
+    const bloom = this.current.frame(
+      cam,
+      this.progress,
+      dt,
+      buddy.time,
+      buddy.reduced,
+      free,
+      this.detour ? havens[this.detour].point : buddy.pearlDestination,
+    )
     const subject = this.trail.animal
     const tool = this.gear.tool,
       found = this.progress.revealed
-    const key = tool && (tool === 'sub' || this.unlocked === tool || found.includes(tool)) ? tool : undefined
+    const key =
+      guidedHaven ??
+      (tool && (tool === 'sub' || this.unlocked === tool || found.includes(tool)) ? tool : undefined)
     this.sanctuaries.update(cam.position, buddy.time, found, key)
     const prompt = this.get('haven')
     if (prompt) prompt.hidden = true
@@ -1079,7 +1103,7 @@ export class Little {
         if (!this.muted) note(450, 930, 0.6, 0.2)
       }
     }
-    buddy.visitors = [...this.current.visitors, ...this.sanctuaries.visitors]
+    buddy.visitors = [...this.current.guests, ...this.current.visitors, ...this.sanctuaries.visitors]
     if (subject) buddy.visitors.unshift(subject)
     const here = this.current.close
     if (this.returningGarden && !buddy.following) {

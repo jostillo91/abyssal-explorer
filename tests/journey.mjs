@@ -76,7 +76,8 @@ for (const step of steps) {
         field.root.updateMatrixWorld()
         for (const i of field.targets) {
           const spot = spots[i]
-          const pos = field.cast[i].root.getWorldPosition(new Vector3()).project(cam)
+          const subject = step === 'manta' ? field.passage.ray : field.cast[i].root
+          const pos = subject.getWorldPosition(new Vector3()).project(cam)
           assert(Math.abs(spot.x - 0.5 - pos.x * 0.5) < 0.001 && Math.abs(spot.y - 0.5 + pos.y * 0.5) < 0.001)
           assert(spot.x * w > 40 && spot.x * w < w - 40 && spot.y * h > 44 && spot.y * h < h - 44)
           assert(spot.size * Math.min(w, h) >= 48)
@@ -96,6 +97,13 @@ for (const step of steps) {
         assert.equal(field.choose(field.correct, true), 'win')
         assert.equal(field.choose(field.correct, true), undefined)
         field.frame(cam, 2, true, false)
+        if (step === 'manta') {
+          field.glide(0.9, 0.5)
+          field.frame(cam, 0.75, true, false)
+          assert(field.passage.ray.position.x > 0.2)
+          field.frame(cam, 7, true, false)
+          assert(field.passage.jellies.every((g) => g.visible))
+        }
         field.root.traverse((o) => {
           if (o.isMesh) assert(o.geometry.attributes.position.array.every(Number.isFinite))
         })
