@@ -1651,15 +1651,15 @@
 }
 #little .locker {
   position: absolute;
-  inset: 18% var(--starboard) 10% var(--port);
+  inset: 16% var(--starboard) 10% var(--port);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 4vmin, 32px);
-  --slot: min(18vw, 13.2vh, 101px);
+  gap: min(4vh, 7vw, 34px);
+  --slot: min(23vw, 13.5vh, 110px);
 }
-#little .badges,
+#little .deckTabs,
 #little .deckTools,
 #little .snapshots {
   display: flex;
@@ -1667,35 +1667,42 @@
   justify-content: center;
   flex-wrap: wrap;
 }
-#little .badges {
+#little .deckTabs {
+  padding: 6px;
+  gap: calc(var(--slot) * 0.32);
   border-radius: 100px;
-  padding: 7px;
-  gap: 1vmin;
-  flex-wrap: nowrap;
-  background: #0126449c;
+  background: #012644ab;
   box-shadow: 0 1px 0 #bdfbff66;
 }
-#little .badges .chapter {
-  width: min(13vw, 10.5vh, 70px);
+#little .deckTabs .deckTool {
+  width: max(44px, calc(var(--slot) * 0.76));
+  border-color: transparent;
+}
+#little .deckTabs [aria-pressed='true'] {
+  border-color: #ffdf84;
+  background: radial-gradient(circle at 40% 24%, #23b8c2, #004064);
+  box-shadow:
+    0 0 14px #ffdb7166,
+    inset 0 0 8px #fff7;
+}
+#little .deckTools {
+  gap: calc(var(--slot) * 0.17);
+  width: calc(var(--slot) * 3.4);
+}
+#little .deckTools :is(.deckTool, .chapter),
+#little .locker .gear-journey {
+  width: var(--slot);
+  border-color: #84e7ee94;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
 }
+#little .locker .gear-journey {
+  border-color: #ffdc7b;
+}
 #little .chapter > svg {
   width: 88%;
   height: 88%;
-}
-#little .chapter.sleeping {
-  filter: brightness(0.25) saturate(0.5);
-  opacity: 0.7;
-}
-#little .deckTools {
-  gap: calc(var(--slot) * 0.16);
-  max-width: calc(var(--slot) * 4.55);
-}
-#little .deckTools .deckTool {
-  width: var(--slot);
-  border-color: #84e7ee94;
 }
 #little .deckTools .gear-suit {
   color: var(--suit);
@@ -1840,23 +1847,16 @@
 }
 @media (min-aspect-ratio: 6/5) {
   #little .locker {
-    --slot: min(13vw, 15vh, 102px);
+    inset: 14% var(--starboard) 8% var(--port);
+    --slot: min(13vw, 18vh, 104px);
+    gap: 3vh;
   }
-  #little .deckTools {
-    max-width: calc(var(--slot) * 6.82);
-  }
-  #little .badges .chapter {
-    width: min(8vw, 12vh, 74px);
+  #little .locker .deckTools {
+    width: min(92vw, calc(var(--slot) * 6.9));
+    flex-wrap: nowrap;
   }
 }
 @media (max-height: 480px) {
-  #little .locker {
-    inset: 17% var(--starboard) 13% var(--port);
-    gap: 2vh;
-  }
-  #little .locker .badges {
-    padding: 2px;
-  }
   #little[data-scene='mission'] output {
     width: 60%;
     font-size: 13px;

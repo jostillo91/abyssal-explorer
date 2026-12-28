@@ -48,6 +48,9 @@ const icons = {
 }
 const names: Record<string, string> = {
   deck: 'Home and equipment',
+  animalsTab: 'Animal adventures',
+  gearTab: 'Equipment and pictures',
+  homeTab: 'Home, stories and friends',
   journey: 'Guardians of the Living Reef',
   sky: 'Change time of day',
   suit: 'Change diving colors',
@@ -296,6 +299,22 @@ export class Little {
       ...(p.has('dolphin') ? ['sub'] : []),
     ]
   }
+  private deckTab = 'animalsTab'
+  private get deckTabs() {
+    return ['animalsTab', 'gearTab', 'homeTab']
+  }
+  private get deckPage() {
+    if (this.deckTab === 'animalsTab') return steps.map((_, i) => 'chapter' + i)
+    const home = ['cottage', 'stories', 'guard', 'album', 'reef']
+    return this.deckKeys().filter((k) => k !== 'journey' && home.includes(k) === (this.deckTab === 'homeTab'))
+  }
+  private get deckCue(): Line {
+    return this.deckTab === 'animalsTab' && this.progress.completed
+      ? 'questMap'
+      : this.progress.completed
+        ? 'questTools'
+        : 'questIntro'
+  }
   private deck() {
     const p = this.progress,
       g = this.gear
@@ -323,7 +342,9 @@ export class Little {
           ? gearIcons.daytime
           : gearIcons.night,
     }
-    const options = this.deckKeys()
+    const tabs = [picture('clown'), gearIcons.camera, cottage]
+    const tabBar = this.deckTabs.map((key, i) => button(key, tabs[i], 'pearl deckTool')).join('')
+    const options = this.deckPage
     const path = steps
       .map((k, i) => {
         const graphic = k === 'garden' ? art('coral') : picture(k)
@@ -338,27 +359,25 @@ export class Little {
       '<div class="shore">' +
       back +
       iconButton(this.muted ? 'silent' : 'repeat') +
-      '</div><div class="locker"><div class="badges" role="group" aria-label="' +
-      (p.completed ? p.rank : 'Guardians of the Living Reef') +
+      '</div><div class="locker"><div class="deckTabs" role="group" aria-label="Choose a page">' +
+      tabBar +
+      '</div><div class="deckTools" role="group" aria-label="' +
+      names[this.deckTab] +
       '">' +
-      path +
-      '</div><div class="deckTools">' +
-      options
-        .map((id) =>
-          button(
-            id,
-            images[id],
-            'pearl deckTool gear-' + id + (id === 'journey' && !p.finished ? ' shine' : ''),
-          ),
-        )
-        .join('') +
-      '</div></div><output hidden></output>'
+      (this.deckTab === 'animalsTab'
+        ? path
+        : options.map((id) => button(id, images[id], 'pearl deckTool gear-' + id)).join('')) +
+      '</div>' +
+      button('journey', images.journey, 'pearl deckTool gear-journey shine') +
+      '</div><output hidden></output>'
+    for (const tab of this.deckTabs) this.get(tab)!.setAttribute('aria-pressed', String(tab === this.deckTab))
     for (const id of ['camera', 'sub', 'sonar'])
       this.get(id)?.setAttribute('aria-pressed', String(g.tool === id))
   }
   private goSwim() {
     this.leavePrompt()
     this.mode = 'play'
+    this.trail?.remind()
     this.render()
   }
   private startChapter(id: Chapter, local = false) {
@@ -374,6 +393,7 @@ export class Little {
     this.gear.goal = undefined
     this.wantGarden = id === 'garden'
     this.finalCue = false
+    this.progress.remember(id, this.progress.checkpoints[id] ?? 0)
     if (id === 'garden') {
       this.goSwim()
       this.buddy.visitGarden()
@@ -391,7 +411,7 @@ export class Little {
     this.leavePrompt()
     if (!this.muted) warmVoice(clips[wins[id]])
     this.field.begin(id)
-    this.showClue = false
+    this.showClue = id === 'manta'
     this.hintTime = 7
     this.mode = 'mission'
     this.render()
@@ -439,7 +459,7 @@ export class Little {
                   clown: 'Sea anemone',
                   octopus: 'Camouflaged octopus',
                   dolphin: 'School of fish',
-                  manta: 'Plankton',
+                  manta: 'Follow the manta ray',
                   whale: 'Mother humpback',
                 }[field.chapter]
               : { clown: 'Rock', manta: 'Starfish', dolphin: 'Rock', whale: 'Sea turtle', octopus: 'Rock' }[
@@ -606,11 +626,14 @@ export class Little {
           t.hint = true
           this.respond(t.line)
         } else if (this.buddy.following && id === 'follow') this.buddy.cancelRoute()
-        else this.buddy.swimToLookout(t.stop)
+        else {
+          t.remind()
+          t.hint = true
+          this.buddy.swimToLookout(t.stop)
+        }
         return true
       }
-      if (['map', 'reef', 'guard', 'stories', 'lens', 'cottage', 'album', 'deck'].includes(id))
-        this.finishRoute()
+      if (['reef', 'guard', 'stories', 'lens', 'cottage', 'album'].includes(id)) this.finishRoute()
     }
     if (
       this.onMission &&
@@ -642,8 +665,9 @@ export class Little {
     if ((this.swimming || this.onMission) && id === 'deck') {
       this.stop()
       this.mode = 'deck'
+      this.deckTab = 'animalsTab'
       this.render()
-      this.say(p.completed ? 'questTools' : 'questIntro', false)
+      this.say(this.deckCue, false)
       return true
     }
     if (this.swimming && id === 'useTool') {
@@ -669,6 +693,7 @@ export class Little {
       if (id.startsWith('photo-') && isFriend(subject)) {
         if (!g.collection[subject]) {
           this.photo = -1
+          this.finishRoute()
           this.equip('camera')
           g.goal = subject
           this.buddy.fieldTrip(subject)
@@ -684,9 +709,10 @@ export class Little {
       return true
     }
     if (this.mode === 'deck') {
-      if (id === 'repeat' || id === 'silent') {
+      if (this.deckTabs.includes(id) || id === 'repeat' || id === 'silent') {
+        if (this.deckTabs.includes(id)) this.deckTab = id
         this.render()
-        this.say(p.completed ? 'questTools' : 'questIntro', false)
+        this.say(this.deckCue, false)
       } else if (id === 'back') this.goSwim()
       else if (id === 'gallery') {
         this.stop()
@@ -696,6 +722,7 @@ export class Little {
         this.say('questCamera', false)
       } else if (id === 'journey') {
         this.goSwim()
+        if (this.trail?.active) return true
         if (p.finished) this.parade()
         else this.startChapter(p.next)
       } else if (id.startsWith('chapter')) {
@@ -834,6 +861,16 @@ export class Little {
   private input() {
     const buddy = this.buddy
     this.root.onpointerdown = (e) => {
+      if (
+        this.onMission &&
+        this.field.done &&
+        this.field.chapter === 'manta' &&
+        !(e.target as Element).closest('button')
+      ) {
+        this.field.glide((e.clientX * 2) / innerWidth - 1, 1 - (e.clientY * 2) / innerHeight)
+        if (!buddy.reduced) this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 5)
+        return
+      }
       if (!this.swimming || (e.target as Element).closest('button,.paddle')) return
       if (this.pointer !== -1) return
       this.pointer = e.pointerId
@@ -892,7 +929,10 @@ export class Little {
       if (this.trail?.active) {
         if (!buddy.following && !this.trail.won) {
           this.trail.hint = true
-          if (!this.trail.ready) buddy.swimToLookout(this.trail.stop)
+          if (!this.trail.ready) {
+            this.trail.remind()
+            buddy.swimToLookout(this.trail.stop)
+          }
         }
         return
       }
@@ -1465,7 +1505,7 @@ export class Little {
     return this.oceanLife.list(this.likedOnly)
   }
   private get options() {
-    if (this.mode === 'deck') return [...this.deckKeys(), ...steps.map((_, i) => 'chapter' + i), 'back']
+    if (this.mode === 'deck') return [...this.deckTabs, ...this.deckPage, 'journey', 'back']
     if (this.mode === 'photos')
       return this.photo !== -1
         ? ['gallery', 'back']
@@ -2529,6 +2569,7 @@ export class Little {
       }
       const destination = ports.find((p) => p.key === id)
       if (destination) {
+        this.finishRoute()
         this.stop()
         this.recommended = undefined
         this.mode = 'play'
@@ -2544,7 +2585,12 @@ export class Little {
       this.stop()
       this.mode = 'play'
       this.render()
-      if (isPlace(id)) this.buddy.sail(id)
+      if (isPlace(id)) {
+        this.finishRoute()
+        this.gear.goal = undefined
+        this.buddy.sail(id)
+      }
+      if (id === 'back') this.trail?.remind()
       if (id === 'back' && this.buddy.school?.ready(this.buddy.time)) this.say('popReplay', false)
       if (isPlace(id) || collectible(id)) this.page = 0
       if (collectible(id)) this.buddy.guideSwim(this.buddy.reef!.target(id))
@@ -2578,8 +2624,6 @@ export class Little {
       return
     }
     if (this.swimming && id === 'map') {
-      if (this.buddy.following) this.gear.goal = undefined
-      this.buddy.cancelRoute(false)
       this.mode = 'map'
       this.render()
       this.say('questMap', false)
@@ -2722,6 +2766,7 @@ export class Little {
       if (this.swimming) {
         this.stop()
         this.buddy.call(false)
+        this.trail?.remind()
       } else this.say(this.prompt)
       return
     }

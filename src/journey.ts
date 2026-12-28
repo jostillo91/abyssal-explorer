@@ -1,5 +1,6 @@
 // Guardians of the Living Reef. The save records milestones, not transient animations.
 import * as T from 'three'
+import { Passage } from './passage.ts'
 import { V, cos, sin, pi, smooth, dress } from './ocean.ts'
 import { beat, clownfish, dolphin, starfish } from './reefArt.ts'
 import { animal, animateAnimal, Skin } from './animals.ts'
@@ -23,7 +24,7 @@ export const ranks = [
 export const rewards = ['suit', 'camera', 'sonar', 'sub', 'garden', 'whale'] as const
 export const instructions: Record<Chapter, Line> = {
   clown: 'questClown',
-  manta: 'questManta',
+  manta: 'letsSwim',
   octopus: 'questOctopus',
   dolphin: 'questDolphin',
   garden: 'questGarden',
@@ -47,7 +48,10 @@ export class Journey {
   checkpoints: Partial<Record<Chapter, number>> = {}
   finale = false
   revealed: string[] = []
+  private recent?: Chapter
   remember(id: Chapter, i: number) {
+    if (this.has(id)) return
+    this.recent = id
     this.checkpoints[id] = i
     this.save()
   }
@@ -88,6 +92,9 @@ export class Journey {
         const n = data.checkpoints?.[id]
         if (Number.isInteger(n) && n >= 0 && n <= 3) this.checkpoints[id] = n
       }
+      // Earlier saves only tracked completed stops. Recover a partial trip when possible.
+      const partial = Object.keys(this.checkpoints).filter((id) => !this.has(id as Chapter))
+      this.recent = partial.includes(data.recent) ? data.recent : partial.at(-1)
       this.finale = this.finished && data.finale !== false
       if (Array.isArray(data.revealed))
         this.revealed = ['sonar', 'camera', 'sub'].filter((k) => data.revealed.includes(k))
@@ -95,6 +102,7 @@ export class Journey {
     } catch {}
   }
   get next() {
+    if (this.recent && !this.has(this.recent)) return this.recent
     return steps.find((id) => !this.has(id)) ?? steps[0]
   }
   get finished() {
@@ -120,6 +128,7 @@ export class Journey {
     if (!steps.includes(id) || this.has(id)) return false
     this.rescued.push(id)
     delete this.checkpoints[id]
+    if (this.recent === id) this.recent = undefined
     if (this.finished) this.finale = true
     if (!this.planted) this.planted = Date.now()
     this.save()
@@ -305,6 +314,10 @@ export class FieldScene {
   hinted = false
   echo = -1
   correct = 0
+  private passage?: Passage
+  glide(x: number, y: number) {
+    if (this.chapter === 'manta' && this.done) this.passage?.steer(x, y, this.elapsed)
+  }
   private cast: Actor[] = []
   private cache = new Map<Role, Actor[]>()
   private pulses = [ring(this.root, 0xffdf77), ring(this.root, 0x72fff6)]
@@ -319,7 +332,7 @@ export class FieldScene {
     return this.solved >= 0
   }
   get targets() {
-    return this.calling ? [0] : this.cast.slice(1).map((_, i) => i + 1)
+    return this.calling || this.chapter === 'manta' ? [0] : this.cast.slice(1).map((_, i) => i + 1)
   }
   begin(id: Exclude<Chapter, 'garden'>, random = Math.random()) {
     this.chapter = id
@@ -327,6 +340,14 @@ export class FieldScene {
     this.solved = this.echo = this.lastEcho = -1
     this.hinted = false
     this.root.clear()
+    if (id === 'manta') {
+      this.correct = 0
+      this.cast = []
+      this.passage ??= new Passage()
+      this.passage.reset()
+      this.root.add(this.passage.root)
+      return
+    }
     this.root.add(...this.pulses)
     const [hero, answer, other] = casts[id]
     const roles: Role[] = [other]
@@ -373,6 +394,8 @@ export class FieldScene {
     this.root.scale.setScalar(half * unit)
     cam.position.set(3 * sin(yaw), -4.76, 9.35 + 3 * cos(yaw))
     cam.rotation.set(0, yaw, 0, 'YXZ')
+    if (this.chapter === 'manta')
+      return this.passage!.frame(cam, t, dt, this.done ? t - this.solved : -1, gentle)
     const spots = this.cast.map(({ root, animate }, i) => {
       const hero = i === 0,
         oct = this.chapter === 'octopus'
@@ -390,7 +413,7 @@ export class FieldScene {
     })
     const hero = this.cast[0].root,
       goal = this.cast[this.correct].root
-    if (this.chapter === 'manta') goal.position.lerp(hero.position, k)
+
     if (this.chapter === 'clown' || this.chapter === 'whale' || this.chapter === 'dolphin') {
       hero.position.lerp(goal.position, k)
       hero.position.y += k * (this.chapter === 'clown' ? 0.122 : 0.236)

@@ -211,6 +211,9 @@ export class Trail {
     const body = this.parts[i].g
     return { id: this.subject, point: body.getWorldPosition(new V()), r: 0.5, body }
   }
+  remind() {
+    if (this.active && !this.won) this.announced = false
+  }
   end() {
     this.id = undefined
     this.root.visible = this.ready = false
@@ -329,6 +332,18 @@ export class Trail {
         g.position.lerp(new V(this.parts[this.target].g.position.x, -0.15, 0.04), k)
       move(gentle ? t * 0.25 : t, done ? swept : i === this.target ? k : 0)
     })
+    // A centered reef can still have its outside choices clipped in portrait.
+    // Test the actual animated targets before speaking or allowing a hint.
+    if (this.ready && !this.won) {
+      for (let i = 0; i < this.parts.length; i++) {
+        if (action === 'feed' ? !this.can(i) : i !== this.target) continue
+        const v = this.parts[i].g.getWorldPosition(this.home).project(cam)
+        if (Math.abs(v.x) > 0.88 || Math.abs(v.y) > 0.72 || v.z < 0 || v.z > 1) {
+          this.ready = false
+          break
+        }
+      }
+    }
     if (this.ready && !this.won && t - this.beatAt > 3.1) {
       this.beatAt = t
       const pan = this.target === 1 ? -0.72 : 0.72

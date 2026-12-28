@@ -81,13 +81,17 @@ for (const step of steps) {
           assert(spot.x * w > 40 && spot.x * w < w - 40 && spot.y * h > 44 && spot.y * h < h - 44)
           assert(spot.size * Math.min(w, h) >= 48)
         }
-        assert.equal(
-          field.choose(
-            field.targets.find((i) => i !== field.correct),
-            true,
-          ),
-          'try',
-        )
+        if (step === 'manta') {
+          assert.deepEqual(field.targets, [0])
+          assert.equal(field.choose(1, true), undefined)
+        } else
+          assert.equal(
+            field.choose(
+              field.targets.find((i) => i !== field.correct),
+              true,
+            ),
+            'try',
+          )
         assert(!field.done)
         assert.equal(field.choose(field.correct, true), 'win')
         assert.equal(field.choose(field.correct, true), undefined)
