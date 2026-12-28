@@ -84,6 +84,7 @@ for (const step of steps) {
         }
         if (step === 'manta') {
           assert.deepEqual(field.targets, [0])
+          assert.deepEqual(field.frame(cam, 0.65, true, false), spots, 'Manta tap target moved before launch')
           assert.equal(field.choose(1, true), undefined)
         } else
           assert.equal(

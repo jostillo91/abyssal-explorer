@@ -88,7 +88,8 @@ export class Passage {
       -0.25 * x + 0.08 * sin(t),
       'YXZ',
     )
-    this.ray.position.set(x, y + 0.05 * sin(t * 1.8) + 0.15 * turn, 0)
+    // Keep the invitation still for small fingers. Wings can move independently.
+    this.ray.position.set(x, y + (0.05 * sin(t * 1.8) + 0.15) * turn, 0)
     this.ray.scale.setScalar(0.246 - 0.069 * turn)
     animateAnimal(this.ray, t)
     this.dust((i) => {
