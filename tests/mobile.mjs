@@ -159,6 +159,7 @@ try {
   await snap('lookout')
   await page.locator('#little[data-parade="passing"]').waitFor({ timeout: 90000 })
   await snap('migration')
+  console.log('Pip mission prompts played', Array.from(narrated))
   await click('deck')
   for (const [width, height] of [
     [320, 568],
@@ -212,6 +213,11 @@ try {
   await page.locator('[data-pip="useTool"].readyShot[data-subject="whale"]').waitFor({ timeout: 90000 })
   await click('useTool')
   await page.locator('.instant').waitFor({ state: 'attached' })
+  await page.waitForFunction(
+    () => !!JSON.parse(localStorage.getItem('abyssal.pip.wildlife.v1') || '{}').whale,
+    undefined,
+    { timeout: 10000 },
+  )
   await findHaven('camera')
   await click('deck')
   await click('gallery')

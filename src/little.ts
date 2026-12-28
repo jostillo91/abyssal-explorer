@@ -1073,7 +1073,10 @@ export class Little {
         shutter.dataset.subject = target ?? ''
         shutter.innerHTML = gearIcons.camera + (target ? '<i>' + picture(target) + '</i>' : '')
       }
-      shutter.classList.toggle('readyShot', !!this.gear.focus && this.gear.focus === target)
+      // A passing glimpse during a guided turn can disappear before a tap.
+      // Keep the shutter usable, but only prompt once Pip finishes framing.
+      const settled = !this.gear.goal || !buddy.following
+      shutter.classList.toggle('readyShot', settled && !!this.gear.focus && this.gear.focus === target)
     }
     if (this.gear.tool === 'sonar') this.gear.scan(cam, buddy, this.root.querySelector('.sonarDots')!)
     const garden = buddy.guardian!
