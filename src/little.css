@@ -1484,6 +1484,7 @@
   animation-iteration-count: 1 !important;
   transition: none !important;
 }
+#little.gentle .demonstrate::before,
 #little.gentle .shine:after {
   animation: none;
 }

@@ -83,6 +83,7 @@ try {
     await fieldTap('Drifting plankton', 'cloud')
     await btn('trail3').waitFor({ timeout: 90000 })
     await snap('feeding')
+    await layout('feeding')
     for (let i = 0; i < 3; i++) await fieldTap('Drifting plankton')
   }
   const started = Date.now()
@@ -103,7 +104,10 @@ try {
   await click('back')
   await fieldTap('Striped clownfish', 'dot')
   await fieldTap('Pink tentacles', 'shelter')
+  // Wait for the close-up. During the reward animation the swim HUD has a different deck button.
+  await page.getByRole('button', { name: 'Sea anemone', exact: true }).waitFor({ timeout: 90000 })
   await click('deck')
+  await btn('gearTab').waitFor()
   await click('back')
   await answer('Rock')
   await page.locator('.answer.reveal').waitFor()
@@ -157,6 +161,15 @@ try {
   await btn('care0').waitFor({ timeout: 90000 })
   await snap('rescue')
   await click('care0')
+  const swipe = await page.context().newCDPSession(page)
+  for (const [type, x] of [
+    ['touchStart', 189],
+    ['touchMove', 224],
+    ['touchEnd', 0],
+  ]) {
+    await swipe.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 229 }] : [] })
+  }
+  await btn('care1').waitFor()
   await click('pause')
   await click('play')
   await click('map')
@@ -261,6 +274,13 @@ try {
   assert(![...narrated].some((line) => line.includes('wave swept Dot')))
   assert.deepEqual(errors, [])
   console.log('All six missions, phone rotation, photo, sub, sonar, pause, map and reload passed')
+} catch (error) {
+  const page = browser.contexts()[0]?.pages()[0]
+  if (page) {
+    console.log('Stopped at', await page.locator('#little').getAttribute('data-scene'))
+    await page.screenshot({ path: 'test-results/interrupted.jpg' })
+  }
+  throw error
 } finally {
   await browser.close()
   server.httpServer.close()

@@ -329,7 +329,8 @@ export class Little {
     if (!this.swimming || this.buddy.reduced) return 0
     // Vary the spacing of showers. Clouds break gradually without lightning.
     const t = this.sunTime
-    const front = Math.max(0, Math.sin(t * 0.045 - 1.2 + this.weatherShift * Math.sin((t - 60) * 0.021))) ** 4
+    const front =
+      Math.max(0, Math.sin(t * 0.045 - 1.2 + (this.weatherShift ?? 0) * Math.sin((t - 60) * 0.021))) ** 4
     return front * (0.96 + 0.04 * Math.cos((t - 60) * 0.43))
   }
   get day() {

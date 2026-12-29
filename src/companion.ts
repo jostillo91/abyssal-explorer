@@ -392,7 +392,7 @@ export class Companion {
     }
     if (guide && isNewcomer(guide.id)) {
       if (Math.abs(yawStep) < 0.047 && Math.abs(incline - this.pitch) < 0.047) {
-        this.cancelRoute()
+        this.cancelRoute(true, true)
         this.velocity.setScalar(0)
         this.observe(guide)
         this.pip.react('twirl')

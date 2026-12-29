@@ -1,4 +1,4 @@
-# Abyssal Explorer 12.2.0
+# Abyssal Explorer 12.3.0
 
 **[Play with Pip](https://jostillo91.github.io/abyssal-explorer/?pip)** · [Start a dive](https://jostillo91.github.io/abyssal-explorer/)
 
@@ -21,6 +21,10 @@ Return to a restored garden and wait for its animal to swim over. Tap the golden
 Follow the outgoing fish or tap a passing group to head toward another garden. At a garden, the Follow Pip button can also find an unopened garden, favouring the direction you're looking. After the sixth rescue, Pip leads you to the migration lookout. Use the shell in the equipment menu to see the mantas again. You can photograph them too.
 
 Each wildlife trail has two or three stops in the ocean before the final close-up. Look for Dot and her shelter, feed a manta, search the grotto for an octopus, follow dolphin echoes or trace the whale calls. A shimmer points out the answer after a pause. Tap the cross to leave the trail. Pick the same animal to continue from the last stop you finished.
+
+If a clue takes a while, Pip demonstrates a tap on the right spot and repeats the recorded prompt. Any striped clownfish in Dot’s school counts. In the octopus close-up, tap the water to switch between its bright and camouflaged colors. At the turtle net, use the swimming controls to leave. Looking around, pausing or checking the map keeps your rescue in progress.
+
+A turtle, a drifting group of jellyfish or an occasional dolphin can join longer guided swims. Tap a visitor to say hello and put its lesson first under the magnifying glass. The camera works on visitors, too. Jellyfish appear more often during showers and after dark.
 
 ### Secret habitats
 
