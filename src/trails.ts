@@ -338,7 +338,9 @@ export class Trail {
       for (let i = 0; i < this.parts.length; i++) {
         if (action === 'feed' ? !this.can(i) : i !== this.target) continue
         const v = this.parts[i].g.getWorldPosition(this.home).project(cam)
-        if (Math.abs(v.x) > 0.88 || Math.abs(v.y) > 0.72 || v.z < 0 || v.z > 1) {
+        // Reserve the lower left for the trail exit and equipment on narrow phones.
+        const underControls = cam.aspect < 1 ? v.y < -0.35 && v.x < 0 : v.x < -0.48 && v.y < 0.32
+        if (underControls || Math.abs(v.x) > 0.84 || Math.abs(v.y) > 0.68 || v.z < 0 || v.z > 1) {
           this.ready = false
           break
         }

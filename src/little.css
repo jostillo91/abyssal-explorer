@@ -2003,6 +2003,10 @@
 #little .trailHit {
   z-index: 2;
 }
+#little .journey[data-garden='trail'],
+#little .useTool {
+  z-index: 3;
+}
 #little .journey[data-garden='trail'] svg {
   width: 58%;
   fill: none;
@@ -2023,4 +2027,41 @@
 #little .haven svg {
   width: 88%;
   height: 88%;
+}
+
+/* Demonstrate the tap without taking the turn away from the swimmer. */
+#little .demonstrate::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border: 3px solid #fffac0;
+  border-radius: 100%;
+  background: radial-gradient(circle, #fff 0 26%, #ffd35888 33%, transparent 60%);
+  box-shadow:
+    0 0 9px #ffbd2e,
+    inset 0 0 8px #ffb947;
+  animation: tapLesson 1.75s ease-in-out infinite;
+}
+@keyframes tapLesson {
+  0%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0.8;
+  }
+  24% {
+    transform: scale(0.62);
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+  75% {
+    opacity: 0;
+  }
 }

@@ -9,6 +9,7 @@ import {
   wins,
   type Chapter,
 } from './journey.ts'
+import { Visitors } from './visitors.ts'
 import { Havens, havens } from './havens.ts'
 import { Trail, trails, type TrailId } from './trails.ts'
 import { PearlCurrent, gardens, overlook } from './current.ts'
@@ -139,6 +140,31 @@ export class Little {
   field = new FieldScene()
   sanctuary = new Sanctuary()
   private current?: PearlCurrent
+  private visitors?: Visitors
+  private offscreen = 0
+  private coachTarget?: HTMLElement
+  private idleTime = 0
+  private demonstrated = false
+  private coach(dt: number, button?: HTMLElement, line?: Line) {
+    if (this.coachTarget !== button) {
+      this.coachTarget?.classList.remove('demonstrate')
+      this.coachTarget = button
+      this.idleTime = 0
+      this.demonstrated = false
+    }
+    if (!button || !line || this.demonstrated) return
+    this.idleTime += dt
+    if (this.idleTime < 9 || this.speaking || this.pending) return
+    this.demonstrated = true
+    button.classList.add('demonstrate')
+    this.buddy.pip.react('look')
+    if (!this.muted) this.say(line, false)
+  }
+  private miss() {
+    if (this.coachTarget && !this.demonstrated) this.idleTime = Math.min(this.idleTime + 4, 9)
+    if (this.speaking !== 'questTry' && !this.demonstrated) this.respond('questTry')
+    this.buddy.pip.react('look')
+  }
   private localTrip = false
   private trail = new Trail()
   private trailButtons: HTMLButtonElement[] = []
@@ -200,6 +226,23 @@ export class Little {
         return true
       }
     }
+    // Reframe a lost target after a brief pause, only at the lookout.
+    // A swimmer who steers away can still explore freely.
+    if (
+      !t.ready &&
+      !t.won &&
+      !b.following &&
+      !b.moving &&
+      this.pointer === -1 &&
+      cam.position.distanceTo(t.stop.view) < 1.65
+    ) {
+      this.offscreen += dt
+      if (this.offscreen > 1.6) {
+        t.remind()
+        b.swimToLookout(t.stop)
+        this.offscreen = 0
+      }
+    } else this.offscreen = 0
     const slots = t.slots(cam)
     this.trailButtons.forEach((n, i) => {
       if (!n.hidden && !slots.some((s) => s.i === i)) n.hidden = true
@@ -212,10 +255,23 @@ export class Little {
         'left:' + slot.x + '%;top:' + slot.y + '%;width:clamp(54px,' + Math.min(27, slot.size) + 'vmin,128px)'
       n.classList.toggle('reveal', slot.i === t.answer && t.hint)
     }
+    this.coach(dt, t.ready && !t.won ? this.trailButtons[t.answer] : undefined, t.line)
     return false
   }
   private gear = new Gear()
   private resumeMission = false
+  private deckMission = false
+  private restoreMission() {
+    this.deckMission = this.resumeMission = false
+    this.mode = 'mission'
+    this.render()
+    this.say(this.missionCue, false)
+  }
+  private remindSwimmer() {
+    this.trail?.remind()
+    const g = this.buddy.guardian
+    if (g?.active && !g.finished) this.say(this.gardenCue(), false)
+  }
   private wantGarden = false
   private finalCue = false
   private photo: number | AnimalID = -1
@@ -268,8 +324,13 @@ export class Little {
   get onMission() {
     return this.active && this.mode === 'mission'
   }
+  private weatherShift = 0
   get rain() {
-    return this.swimming && !this.buddy.reduced ? Math.max(0, Math.sin(this.sunTime * 0.045 - 1.2)) ** 4 : 0
+    if (!this.swimming || this.buddy.reduced) return 0
+    // Vary the spacing of showers. Clouds break gradually without lightning.
+    const t = this.sunTime
+    const front = Math.max(0, Math.sin(t * 0.045 - 1.2 + this.weatherShift * Math.sin((t - 60) * 0.021))) ** 4
+    return front * (0.96 + 0.04 * Math.cos((t - 60) * 0.43))
   }
   get day() {
     if (!this.swimming) return 1
@@ -376,9 +437,10 @@ export class Little {
   }
   private goSwim() {
     this.leavePrompt()
+    this.deckMission = false
     this.mode = 'play'
-    this.trail?.remind()
     this.render()
+    this.trail?.remind()
   }
   private startChapter(id: Chapter, local = false) {
     this.finishRoute()
@@ -413,7 +475,13 @@ export class Little {
     this.field.begin(id)
     this.showClue = id === 'manta'
     this.hintTime = 7
+    this.deckMission = false
     this.mode = 'mission'
+    // The two reef stops already tested recognition. Show the skin change up close.
+    if (id === 'octopus') {
+      this.solve(this.field.correct)
+      return
+    }
     this.render()
     this.respond(this.field.line)
   }
@@ -473,6 +541,7 @@ export class Little {
     const points = f.frame(cam, dt, this.muted, this.buddy.reduced)
     // The finale line plays once, when the mantas arrive at the lookout.
     if (f.done) return
+    this.coach(dt, this.get('answer' + (f.calling ? 0 : f.correct)) ?? undefined, f.line)
     if (f.elapsed >= this.hintTime) this.showClue = true
     for (const i of f.targets) {
       const b = this.get('answer' + i)!,
@@ -492,8 +561,7 @@ export class Little {
     if (!result) return
     if (result === 'try') {
       this.showClue = true
-      if (this.speaking !== 'questTry') this.respond('questTry')
-      this.buddy.pip.react('look')
+      this.miss()
       return
     }
     this.showClue = false
@@ -566,10 +634,7 @@ export class Little {
     const g = this.gear,
       p = this.progress
     if (this.resumeMission && (id === 'play' || (this.mode === 'exit' && id === 'pip'))) {
-      this.resumeMission = false
-      this.mode = 'mission'
-      this.render()
-      this.say(this.missionCue, false)
+      this.restoreMission()
       return true
     }
     if (this.swimming && id === 'haven' && g.tool) {
@@ -587,8 +652,7 @@ export class Little {
         const result = t.choose(Number(id.slice(-1)), this.muted)
         if (!result) return true
         if (result === 'retry') {
-          this.respond('questTry')
-          this.buddy.pip.react('look')
+          this.miss()
         } else {
           const n = this.get(id)!
           const rect = n.getBoundingClientRect()
@@ -660,6 +724,7 @@ export class Little {
     }
     if ((this.swimming || this.onMission) && id === 'deck') {
       this.stop()
+      this.deckMission = this.onMission
       this.mode = 'deck'
       this.deckTab = 'animalsTab'
       this.render()
@@ -691,8 +756,8 @@ export class Little {
           this.photo = -1
           this.finishRoute()
           this.equip('camera')
-          g.goal = subject
           this.buddy.fieldTrip(subject)
+          g.goal = subject
           return true
         }
         this.photo = subject
@@ -709,8 +774,11 @@ export class Little {
         if (this.deckTabs.includes(id)) this.deckTab = id
         this.render()
         this.say(this.deckCue, false)
-      } else if (id === 'back') this.goSwim()
-      else if (id === 'gallery') {
+      } else if (this.deckMission && (id === 'back' || id === 'journey')) this.restoreMission()
+      else if (id === 'back') {
+        this.goSwim()
+        if (this.buddy.guardian?.active && !this.buddy.guardian.finished) this.say(this.gardenCue(), false)
+      } else if (id === 'gallery') {
         this.stop()
         this.photo = -1
         this.mode = 'photos'
@@ -858,15 +926,39 @@ export class Little {
   private mx = 0
   private my = 0
   private dragging = false
+  private stripedFishAt(x: number, y: number) {
+    const cam = this.camera,
+      t = this.trail
+    if (!cam || !this.swimming || !t.ready || t.won || t.id !== 'clown' || t.stop.action !== 'school')
+      return false
+    const match = (point: T.Vector3, r: number) => {
+      const p = point.clone().project(cam)
+      if (p.z < 0 || p.z >= 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return false
+      const radius = Math.max(
+        24,
+        (r * cam.projectionMatrix.elements[5] * innerHeight) / (2 * cam.position.distanceTo(point)),
+      )
+      return Math.hypot(((x - p.x) * innerWidth) / 2, ((y - p.y) * innerHeight) / 2) <= radius
+    }
+    return (
+      this.buddy.reef?.spots.some((a) => a.id === 'clown' && a.body?.visible && match(a.point, a.r)) ||
+      this.current?.guests.some((a) => a.id === 'clown' && a.body.visible && match(a.point, a.r)) ||
+      (this.sanctuary.root?.visible && this.sanctuary.fish.some((a) => match(a.position, a.scale.x * 0.43)))
+    )
+  }
   private input() {
     const buddy = this.buddy
+    buddy.onInterrupt = () => {
+      if (this.gear) this.gear.goal = undefined
+    }
     this.root.onpointerdown = (e) => {
       if (
         this.onMission &&
         this.field.done &&
-        this.field.chapter === 'manta' &&
+        (this.field.chapter === 'manta' || this.field.chapter === 'octopus') &&
         !(e.target as Element).closest('button')
       ) {
+        this.field.changeColor()
         this.field.glide((e.clientX * 2) / innerWidth - 1, 1 - (e.clientY * 2) / innerHeight)
         if (!buddy.reduced) this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 5)
         return
@@ -910,7 +1002,7 @@ export class Little {
       // Ignore small oscillations around the original contact. Summing every
       // movement would turn a steady but imperfect hold into an accidental look.
       if (!this.dragging && Math.hypot(dx, dy) <= 9) return
-      if (!this.dragging) buddy.cancelRoute()
+      if (!this.dragging) buddy.cancelRoute(false)
       this.dragging = true
       const factor = buddy.reduced ? 0.003 : 0.005
       buddy.yaw -= dx * factor
@@ -926,7 +1018,19 @@ export class Little {
       const x = (2 * e.clientX) / innerWidth - 1,
         y = 1 - (2 * e.clientY) / innerHeight
       this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 4)
+      const visitor = buddy.following && this.visitors?.greet(this.camera, x, y)
+      if (visitor) {
+        this.suggest(visitor)
+        buddy.pip.react('delight')
+        if (!this.muted) note(510, 910, 0.28, 0.14)
+        if (!buddy.reduced) this.burst((e.clientX * 100) / innerWidth, (e.clientY * 100) / innerHeight, 9)
+        return
+      }
       if (this.trail?.active) {
+        if (this.stripedFishAt(x, y)) {
+          this.press('trail' + this.trail.answer)
+          return
+        }
         if (!buddy.following && !this.trail.won) {
           this.trail.hint = true
           if (!this.trail.ready) {
@@ -1065,6 +1169,15 @@ export class Little {
       this.current = new PearlCurrent()
       buddy.sea.add(this.current.root)
     }
+    this.visitors ??= new Visitors()
+    this.visitors.frame(
+      buddy.sea,
+      cam,
+      dt,
+      buddy.following && !this.gear.goal,
+      this.day < 0.69 || this.rain > 0.4,
+      buddy.reduced,
+    )
     const guidedHaven = this.detour
     if (this.travelFrame(cam, dt)) return
     const passing = this.current.passing(buddy.time)
@@ -1103,7 +1216,12 @@ export class Little {
         if (!this.muted) note(450, 930, 0.6, 0.2)
       }
     }
-    buddy.visitors = [...this.current.guests, ...this.current.visitors, ...this.sanctuaries.visitors]
+    buddy.visitors = [
+      ...this.current.guests,
+      ...this.current.visitors,
+      ...this.sanctuaries.visitors,
+      ...this.visitors.targets,
+    ]
     if (subject) buddy.visitors.unshift(subject)
     const here = this.current.close
     if (this.returningGarden && !buddy.following) {
@@ -1232,6 +1350,14 @@ export class Little {
     }
     this.rescue(cam, dt)
     this.gardenControls(cam)
+    if (!this.trail.active) {
+      const help = garden.active && !garden.finished && garden.ready(buddy.time)
+      this.coach(
+        dt,
+        help ? this.care?.find((n) => !n.hidden) : undefined,
+        help ? this.gardenCue() : undefined,
+      )
+    }
     if (buddy.time >= this.giftCheck) {
       this.giftCheck = buddy.time + 0.65
       this.get('deck')!.classList.toggle('newGift', this.house.hasGift(this.discoveries()))
@@ -1381,11 +1507,20 @@ export class Little {
     }
     this.root.onclick = (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('[data-pip]')
-      if (b) this.press(b.dataset.pip!)
+      if (!b) return
+      const id = b.dataset.pip!
+      if (
+        id.startsWith('trail') &&
+        e.detail &&
+        this.stripedFishAt((e.clientX * 2) / innerWidth - 1, 1 - (e.clientY * 2) / innerHeight)
+      )
+        this.press('trail' + this.trail.answer)
+      else this.press(id)
     }
     document.addEventListener('visibilitychange', () => {
       if (!this.active || !document.hidden) return
-      if (this.onMission) this.resumeMission = true
+      if (this.onMission || (this.deckMission && (this.mode === 'deck' || this.mode === 'photos')))
+        this.resumeMission = true
       this.bookmark()
       this.stop()
       if (this.mode === 'tales' || this.mode === 'tale') this.resumeBook = this.mode
@@ -1397,11 +1532,14 @@ export class Little {
   }
   start(direct = false) {
     this.recommended = undefined
-    this.resumeMission = this.advertised = this.wantGarden = false
+    this.coach(0)
+    this.deckMission = this.resumeMission = this.advertised = this.wantGarden = false
     this.gear.tool = undefined
     this.gear.goal = this.gear.focus = undefined
     this.night = undefined
     this.sunTime = 0
+    this.weatherShift = Math.random() * 1.4 - 0.7
+    this.visitors?.reset()
     this.nextNudge = 35
     this.resumeBook = undefined
     this.resumeStudy = this.resumeHome = this.returnHome = false
@@ -2491,7 +2629,11 @@ export class Little {
       if (this.buddy.guardian!.replay(this.buddy.time)) this.say('questGarden', false)
       return
     }
-    if (this.swimming && this.buddy.guardian?.active && id === 'pip') {
+    if (
+      this.swimming &&
+      this.buddy.guardian?.active &&
+      (id === 'pip' || (id === 'follow' && !this.buddy.guardian.finished))
+    ) {
       this.buddy.pip.react('wink')
       this.respond(this.buddy.guardian.finished ? 'learnCoral' : this.gardenCue())
       return
@@ -2614,7 +2756,7 @@ export class Little {
         this.gear.goal = undefined
         this.buddy.sail(id)
       }
-      if (id === 'back') this.trail?.remind()
+      if (id === 'back') this.remindSwimmer()
       if (id === 'back' && this.buddy.school?.ready(this.buddy.time)) this.say('popReplay', false)
       if (isPlace(id) || collectible(id)) this.page = 0
       if (collectible(id)) this.buddy.guideSwim(this.buddy.reef!.target(id))
@@ -2790,7 +2932,7 @@ export class Little {
       if (this.swimming) {
         this.stop()
         this.buddy.call(false)
-        this.trail?.remind()
+        this.remindSwimmer()
       } else this.say(this.prompt)
       return
     }
@@ -3033,7 +3175,7 @@ export class Little {
           Math.abs(pad.axes[0]) > 0.15 ? pad.axes[0] : 0,
           Math.abs(pad.axes[1]) > 0.15 ? pad.axes[1] : 0,
         )
-        if (Math.abs(pad.axes[2]) > 0.15 || Math.abs(pad.axes[3]) > 0.15) this.buddy.cancelRoute()
+        if (Math.abs(pad.axes[2]) > 0.15 || Math.abs(pad.axes[3]) > 0.15) this.buddy.cancelRoute(false)
         const ease = this.buddy.reduced ? 0.64 : 1
         if (Math.abs(pad.axes[2]) > 0.15) this.buddy.yaw -= dt * pad.axes[2] * 1.75 * ease
         if (Math.abs(pad.axes[3]) > 0.15) this.buddy.pitch -= dt * pad.axes[3] * 1.1 * ease

@@ -232,7 +232,9 @@ export class Companion {
     this.berth = lookout.clone()
     this.course = route(this.position, this.berth)
   }
-  cancelRoute(leaveGarden = true) {
+  onInterrupt?: () => void
+  cancelRoute(leaveGarden = true, arrived = false) {
+    if (!arrived && (leaveGarden || this.following)) this.onInterrupt?.()
     if (leaveGarden) this.guardian?.leave()
     this.guide = undefined
     this.field = undefined
@@ -341,7 +343,13 @@ export class Companion {
       return
     }
     const { yawStep } = this.turn(d, dt)
-    const limit = this.cruisingSub ? 7.8 : this.reduced ? 3.65 : this.seeking ? 4.35 : 5.8
+    const limit = this.cruisingSub
+      ? 7.8
+      : this.reduced
+        ? 3.65
+        : this.seeking
+          ? 4.35 + 1.65 * clamp((distance - 4) / 5, 0, 1)
+          : 5.8
     const speed = Math.min(limit, distance * 2, distance / Math.max(dt, 0.001))
     this.desired
       .copy(d)
@@ -410,7 +418,7 @@ export class Companion {
     }
     if (guide && isPlace(guide.id)) {
       if (Math.abs(yawStep) < 0.22 && Math.abs(incline - this.pitch) < 0.16) {
-        this.cancelRoute()
+        this.cancelRoute(true, true)
         this.friend = guide
         this.focusUntil = t + (field ? 11 : 3)
         this.come = this.curiousUntil = 0
@@ -427,7 +435,7 @@ export class Companion {
       Math.abs(this.pitch - incline) < 0.19 &&
       visible(pos, target)
     ) {
-      this.cancelRoute()
+      this.cancelRoute(true, true)
       if (guide.id !== 'turtle') {
         this.friend = guide
         this.come = this.curiousUntil = 0
@@ -508,8 +516,17 @@ export class Companion {
               ? 4.9
               : 3.15),
     )
-    if (v.lengthSq() > 0 || k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown'))
-      this.cancelRoute()
+    if (v.lengthSq() > 0) this.cancelRoute()
+    else if (k('ArrowLeft') || k('ArrowRight') || k('ArrowUp') || k('ArrowDown')) this.cancelRoute(false)
+    // Keep the three work areas in reach even after an accidental look gesture.
+    // Actual swimming above still lets the player leave the cove.
+    if (this.guardian?.active && !this.guardian.finished) {
+      const d = this.delta.subVectors(cove, this.position)
+      d.y -= 0.35
+      this.yaw = Math.atan2(-d.x, -d.z)
+      this.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z))
+      cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+    }
     if (this.following || this.time < this.glide || this.time < this.focusUntil) {
       this.navigate(dt)
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ')

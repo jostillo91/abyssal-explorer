@@ -287,6 +287,11 @@ export class FieldScene {
   hinted = false
   echo = -1
   correct = 0
+  private blush = 0
+  private reveal = true
+  changeColor() {
+    if (this.chapter === 'octopus' && this.done) this.reveal = !this.reveal
+  }
   private passage?: Passage
   glide(x: number, y: number) {
     if (this.chapter === 'manta' && this.done) this.passage?.steer(x, y, this.elapsed)
@@ -308,6 +313,8 @@ export class FieldScene {
     return this.calling || this.chapter === 'manta' ? [0] : this.cast.slice(1).map((_, i) => i + 1)
   }
   begin(id: Exclude<Chapter, 'garden'>, random = Math.random()) {
+    this.blush = 0
+    this.reveal = true
     this.chapter = id
     this.elapsed = 0
     this.solved = this.echo = this.lastEcho = -1
@@ -369,19 +376,22 @@ export class FieldScene {
     cam.rotation.set(0, yaw, 0, 'YXZ')
     if (this.chapter === 'manta')
       return this.passage!.frame(cam, t, dt, this.done ? t - this.solved : -1, gentle)
+    const portrait = this.chapter === 'octopus' && this.done
+    if (portrait) this.blush += ((this.reveal ? 1 : 0) - this.blush) * (1 - Math.exp(-dt * 2.2))
     const spots = this.cast.map(({ root, animate }, i) => {
       const hero = i === 0,
         oct = this.chapter === 'octopus'
       const x = hero ? 0 : oct ? (i - 2) * 0.62 : (i - 1.5) * (tall ? 0.97 : Math.min(1.54, 0.9 * aspect))
       let y = oct ? -0.04 : hero ? 0.26 : -0.29
       if (!gentle && hero) y += 0.035 * sin(t * 2)
-      root.position.set(x, y / unit - (i && i !== this.correct ? 4 * k : 0), 0)
+      root.position.set(portrait ? 0 : x, y / unit - (i && i !== this.correct ? 4 * k : 0), 0)
       let r = oct ? 0.307 : hero ? (tall ? 0.6 : 0.49) : tall ? 0.418 : 0.315
       if (hero && this.chapter === 'whale') r *= 0.52
       if (!hero && i !== this.correct) r *= 1 - 0.22 * k
-      root.scale.setScalar(r)
+      root.visible = !portrait || i === this.correct
+      root.scale.setScalar(portrait ? 0.55 : r)
       root.rotation.y = hero && this.correct === 1 ? pi * (this.chapter === 'whale' ? 1 - k : 1) : 0
-      animate(t, i === this.correct ? k : 0)
+      animate(t, portrait ? this.blush : i === this.correct ? k : 0)
       return { x: 0.5 + (0.5 * x * unit) / aspect, y: 0.5 - 0.5 * y, size: oct ? 0.295 : hero ? 0.43 : 0.38 }
     })
     const hero = this.cast[0].root,
@@ -414,7 +424,7 @@ export class FieldScene {
 export class Sanctuary {
   root = new T.Group()
   private colonies: T.Group[] = []
-  private fish: T.Group[] = []
+  readonly fish: T.Group[] = []
   private ray?: T.Group
   private current = -1
   private growth = 0
