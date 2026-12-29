@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { setup } from '../src/scene.ts'
+import { setup, scene } from '../src/scene.ts'
 import { landings } from '../src/routes.ts'
 import { trails, Trail } from '../src/trails.ts'
 import { visible } from '../src/life.ts'
@@ -7,10 +7,33 @@ import { Companion } from '../src/companion.ts'
 import { gardens, overlook, PearlCurrent } from '../src/current.ts'
 import { Journey } from '../src/journey.ts'
 import { havens, Havens } from '../src/havens.ts'
-import { PerspectiveCamera } from 'three'
+import { Line3, PerspectiveCamera, Vector3 } from 'three'
 const storage = new Map()
 globalThis.localStorage = { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) }
 setup()
+// Rock collision tests do not see the swaying vegetation. Check the drawn geometry
+// against the entire sightline, including the shader's maximum displacement.
+const vertex = new Vector3(),
+  closest = new Vector3()
+for (const { view, point, line } of Object.values(trails).flat()) {
+  const path = new Line3(view, point)
+  let clearance = Infinity
+  for (const plant of scene.children) {
+    if (
+      !plant.userData.chunk ||
+      plant.material.name !== 'SWAY' ||
+      plant.geometry.boundingSphere.distanceToPoint(view) > 7
+    )
+      continue
+    const { position, uv } = plant.geometry.attributes
+    for (let j = 0; j < position.count; j++) {
+      vertex.fromBufferAttribute(position, j)
+      path.closestPointToPoint(vertex, true, closest)
+      clearance = Math.min(clearance, vertex.distanceTo(closest) - uv.getX(j) * 0.21)
+    }
+  }
+  assert(clearance > 0.9 && Number.isFinite(clearance), line + ' vegetation clearance ' + clearance)
+}
 const b = new Companion(() => {})
 b.enterReef(() => {})
 b.quiet = true

@@ -1,3 +1,4 @@
+import { trails } from './trailStops.ts'
 import { keepClear, vaultArea } from './vaults.ts'
 import * as T from 'three'
 import { V, clamp, smooth, noise, cos, sin, range, rand, pick, tau, pi, surface } from './ocean.ts'
@@ -432,7 +433,23 @@ function tubes(b: Batch, p: P, size: number, c: T.Color) {
     })
   }
 }
+// Leave a clear channel between each lookout and its animal, including the
+// full sway of tall blades. Preserve the seeded plant count and reef layout.
+const sightlines = Object.values(trails)
+  .flat()
+  .map(({ view, point }) => new T.Line3(view, point))
+const nearest = new V()
 function grass(p: P, size: number, kelp = false) {
+  if (kelp) {
+    for (const segment of sightlines) {
+      segment.closestPointToPoint(p, true, nearest)
+      const lateral = Math.hypot(nearest.x - p.x, nearest.z - p.z)
+      const reach = 2.15 + size * 0.42
+      if (lateral > reach) continue
+      const clear = Math.min(segment.start.y, segment.end.y) - p.y - 2
+      size = Math.min(size, Math.max(0.55, clear))
+    }
+  }
   const b = batch('SWAY', p.x, p.z)
   const c = new T.Color(
     pick(kelp ? ['#739837', '#607f2b', '#468762'] : ['#319468', '#93b344', '#388166', '#577b35']),
